@@ -2313,6 +2313,8 @@ void ReplayController::FetchPipelineState(uint32_t eventId)
     m_PipeState.SetState(&m_GLPipelineState);
   else if(m_APIProps.pipelineType == GraphicsAPI::Vulkan)
     m_PipeState.SetState(&m_VulkanPipelineState);
+  else if(m_APIProps.pipelineType == GraphicsAPI::Metal)
+    m_PipeState.SetMetalState(GetActionByEID(eventId));
 
   rdcarray<DescriptorAccess> access = m_pDevice->GetDescriptorAccess(eventId);
   rdcarray<Descriptor> descs;

@@ -33,13 +33,22 @@
 #include "hooks/hooks.h"
 #include "strings/string_utils.h"
 
-Threading::CriticalSection libLock;
+struct HookState
+{
+  Threading::CriticalSection lock;
+  std::map<rdcstr, rdcarray<FunctionLoadCallback>> libraryCallbacks;
+  std::set<rdcstr> libraryHooks;
+  rdcarray<FunctionHook> functionHooks;
+  std::set<void *> libraryHandles;
+  std::map<rdcstr, void *> realSymbols;
+};
 
-static std::map<rdcstr, rdcarray<FunctionLoadCallback>> libraryCallbacks;
-static std::set<rdcstr> libraryHooks;
-static rdcarray<FunctionHook> functionHooks;
-static std::set<void *> libraryHandles;
-static std::map<rdcstr, void *> realSymbols;
+static HookState &GetHookState()
+{
+  // dyld interposition can still be active on other threads during process shutdown.
+  static HookState *const state = new HookState;
+  return *state;
+}
 
 void *interposed_dlopen(const char *filename, int flag)
 {
@@ -48,12 +57,13 @@ void *interposed_dlopen(const char *filename, int flag)
   rdcstr baseFilename = filename ? get_basename(rdcstr(filename)) : "";
 
   {
-    SCOPED_LOCK(libLock);
+    HookState &state = GetHookState();
+    SCOPED_LOCK(state.lock);
 
     // we don't redirect to ourselves, but we do remember this handle so we can intercept any
     // subsequent dlsym calls.
-    if(libraryHooks.find(baseFilename) != libraryHooks.end())
-      libraryHandles.insert(handle);
+    if(state.libraryHooks.find(baseFilename) != state.libraryHooks.end())
+      state.libraryHandles.insert(handle);
   }
 
   return handle;
@@ -62,10 +72,11 @@ void *interposed_dlopen(const char *filename, int flag)
 void *interposed_dlsym(void *handle, const char *name)
 {
   {
-    SCOPED_LOCK(libLock);
-    if(libraryHandles.find(handle) != libraryHandles.end())
+    HookState &state = GetHookState();
+    SCOPED_LOCK(state.lock);
+    if(state.libraryHandles.find(handle) != state.libraryHandles.end())
     {
-      for(FunctionHook &hook : functionHooks)
+      for(FunctionHook &hook : state.functionHooks)
         if(hook.function == name)
           return hook.hook;
     }
@@ -107,9 +118,11 @@ void LibraryHooks::ReplayInitialise()
 
 void LibraryHooks::EndHookRegistration()
 {
+  HookState &state = GetHookState();
+
   // process libraries with callbacks by loading them if necessary (though we should be linked to
   // them for the dyld interposing)
-  for(auto it = libraryCallbacks.begin(); it != libraryCallbacks.end(); ++it)
+  for(auto it = state.libraryCallbacks.begin(); it != state.libraryCallbacks.end(); ++it)
   {
     rdcstr libName = it->first;
     void *handle = dlopen(libName.c_str(), RTLD_NOW | RTLD_GLOBAL);
@@ -127,13 +140,13 @@ void LibraryHooks::EndHookRegistration()
 
   // get the original pointers for all hooks now. All of the ones we will be able to get should now
   // be available in the default namespace straight away
-  for(FunctionHook &hook : functionHooks)
+  for(FunctionHook &hook : state.functionHooks)
   {
     if(hook.orig && *hook.orig == NULL)
     {
       // Try to get direct compile time function pointer before using dlsym
-      auto it = realSymbols.find(hook.function);
-      if(it != realSymbols.end())
+      auto it = state.realSymbols.find(hook.function);
+      if(it != state.realSymbols.end())
       {
         *hook.orig = it->second;
       }
@@ -156,19 +169,21 @@ void LibraryHooks::RegisterFunctionHook(const char *libraryName, const FunctionH
   // we don't use the library name
   (void)libraryName;
 
-  SCOPED_LOCK(libLock);
-  functionHooks.push_back(hook);
+  HookState &state = GetHookState();
+  SCOPED_LOCK(state.lock);
+  state.functionHooks.push_back(hook);
 }
 
 void LibraryHooks::RegisterLibraryHook(char const *name, FunctionLoadCallback cb)
 {
-  SCOPED_LOCK(libLock);
+  HookState &state = GetHookState();
+  SCOPED_LOCK(state.lock);
 
   // we match by basename for library hooks
-  libraryHooks.insert(get_basename(rdcstr(name)));
+  state.libraryHooks.insert(get_basename(rdcstr(name)));
 
   if(cb)
-    libraryCallbacks[name].push_back(cb);
+    state.libraryCallbacks[name].push_back(cb);
 }
 
 void LibraryHooks::IgnoreLibrary(const char *libraryName)
@@ -186,5 +201,5 @@ ScopedSuppressHooking::~ScopedSuppressHooking()
 
 void AppleRegisterRealSymbol(const char *functionName, void *address)
 {
-  realSymbols[functionName] = address;
+  GetHookState().realSymbols[functionName] = address;
 }

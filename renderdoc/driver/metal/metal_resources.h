@@ -70,6 +70,7 @@ struct WrappedMTLObject
   void AddAction(const ActionDescription &a);
 
   void *m_ObjcBridge = NULL;
+  void (*m_ReleaseReplayObject)(WrappedMTLObject *) = NULL;
   void *m_Real;
   ResourceId m_ID;
   MetalResourceRecord *m_Record = NULL;

@@ -1163,6 +1163,19 @@ rdcarray<Descriptor> PipeState::GetOutputTargets() const
 {
   rdcarray<Descriptor> ret;
 
+  if(m_PipelineType == GraphicsAPI::Metal)
+  {
+    for(size_t i = 0; i < m_MetalOutputs.size(); i++)
+    {
+      if(m_MetalOutputs[i] == ResourceId())
+        continue;
+      ret.resize(i + 1);
+      ret[i].resource = m_MetalOutputs[i];
+      ret[i].type = DescriptorType::ReadWriteImage;
+    }
+    return ret;
+  }
+
   if(IsCaptureLoaded())
   {
     if(IsCaptureD3D11())

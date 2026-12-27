@@ -64,12 +64,30 @@ WriteSerialiser &WrappedMTLDevice::GetThreadSerialiser()
 
 void WrappedMTLDevice::AddAction(const ActionDescription &a)
 {
-  METAL_NOT_IMPLEMENTED();
+  if(IsLoading(m_State))
+    m_Replay->AddAction(a);
 }
 
 void WrappedMTLDevice::AddEvent()
 {
-  METAL_NOT_IMPLEMENTED();
+  if(IsLoading(m_State))
+    m_Replay->AddEvent();
+}
+
+bool WrappedMTLDevice::AllowReplayCommands() const
+{
+  return m_Replay->m_EventID <= m_Replay->m_EndEventID;
+}
+
+bool WrappedMTLDevice::AllowReplayDraw() const
+{
+  return m_Replay->m_ReplayType != eReplay_WithoutDraw ||
+         m_Replay->m_EventID != m_Replay->m_EndEventID;
+}
+
+void WrappedMTLDevice::TrackReplaySubmission(MTL::CommandBuffer *buffer)
+{
+  m_Replay->m_Submitted.push_back(buffer);
 }
 
 #define METAL_CHUNK_NOT_HANDLED()                               \
@@ -357,6 +375,11 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
     case MetalChunk::MTLBuffer_contents: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLBuffer_didModifyRange:
     {
+      if(!AllowReplayCommands())
+      {
+        ser.SkipCurrentChunk();
+        return true;
+      }
       NS::Range range = NS::Range::Make(0, 0);
       return m_DummyBuffer->Serialise_didModifyRange(ser, range);
     }
@@ -422,8 +445,7 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
     }
     else if(system == SystemChunk::InitialContentsList)
     {
-      // TODO: Create initial contents
-      RDCERR("SystemChunk::InitialContentsList not handled");
+      GetResourceManager()->CreateInitialContents(ser);
 
       SERIALISE_CHECK_READ_ERRORS();
     }
@@ -435,18 +457,23 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
     {
       return Serialise_CaptureScope(ser);
     }
+    else if(system == SystemChunk::CaptureBegin)
+    {
+      return Serialise_BeginCaptureFrame(ser);
+    }
     else if(system == SystemChunk::CaptureEnd)
     {
       SERIALISE_ELEMENT_LOCAL(PresentedImage, ResourceId()).TypedAs("MTLTexture"_lit);
 
       SERIALISE_CHECK_READ_ERRORS();
 
-      if(PresentedImage != ResourceId())
+      if(PresentedImage != ResourceId() && AllowReplayCommands())
         m_LastPresentedImage = PresentedImage;
 
       if(IsLoading(m_State))
       {
-        AddEvent();
+        if(PresentedImage != ResourceId() && !GetResourceManager()->HasResource(PresentedImage))
+          return false;
 
         ActionDescription action;
         action.customName = "End of Capture";
@@ -475,6 +502,8 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
 
 void WrappedMTLDevice::AddResource(ResourceId id, ResourceType type, const char *defaultNamePrefix)
 {
+  if(!IsLoading(m_State))
+    return;
   ResourceDescription &descr = GetReplay()->GetResourceDesc(id);
 
   uint64_t num;
@@ -487,6 +516,8 @@ void WrappedMTLDevice::AddResource(ResourceId id, ResourceType type, const char 
 
 void WrappedMTLDevice::DerivedResource(ResourceId parentLive, ResourceId child)
 {
+  if(!IsLoading(m_State) || parentLive == ResourceId())
+    return;
   ResourceId parentId = parentLive;
 
   GetReplay()->GetResourceDesc(parentId).derivedResources.push_back(child);
@@ -810,7 +841,8 @@ bool WrappedMTLDevice::Serialise_CaptureScope(SerialiserType &ser)
 
   if(IsReplayingAndReading())
   {
-    // TODO: implement RD MTL replay
+    if(IsLoading(m_State))
+      m_Replay->m_FrameRecord.frameInfo.frameNumber = frameNumber;
   }
   return true;
 }

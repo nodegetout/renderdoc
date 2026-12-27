@@ -247,6 +247,8 @@ void PipelineStateViewer::OnCaptureLoaded()
     setToGL();
   else if(m_Ctx.APIProps().pipelineType == GraphicsAPI::Vulkan)
     setToVulkan();
+  else
+    reset();
 
   if(m_Current)
     m_Current->OnCaptureLoaded();
@@ -304,6 +306,9 @@ void PipelineStateViewer::OnEventChanged(uint32_t eventId)
 
 QString PipelineStateViewer::GetCurrentAPI()
 {
+  if(!m_Current)
+    return QString();
+
   if(m_Current == m_D3D11)
     return lit("D3D11");
   else if(m_Current == m_D3D12)

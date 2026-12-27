@@ -45,6 +45,8 @@ RDCCOMPILE_ASSERT(sizeof(NS::UInteger) == sizeof(std::uintptr_t),
 #define DEFINE_OBJC_HELPERS(CPPTYPE)                                                              \
   void AllocateObjCBridge(WrappedMTL##CPPTYPE *wrappedCPP)                                        \
   {                                                                                               \
+    if(IsReplayMode(static_cast<WrappedMTLObject *>(wrappedCPP)->m_State))                        \
+      return;                                                                                   \
     const char *const className = "ObjCBridgeMTL" #CPPTYPE;                                       \
     static size_t offset = calcoffset(WrappedMTL##CPPTYPE, m_ObjcBridge);                         \
     if(offset != 0)                                                                               \

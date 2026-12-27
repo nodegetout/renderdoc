@@ -69,7 +69,7 @@ class WrappedMTLDevice : public WrappedMTLObject
 {
 public:
   WrappedMTLDevice(MTL::Device *realMTLDevice, ResourceId objId);
-  ~WrappedMTLDevice() {}
+  ~WrappedMTLDevice();
   template <typename SerialiserType>
   bool Serialise_MTLCreateSystemDefaultDevice(SerialiserType &ser);
   static WrappedMTLDevice *MTLCreateSystemDefaultDevice(MTL::Device *realMTLDevice);
@@ -156,6 +156,9 @@ public:
   MetalDrawableInfo UnregisterDrawableInfo(MTL::Drawable *mtlDrawable);
 
   void AddEvent();
+  bool AllowReplayCommands() const;
+  bool AllowReplayDraw() const;
+  void TrackReplaySubmission(MTL::CommandBuffer *buffer);
   void AddAction(const ActionDescription &a);
 
   MetalReplay *GetReplay() { return m_Replay; }
@@ -181,6 +184,8 @@ public:
   static IMP g_real_CAMetalLayer_nextDrawable;
 
 private:
+  friend class MetalReplay;
+
   static void MTLFixupForMetalDriverAssert();
   static void MTLHookObjcMethods();
   void FirstFrame();
@@ -231,7 +236,7 @@ private:
   bool m_AppControlledCapture = false;
   SDFile *m_StructuredFile = NULL;
 
-  uint64_t threadSerialiserTLSSlot;
+  uint64_t threadSerialiserTLSSlot = 0;
   Threading::CriticalSection m_ThreadSerialisersLock;
   rdcarray<WriteSerialiser *> m_ThreadSerialisers;
   uint64_t m_SectionVersion = 0;

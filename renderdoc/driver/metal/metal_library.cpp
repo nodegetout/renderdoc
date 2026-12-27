@@ -48,9 +48,13 @@ bool WrappedMTLLibrary::Serialise_newFunctionWithName(SerialiserType &ser,
   // TODO: implement RD MTL replay
   if(IsReplayingAndReading())
   {
+    if(!Library)
+      return false;
     MTL::Function *realMTLFunction = Unwrap(Library)->newFunction(FunctionName);
+    if(!realMTLFunction)
+      return false;
     WrappedMTLFunction *wrappedMTLFunction;
-    GetResourceManager()->WrapResource(ResourceId(), realMTLFunction, wrappedMTLFunction);
+    GetResourceManager()->WrapResource(Function, realMTLFunction, wrappedMTLFunction);
     m_Device->AddResource(Function, ResourceType::Shader, "Function");
     m_Device->DerivedResource(Library, Function);
   }

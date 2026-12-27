@@ -27,8 +27,11 @@
 
 bool MetalResourceManager::ResourceTypeRelease(WrappedResourceType res)
 {
-  METAL_NOT_IMPLEMENTED();
-  return false;
+  if(!res->m_ReleaseReplayObject)
+    return false;
+
+  res->m_ReleaseReplayObject(res);
+  return true;
 }
 
 bool MetalResourceManager::Prepare_InitialState(WrappedMTLObject *res)

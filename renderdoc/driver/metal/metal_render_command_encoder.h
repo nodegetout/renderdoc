@@ -58,6 +58,9 @@ public:
     TypeEnum = eResRenderCommandEncoder
   };
 
+  rdcfixedarray<ResourceId, 8> m_ReplayOutputs;
+  ResourceId m_ReplayDepthOutput;
+
 private:
   WrappedMTLCommandBuffer *m_CommandBuffer;
 };

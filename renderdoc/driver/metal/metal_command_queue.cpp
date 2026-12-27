@@ -45,7 +45,19 @@ bool WrappedMTLCommandQueue::Serialise_commandBuffer(SerialiserType &ser,
 
   if(IsReplayingAndReading())
   {
-    // TODO: implement RD MTL replay
+    if(!m_Device->AllowReplayCommands())
+      return true;
+    if(!CommandQueue)
+      return false;
+    MTL::CommandBuffer *realBuffer = Unwrap(CommandQueue)->commandBuffer();
+    if(!realBuffer)
+      return false;
+    realBuffer->retain();
+    WrappedMTLCommandBuffer *wrappedBuffer;
+    GetResourceManager()->WrapResource(CommandBuffer, realBuffer, wrappedBuffer);
+    wrappedBuffer->SetCommandQueue(CommandQueue);
+    m_Device->AddResource(CommandBuffer, ResourceType::CommandBuffer, "Command Buffer");
+    m_Device->DerivedResource(CommandQueue, CommandBuffer);
   }
   return true;
 }

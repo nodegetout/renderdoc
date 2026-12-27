@@ -25,6 +25,7 @@
 #include "metal_command_buffer.h"
 #include "metal_blit_command_encoder.h"
 #include "metal_device.h"
+#include "metal_replay.h"
 #include "metal_render_command_encoder.h"
 #include "metal_resources.h"
 #include "metal_texture.h"
@@ -99,7 +100,40 @@ bool WrappedMTLCommandBuffer::Serialise_renderCommandEncoderWithDescriptor(
 
   if(IsReplayingAndReading())
   {
-    // TODO: implement RD MTL replay
+    if(!m_Device->AllowReplayCommands())
+      return true;
+    if(!CommandBuffer)
+      return false;
+
+    MTL::RenderPassDescriptor *mtlDescriptor(descriptor);
+    MTL::RenderCommandEncoder *realEncoder = Unwrap(CommandBuffer)->renderCommandEncoder(mtlDescriptor);
+    mtlDescriptor->release();
+    if(!realEncoder)
+      return false;
+
+    realEncoder->retain();
+    WrappedMTLRenderCommandEncoder *wrappedEncoder;
+    GetResourceManager()->WrapResource(RenderCommandEncoder, realEncoder, wrappedEncoder);
+    wrappedEncoder->SetCommandBuffer(CommandBuffer);
+
+    ActionDescription action;
+    action.customName = "Begin Render Pass";
+    action.flags = ActionFlags::PassBoundary | ActionFlags::BeginPass;
+    for(size_t i = 0; i < RDCMIN(descriptor.colorAttachments.size(), action.outputs.size()); i++)
+    {
+      const auto &attachment = descriptor.colorAttachments[i];
+      action.outputs[i] = GetResID(attachment.texture);
+
+      if(attachment.texture && attachment.loadAction == MTL::LoadActionClear)
+        action.flags |= ActionFlags::Clear | ActionFlags::ClearColor;
+    }
+    action.depthOut = GetResID(descriptor.depthAttachment.texture);
+    if(descriptor.depthAttachment.texture &&
+       descriptor.depthAttachment.loadAction == MTL::LoadActionClear)
+      action.flags |= ActionFlags::Clear | ActionFlags::ClearDepthStencil;
+    wrappedEncoder->m_ReplayOutputs = action.outputs;
+    wrappedEncoder->m_ReplayDepthOutput = action.depthOut;
+    AddAction(action);
   }
   return true;
 }
@@ -157,19 +191,16 @@ bool WrappedMTLCommandBuffer::Serialise_presentDrawable(SerialiserType &ser,
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
+  if(IsReplayingAndReading() && m_Device->AllowReplayCommands())
   {
+    const ResourceId presentedImageId = GetResID(presentedImage);
+    m_Device->SetLastPresentedIamge(presentedImageId);
     if(IsLoading(m_State))
     {
-      AddEvent();
-
       ActionDescription action;
-      ResourceId presentedImageId = GetResID(presentedImage);
       action.customName = StringFormat::Fmt("presentDrawable(%s)", ToStr(presentedImageId).c_str());
       action.flags |= ActionFlags::Present;
       action.copyDestination = presentedImageId;
-      m_Device->SetLastPresentedIamge(presentedImageId);
       AddAction(action);
     }
   }
@@ -216,10 +247,11 @@ bool WrappedMTLCommandBuffer::Serialise_commit(SerialiserType &ser)
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
+  if(IsReplayingAndReading() && CommandBuffer)
   {
-    CommandBuffer->commit();
+    MTL::CommandBuffer *realBuffer = Unwrap(CommandBuffer);
+    realBuffer->commit();
+    m_Device->TrackReplaySubmission(realBuffer);
   }
   return true;
 }
@@ -251,10 +283,8 @@ bool WrappedMTLCommandBuffer::Serialise_enqueue(SerialiserType &ser)
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
-  {
-  }
+  if(IsReplayingAndReading() && CommandBuffer && m_Device->AllowReplayCommands())
+    Unwrap(CommandBuffer)->enqueue();
   return true;
 }
 
@@ -287,10 +317,8 @@ bool WrappedMTLCommandBuffer::Serialise_waitUntilCompleted(SerialiserType &ser)
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
-  {
-  }
+  if(IsReplayingAndReading() && CommandBuffer && m_Device->AllowReplayCommands())
+    Unwrap(CommandBuffer)->waitUntilCompleted();
   return true;
 }
 

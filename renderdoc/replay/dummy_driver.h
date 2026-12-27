@@ -189,12 +189,15 @@ public:
   uint32_t PickVertex(uint32_t eventId, int32_t width, int32_t height, const MeshDisplay &cfg,
                       uint32_t x, uint32_t y);
 
-private:
+protected:
+  DummyDriver() = default;
   virtual ~DummyDriver();
+
+private:
 
   rdcarray<const ShaderReflection *> m_Shaders;
   rdcarray<SDObject *> m_Annotations;
-  SDFile *m_SDFile;
+  SDFile *m_SDFile = NULL;
 
   APIProperties m_Props;
   rdcarray<ResourceDescription> m_Resources;
@@ -205,7 +208,7 @@ private:
   rdcarray<ShaderEncoding> m_TargetEncodings;
   DriverInformation m_DriverInfo;
 
-  bool m_Proxy;
+  bool m_Proxy = false;
   rdcarray<GPUDevice> m_GPUs;
   rdcarray<WindowingSystem> m_WindowSystems;
   rdcarray<ShaderEncoding> m_CustomEncodings;

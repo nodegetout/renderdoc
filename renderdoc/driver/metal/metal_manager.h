@@ -52,7 +52,7 @@ struct MetalInitialContents
   template <typename Configuration>
   void Free(ResourceManager<Configuration> *rm)
   {
-    RDCASSERT(false);
+    resourceContents.clear();
   }
   bytebuf resourceContents;
 
@@ -124,9 +124,14 @@ public:
     wrapped->m_Real = obj;
     AddResource(id, wrapped);
 
-    // TODO: implement RD MTL replay
-    //    if(IsReplayMode(m_State))
-    //     AddWrapper(wrapMetalResourceManager(obj));
+    if(IsReplayMode(m_State))
+    {
+      wrapped->m_ReleaseReplayObject = [](WrappedMTLObject *object) {
+        WrappedType *typed = static_cast<WrappedType *>(object);
+        Unwrap<realtype>(typed)->release();
+        delete typed;
+      };
+    }
     return id;
   }
 

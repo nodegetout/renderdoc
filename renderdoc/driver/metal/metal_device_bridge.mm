@@ -24,9 +24,89 @@
 
 #include "metal_device.h"
 #include <Availability.h>
+#include "metal_buffer.h"
 #include "metal_command_queue.h"
 #include "metal_library.h"
+#include "metal_texture.h"
 #include "metal_types_bridge.h"
+
+API_AVAILABLE(macos(15.0), ios(18.0))
+@interface ObjCBridgeMTLResidencySet : NSObject
+{
+  id<MTLResidencySet> m_Real;
+}
+- (instancetype)initWithReal:(id<MTLResidencySet>)real;
+@end
+
+API_AVAILABLE(macos(15.0), ios(18.0))
+static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
+{
+  Class cls = object_getClass(allocation);
+  if(cls == [ObjCBridgeMTLTexture class])
+    return (id<MTLTexture>)Unwrap(GetWrapped((ObjCBridgeMTLTexture *)allocation));
+  if(cls == [ObjCBridgeMTLBuffer class])
+    return (id<MTLBuffer>)Unwrap(GetWrapped((ObjCBridgeMTLBuffer *)allocation));
+  return allocation;
+}
+
+@implementation ObjCBridgeMTLResidencySet
+- (instancetype)initWithReal:(id<MTLResidencySet>)real
+{
+  self = [super init];
+  if(self)
+    m_Real = [real retain];
+  return self;
+}
+
+- (void)dealloc
+{
+  [m_Real release];
+  [super dealloc];
+}
+
+- (BOOL)respondsToSelector:(SEL)selector
+{
+  return [super respondsToSelector:selector] || [m_Real respondsToSelector:selector];
+}
+
+- (id)forwardingTargetForSelector:(SEL)selector
+{
+  return [m_Real respondsToSelector:selector] ? m_Real : [super forwardingTargetForSelector:selector];
+}
+
+- (void)addAllocation:(id<MTLAllocation>)allocation
+{
+  [m_Real addAllocation:UnwrapAllocation(allocation)];
+}
+
+- (void)removeAllocation:(id<MTLAllocation>)allocation
+{
+  [m_Real removeAllocation:UnwrapAllocation(allocation)];
+}
+
+- (BOOL)containsAllocation:(id<MTLAllocation>)allocation
+{
+  return [m_Real containsAllocation:UnwrapAllocation(allocation)];
+}
+
+- (void)addAllocations:(const id<MTLAllocation> *)allocations count:(NSUInteger)count
+{
+  rdcarray<id<MTLAllocation>> realAllocations;
+  realAllocations.resize(count);
+  for(NSUInteger i = 0; i < count; ++i)
+    realAllocations[i] = UnwrapAllocation(allocations[i]);
+  [m_Real addAllocations:realAllocations.data() count:count];
+}
+
+- (void)removeAllocations:(const id<MTLAllocation> *)allocations count:(NSUInteger)count
+{
+  rdcarray<id<MTLAllocation>> realAllocations;
+  realAllocations.resize(count);
+  for(NSUInteger i = 0; i < count; ++i)
+    realAllocations[i] = UnwrapAllocation(allocations[i]);
+  [m_Real removeAllocations:realAllocations.data() count:count];
+}
+@end
 
 // Bridge for MTLDevice
 @implementation ObjCBridgeMTLDevice
@@ -966,8 +1046,14 @@
                                                error:(NSError *__nullable *)error
     API_AVAILABLE(macos(15.0), ios(18.0))
 {
-  METAL_NOT_HOOKED();
-  return [self.real newResidencySetWithDescriptor:desc error:error];
+  // CAMetalLayer adds the wrapped drawable texture before committing the residency set.
+  id<MTLResidencySet> real = [self.real newResidencySetWithDescriptor:desc error:error];
+  if(!real)
+    return nil;
+
+  id wrapped = [[ObjCBridgeMTLResidencySet alloc] initWithReal:real];
+  [real release];
+  return wrapped;
 }
 
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= __MAC_26_0

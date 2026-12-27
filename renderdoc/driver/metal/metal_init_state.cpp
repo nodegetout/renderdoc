@@ -146,9 +146,37 @@ bool WrappedMTLDevice::Serialise_InitialState(SerialiserType &ser, ResourceId id
       ser.Serialise("Contents"_lit, contents);
     }
 
+    SERIALISE_CHECK_READ_ERRORS();
     if(IsReplayingAndReading())
     {
-      // TODO: implement RD MTL replay
+      MTL::Buffer *buffer = Unwrap<MTL::Buffer *>(GetResourceManager()->GetResource(id, true));
+      if(!buffer || buffer->length() != contents.size())
+        return false;
+
+      if(buffer->storageMode() != MTL::StorageModePrivate)
+      {
+        if(!buffer->contents())
+          return false;
+        memcpy(buffer->contents(), contents.data(), contents.size());
+        if(buffer->storageMode() == MTL::StorageModeManaged)
+          buffer->didModifyRange(NS::Range::Make(0, contents.size()));
+      }
+      else
+      {
+        MTL::Buffer *staging =
+            Unwrap(this)->newBuffer(contents.data(), contents.size(), MTL::ResourceStorageModeShared);
+        if(!staging)
+          return false;
+        MTL::CommandBuffer *commandBuffer = m_mtlCommandQueue->commandBuffer();
+        MTL::BlitCommandEncoder *blit = commandBuffer->blitCommandEncoder();
+        blit->copyFromBuffer(staging, 0, buffer, 0, contents.size());
+        blit->endEncoding();
+        commandBuffer->commit();
+        commandBuffer->waitUntilCompleted();
+        staging->release();
+        if(commandBuffer->status() != MTL::CommandBufferStatusCompleted)
+          return false;
+      }
     }
     return true;
   }
@@ -158,7 +186,7 @@ bool WrappedMTLDevice::Serialise_InitialState(SerialiserType &ser, ResourceId id
 
 void WrappedMTLDevice::Create_InitialState(ResourceId id, WrappedMTLObject *live, bool hasData)
 {
-  METAL_NOT_IMPLEMENTED();
+  // Replay recreates each resource from its creation chunk before reading saved initial contents.
 }
 
 void WrappedMTLDevice::Apply_InitialState(WrappedMTLObject *live, MetalInitialContents &initial)

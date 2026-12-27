@@ -24,6 +24,8 @@
 
 #include "metal_render_command_encoder.h"
 #include "metal_buffer.h"
+#include "metal_device.h"
+#include "metal_replay.h"
 #include "metal_command_buffer.h"
 #include "metal_manager.h"
 #include "metal_render_pipeline_state.h"
@@ -48,9 +50,13 @@ bool WrappedMTLRenderCommandEncoder::Serialise_setRenderPipelineState(
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
+  if(IsReplayingAndReading() && m_Device->AllowReplayCommands())
   {
+    if(!RenderCommandEncoder)
+      return false;
+    if(!pipelineState)
+      return false;
+    Unwrap(RenderCommandEncoder)->setRenderPipelineState(Unwrap(pipelineState));
   }
   return true;
 }
@@ -91,9 +97,11 @@ bool WrappedMTLRenderCommandEncoder::Serialise_setVertexBuffer(SerialiserType &s
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
+  if(IsReplayingAndReading() && m_Device->AllowReplayCommands())
   {
+    if(!RenderCommandEncoder)
+      return false;
+    Unwrap(RenderCommandEncoder)->setVertexBuffer(Unwrap(buffer), offset, index);
   }
   return true;
 }
@@ -135,9 +143,11 @@ bool WrappedMTLRenderCommandEncoder::Serialise_setFragmentBuffer(SerialiserType 
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
+  if(IsReplayingAndReading() && m_Device->AllowReplayCommands())
   {
+    if(!RenderCommandEncoder)
+      return false;
+    Unwrap(RenderCommandEncoder)->setFragmentBuffer(Unwrap(buffer), offset, index);
   }
   return true;
 }
@@ -177,9 +187,11 @@ bool WrappedMTLRenderCommandEncoder::Serialise_setFragmentTexture(SerialiserType
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
+  if(IsReplayingAndReading() && m_Device->AllowReplayCommands())
   {
+    if(!RenderCommandEncoder)
+      return false;
+    Unwrap(RenderCommandEncoder)->setFragmentTexture(Unwrap(texture), index);
   }
   return true;
 }
@@ -216,9 +228,11 @@ bool WrappedMTLRenderCommandEncoder::Serialise_setViewport(SerialiserType &ser,
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
+  if(IsReplayingAndReading() && m_Device->AllowReplayCommands())
   {
+    if(!RenderCommandEncoder)
+      return false;
+    Unwrap(RenderCommandEncoder)->setViewport(viewport);
   }
   return true;
 }
@@ -259,9 +273,25 @@ bool WrappedMTLRenderCommandEncoder::Serialise_drawPrimitives(
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
+  if(IsReplayingAndReading() && m_Device->AllowReplayCommands())
   {
+    if(!RenderCommandEncoder)
+      return false;
+    if(m_Device->AllowReplayDraw())
+      Unwrap(RenderCommandEncoder)
+          ->drawPrimitives(primitiveType, vertexStart, vertexCount, instanceCount, baseInstance);
+
+    ActionDescription action;
+    action.flags = ActionFlags::Drawcall;
+    if(instanceCount > 1 || baseInstance != 0)
+      action.flags |= ActionFlags::Instanced;
+    action.vertexOffset = uint32_t(vertexStart);
+    action.numIndices = uint32_t(vertexCount);
+    action.numInstances = uint32_t(instanceCount);
+    action.instanceOffset = uint32_t(baseInstance);
+    action.outputs = RenderCommandEncoder->m_ReplayOutputs;
+    action.depthOut = RenderCommandEncoder->m_ReplayDepthOutput;
+    AddAction(action);
   }
   return true;
 }
@@ -316,9 +346,16 @@ bool WrappedMTLRenderCommandEncoder::Serialise_endEncoding(SerialiserType &ser)
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
+  if(IsReplayingAndReading() && RenderCommandEncoder)
   {
+    Unwrap(RenderCommandEncoder)->endEncoding();
+
+    ActionDescription action;
+    action.customName = "End Render Pass";
+    action.flags = ActionFlags::PassBoundary | ActionFlags::EndPass;
+    action.outputs = RenderCommandEncoder->m_ReplayOutputs;
+    action.depthOut = RenderCommandEncoder->m_ReplayDepthOutput;
+    AddAction(action);
   }
   return true;
 }

@@ -84,6 +84,12 @@ public:
     m_Vulkan = vk;
   }
 
+  void SetMetalState(const ActionDescription *action)
+  {
+    m_PipelineType = GraphicsAPI::Metal;
+    m_MetalOutputs = action ? action->outputs : rdcfixedarray<ResourceId, 8>();
+  }
+
   void SetDescriptorAccess(rdcarray<DescriptorAccess> &&descriptorAccess,
                            rdcarray<Descriptor> &&descriptors, rdcarray<SamplerDescriptor> &&samplers)
   {
@@ -100,7 +106,8 @@ public:
 )");
   bool IsCaptureLoaded() const
   {
-    return m_D3D11 != NULL || m_D3D12 != NULL || m_GL != NULL || m_Vulkan != NULL;
+    return m_D3D11 != NULL || m_D3D12 != NULL || m_GL != NULL || m_Vulkan != NULL ||
+           m_PipelineType == GraphicsAPI::Metal;
   }
 
   DOCUMENT(R"(Determines whether or not a D3D11 capture is currently loaded.
@@ -502,6 +509,7 @@ private:
   const D3D12Pipe::State *m_D3D12 = NULL;
   const GLPipe::State *m_GL = NULL;
   const VKPipe::State *m_Vulkan = NULL;
+  rdcfixedarray<ResourceId, 8> m_MetalOutputs;
   GraphicsAPI m_PipelineType = GraphicsAPI::D3D11;
 
   // helper functions

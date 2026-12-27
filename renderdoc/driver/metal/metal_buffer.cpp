@@ -23,6 +23,7 @@
  ******************************************************************************/
 
 #include "metal_buffer.h"
+#include "metal_device.h"
 #include "core/core.h"
 #include "metal_resources.h"
 
@@ -66,7 +67,12 @@ bool WrappedMTLBuffer::Serialise_didModifyRange(SerialiserType &ser, NS::Range &
   }
   if(IsReplayingAndReading())
   {
-    pData = (byte *)Unwrap(Buffer)->contents() + range.location;
+    MTL::Buffer *realBuffer = Unwrap(Buffer);
+    if(!realBuffer || !realBuffer->contents() || range.location > realBuffer->length() ||
+       range.length > realBuffer->length() - range.location)
+      return false;
+
+    pData = (byte *)realBuffer->contents() + range.location;
   }
 
   // serialise directly using buffer memory
@@ -74,11 +80,8 @@ bool WrappedMTLBuffer::Serialise_didModifyRange(SerialiserType &ser, NS::Range &
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  // TODO: implement RD MTL replay
-  if(IsReplayingAndReading())
-  {
+  if(IsReplayingAndReading() && Unwrap(Buffer)->storageMode() == MTL::StorageModeManaged)
     Unwrap(Buffer)->didModifyRange(range);
-  }
   return true;
 }
 
@@ -125,7 +128,14 @@ bool WrappedMTLBuffer::Serialise_InternalModifyCPUContents(SerialiserType &ser, 
   }
   if(IsReplayingAndReading())
   {
-    pData = (byte *)Unwrap(Buffer)->contents() + start;
+    MTL::Buffer *realBuffer = Unwrap(Buffer);
+    if(!realBuffer || !realBuffer->contents() || start > realBuffer->length() ||
+       size > realBuffer->length() - start)
+      return false;
+
+    // Commit-time snapshots immediately follow the encoding chunks. Apply the snapshot before
+    // submitting even when the selected event falls inside that command buffer.
+    pData = (byte *)realBuffer->contents() + start;
   }
 
   // serialise directly using buffer memory
