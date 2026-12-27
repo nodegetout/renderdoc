@@ -134,6 +134,10 @@ struct VulkanEventNode
 {
   VulkanEventNode() = default;
   ~VulkanEventNode() = default;
+  void AddResourceUsage(ResourceId id, ResourceUsage usage)
+  {
+    resourceUsage.push_back(make_rdcpair(id, usage));
+  }
 
   // eventId is not used
   APIEvent event;
@@ -218,13 +222,19 @@ struct VulkanActionCallback
 
   // Returns true if vkCmdExecuteCommands should be called separately for every
   // command buffer in pCommandBuffers.
-  virtual bool SplitSecondary() = 0;
+  virtual bool SplitSecondary() { return false; }
 
   // Returns true if secondary command buffer inheritance info should be modified so
   // it uses the load FB/RP instead of the original FB/RP. This is mostly used when a callback is
   // starting/stopping RPs around every execute, so it resumes with the load RP which must
   // match.
-  virtual bool ForceLoadRPs() = 0;
+  virtual bool ForceLoadRPs() { return false; }
+
+  // Returns true if pipeline binds should be modified to use the subpass0pipe corresponding to load
+  // RPs this can be used in tandem with ForceLoadRPs() when a callback knows that it will only be
+  // replaying events from within a single subpass (or renderpass) where the load RP is in use and
+  // pipeline binds need to be changed
+  virtual bool ForceLoadRPPipes() { return false; }
 
   // called before vkCmdExecuteCommands with a range for the draws inside the
   // secondary command buffer.
@@ -300,6 +310,9 @@ private:
   void ProcessDebugMessage(DebugMessage &DebugMessages);
   rdcarray<DebugMessage> GetDebugMessages();
   void AddDebugMessage(DebugMessage msg);
+
+  rdcarray<rdcstr> m_MutedDebugMessages;
+  bool m_SuppressDebugMessages = false;
 
   bool m_CaptureFailure = false;
   uint64_t m_LastCaptureFailed = 0;
@@ -542,11 +555,13 @@ private:
   bool m_ListRestart = false;
   bool m_AccelerationStructures = false;
   bool m_ShaderObject = false;
+  bool m_Maintenance2 = false;
   bool m_Maintenance5 = false;
   bool m_Maintenance6 = false;
   bool m_Maintenance9 = false;
   bool m_DescriptorBuffers = false;
   bool m_MultiviewPerViewViewports = false;
+  bool m_ExtendedFlags = false;
   uint32_t m_PreciseFMAMask = 0;
 
   uint32_t m_RTCaptureReplayHandleSize = 0;
@@ -723,8 +738,13 @@ private:
     VkQueryPool pool;
     uint32_t firstQuery;
     uint32_t queryCount;
+
+    bool operator==(const ResetQuery &o) const
+    {
+      return pool == o.pool && firstQuery == o.firstQuery && queryCount == o.queryCount;
+    }
   };
-  rdcarray<ResetQuery> m_ResetQueries;
+  rdcarray<ResetQuery> m_ResetQueries, m_BegunQueries;
 
   const VkFormatProperties &GetFormatProperties(VkFormat f);
 
@@ -794,6 +814,8 @@ private:
     // whether the renderdoc commandbuffer execution has a renderpass currently open and replaying
     // and expects nextSubpass/endRPass/endRendering commands to be executed even if partial
     bool renderPassOpen = false;
+    // same thing, for tracking XFB
+    bool transformFeedbackOpen = false;
 
     // barriers executed by nextSubpass/endRP executions after the last active subpass, to revert
     // after executing said commands and keep the target-EID layout
@@ -955,6 +977,7 @@ private:
   ResourceId GetPartialCommandBuffer();
 
   void UpdateRenderStateForSecondaries(BakedCmdBufferInfo &ancestorCB, BakedCmdBufferInfo &currentCB);
+  void ResetRenderStateForParent(BakedCmdBufferInfo &ancestorCB);
 
   // this info is stored in the record on capture, but we
   // need it on replay too
@@ -978,6 +1001,7 @@ private:
   // capture-side data
 
   ResourceId m_LastSwap;
+  Threading::CriticalSection m_PresentLock;
 
   // When capturing in VR mode (no conventional present), resource of the vkImage that the VR
   // runtime
@@ -1120,8 +1144,7 @@ private:
                                               const VkShaderModuleCreateInfo *pCreateInfo);
   void PatchAttachment(VkFramebufferAttachmentImageInfo *att, VkFormat imgFormat,
                        VkSampleCountFlagBits samples);
-  void PatchImageViewUsage(VkImageViewUsageCreateInfo *usage, VkFormat imgFormat,
-                           VkSampleCountFlagBits samples);
+  void PatchImageViewUsage(VkImageUsageFlags2KHR &usage);
   void PatchImageCreateInfo(VkImageCreateInfo *pInfo, VkFormat *newViewFormats);
   void PatchStencilUsageInfo(VkImageCreateInfo *pInfo);
 
@@ -1163,6 +1186,9 @@ private:
   bool EndFrameCapture(DeviceOwnedWindow devWnd);
   bool DiscardFrameCapture(DeviceOwnedWindow devWnd);
 
+  RenderDoc::FramePixels SaveThumbnail(VkImage image, const ImageInfo &imageInfo,
+                                       uint32_t queueFamilyIndex, VkImageLayout expectedLayout);
+
   ResourceId GetIDForUserObject(void *object);
   uint32_t SetObjectAnnotation(void *object, const char *key, RENDERDOC_AnnotationType valueType,
                                uint32_t valueVectorWidth, const RENDERDOC_AnnotationValue *value);
@@ -1194,6 +1220,12 @@ private:
 
   void ApplyInitialContents();
 
+  void AddEventResourceUsage(ResourceId id, ResourceUsage usage)
+  {
+    RDCASSERT(IsLoading(m_State));
+    m_LoadingEventNode.AddResourceUsage(id, usage);
+  }
+
   rdcarray<APIEvent> m_Events;
   VulkanEventNode m_LoadingEventNode;
   rdcarray<VulkanEventNode> m_EventNodes;
@@ -1206,6 +1238,8 @@ private:
   uint32_t m_RootEventID;
   uint32_t m_FirstEventID, m_LastEventID;
   VulkanChunk m_LastChunk;
+
+  int m_MarkerUnbalance = 0;
 
   bool m_HasSubmit = false;
 
@@ -1257,10 +1291,16 @@ private:
 
   VulkanEventNode &GetLastEventNode()
   {
+    RDCASSERT(IsLoading(m_State));
     rdcarray<VulkanEventNode> &eventNodes =
         (m_LastCmdBufferID != ResourceId() ? m_BakedCmdBufferInfo[m_LastCmdBufferID].eventNodes
                                            : m_EventNodes);
     return eventNodes.back();
+  }
+  VulkanEventNode &GetLoadingEventNode()
+  {
+    RDCASSERT(IsLoading(m_State));
+    return m_LoadingEventNode;
   }
 
   void BakeEventNodes(ActionDescription &rootAction);
@@ -1421,6 +1461,8 @@ public:
                                 VkDeviceSize memoryOffset);
   void UntrackBufferAddress(VkDevice device, VkBuffer buffer);
   void GetResIDFromAddr(GPUAddressRange::Address addr, ResourceId &id, uint64_t &offs);
+  // overload to just return the id in case the offset isn't needed
+  ResourceId GetResIDFromAddr(GPUAddressRange::Address addr);
 
   ResourceId GetASFromAddr(VkDeviceAddress addr);
 
@@ -1527,12 +1569,14 @@ public:
   bool ListRestart() const { return m_ListRestart; }
   bool AccelerationStructures() const { return m_AccelerationStructures; }
   bool ShaderObject() const { return m_ShaderObject; }
+  bool Maintenance2() const { return m_Maintenance2; }
   bool Maintenance5() const { return m_Maintenance5; }
   bool Maintenance6() const { return m_Maintenance6; }
   bool Maintenance9() const { return m_Maintenance9; }
   bool DescriptorBuffers() const { return m_DescriptorBuffers; }
   bool MultiViewGeometryShaders() const { return m_MultiViewGeometryShaders; }
   bool MultiviewPerViewViewports() const { return m_MultiviewPerViewViewports; }
+  bool ExtendedFlags() const { return m_ExtendedFlags; }
   uint32_t PreciseFMAMask() const { return m_PreciseFMAMask; }
   VulkanRenderState &GetRenderState() { return m_RenderState; }
   void SetActionCB(VulkanActionCallback *cb) { m_ActionCallback = cb; }
@@ -1550,6 +1594,8 @@ public:
                                                        VkExtensionProperties *pProperties);
   static VkResult GetProvidedInstanceExtensionProperties(uint32_t *pPropertyCount,
                                                          VkExtensionProperties *pProperties);
+
+  bool ForceBDA() const { return AccelerationStructures() || DescriptorBuffers(); }
 
   uint32_t DescriptorDataSize(VkDescriptorType type);
 
@@ -3348,4 +3394,69 @@ public:
                                              uint64_t *pSwapchainTimingPropertiesCounter);
   VkResult vkSetSwapchainPresentTimingQueueSizeEXT(VkDevice device, VkSwapchainKHR swapchain,
                                                    uint32_t size);
+
+  // VK_KHR_device_address_commands
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdBindIndexBuffer3KHR, VkCommandBuffer commandBuffer,
+                                const VkBindIndexBuffer3InfoKHR *pInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdBindVertexBuffers3KHR, VkCommandBuffer commandBuffer,
+                                uint32_t firstBinding, uint32_t bindingCount,
+                                const VkBindVertexBuffer3InfoKHR *pBindingInfos);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdCopyMemoryKHR, VkCommandBuffer commandBuffer,
+                                const VkCopyDeviceMemoryInfoKHR *pCopyMemoryInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdCopyImageToMemoryKHR, VkCommandBuffer commandBuffer,
+                                const VkCopyDeviceMemoryImageInfoKHR *pCopyMemoryInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdCopyMemoryToImageKHR, VkCommandBuffer commandBuffer,
+                                const VkCopyDeviceMemoryImageInfoKHR *pCopyMemoryInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdCopyQueryPoolResultsToMemoryKHR,
+                                VkCommandBuffer commandBuffer, VkQueryPool queryPool,
+                                uint32_t firstQuery, uint32_t queryCount,
+                                const VkStridedDeviceAddressRangeKHR *pDstRange,
+                                VkAddressCommandFlagsKHR dstFlags,
+                                VkQueryResultFlags queryResultFlags);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdDispatchIndirect2KHR, VkCommandBuffer commandBuffer,
+                                const VkDispatchIndirect2InfoKHR *pInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdDrawIndexedIndirect2KHR, VkCommandBuffer commandBuffer,
+                                const VkDrawIndirect2InfoKHR *pInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdDrawIndirect2KHR, VkCommandBuffer commandBuffer,
+                                const VkDrawIndirect2InfoKHR *pInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdFillMemoryKHR, VkCommandBuffer commandBuffer,
+                                const VkDeviceAddressRangeKHR *pDstRange,
+                                VkAddressCommandFlagsKHR dstFlags, uint32_t data);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdUpdateMemoryKHR, VkCommandBuffer commandBuffer,
+                                const VkDeviceAddressRangeKHR *pDstRange,
+                                VkAddressCommandFlagsKHR dstFlags, VkDeviceSize dataSize,
+                                const void *pData);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdDrawMeshTasksIndirectCount2EXT,
+                                VkCommandBuffer commandBuffer,
+                                const VkDrawIndirectCount2InfoKHR *pInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdWriteMarkerToMemoryAMD, VkCommandBuffer commandBuffer,
+                                const VkMemoryMarkerInfoAMD *pInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdBeginConditionalRendering2EXT,
+                                VkCommandBuffer commandBuffer,
+                                const VkConditionalRenderingBeginInfo2EXT *pConditionalRenderingBegin);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdDrawMeshTasksIndirect2EXT, VkCommandBuffer commandBuffer,
+                                const VkDrawIndirect2InfoKHR *pInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdBeginTransformFeedback2EXT, VkCommandBuffer commandBuffer,
+                                uint32_t firstCounterRange, uint32_t counterRangeCount,
+                                const VkBindTransformFeedbackBuffer2InfoEXT *pCounterInfos);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdBindTransformFeedbackBuffers2EXT,
+                                VkCommandBuffer commandBuffer, uint32_t firstBinding,
+                                uint32_t bindingCount,
+                                const VkBindTransformFeedbackBuffer2InfoEXT *pBindingInfos);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdDrawIndirectByteCount2EXT, VkCommandBuffer commandBuffer,
+                                uint32_t instanceCount, uint32_t firstInstance,
+                                const VkBindTransformFeedbackBuffer2InfoEXT *pCounterInfo,
+                                uint32_t counterOffset, uint32_t vertexStride);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdEndTransformFeedback2EXT, VkCommandBuffer commandBuffer,
+                                uint32_t firstCounterRange, uint32_t counterRangeCount,
+                                const VkBindTransformFeedbackBuffer2InfoEXT *pCounterInfos);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdDrawIndexedIndirectCount2KHR,
+                                VkCommandBuffer commandBuffer,
+                                const VkDrawIndirectCount2InfoKHR *pInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(void, vkCmdDrawIndirectCount2KHR, VkCommandBuffer commandBuffer,
+                                const VkDrawIndirectCount2InfoKHR *pInfo);
+  IMPLEMENT_FUNCTION_SERIALISED(VkResult, vkCreateAccelerationStructure2KHR, VkDevice device,
+                                const VkAccelerationStructureCreateInfo2KHR *pCreateInfo,
+                                const VkAllocationCallbacks *pAllocator,
+                                VkAccelerationStructureKHR *pAccelerationStructure);
 };

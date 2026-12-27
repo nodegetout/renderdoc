@@ -40,6 +40,8 @@
 
 RDOC_EXTERN_CONFIG(bool, Replay_Debug_PrintChunkTimings);
 
+RDOC_EXTERN_CONFIG(bool, Replay_Debug_BreakOnDebug);
+
 RDOC_EXTERN_CONFIG(bool, Vulkan_Debug_VerboseCommandRecording);
 
 RDOC_DEBUG_CONFIG(bool, Vulkan_Debug_SingleSubmitFlushing, false,
@@ -233,8 +235,6 @@ WrappedVulkan::WrappedVulkan()
   else
   {
     m_FrameCaptureRecord = NULL;
-
-    ResourceIDGen::SetReplayResourceIDs();
   }
 }
 
@@ -619,6 +619,23 @@ void WrappedVulkan::SubmitAndFlushImageStateBarriers(ImageBarrierSequence &barri
 
       VkCommandBuffer cmd = GetExtQueueCmd(queueFamilyIndex);
       VkQueue queue = m_ExternalQueues[queueFamilyIndex].queue;
+
+      if((m_PhysicalDeviceData.queueProps[queueFamilyIndex].queueFlags & VK_QUEUE_GRAPHICS_BIT) == 0)
+      {
+        for(VkImageMemoryBarrier &b : batch)
+        {
+          b.srcAccessMask &=
+              ~(VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_INDEX_READ_BIT |
+                VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INPUT_ATTACHMENT_READ_BIT |
+                VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
+          b.dstAccessMask &=
+              ~(VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_INDEX_READ_BIT |
+                VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INPUT_ATTACHMENT_READ_BIT |
+                VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
+        }
+      }
 
       VkCommandBuffer unwrappedCmd = Unwrap(cmd);
 
@@ -1645,6 +1662,10 @@ static const VkExtensionProperties supportedExtensions[] = {
     {
         VK_KHR_DESCRIPTOR_UPDATE_TEMPLATE_EXTENSION_NAME,
         VK_KHR_DESCRIPTOR_UPDATE_TEMPLATE_SPEC_VERSION,
+    },
+    {
+        VK_KHR_DEVICE_ADDRESS_COMMANDS_EXTENSION_NAME,
+        VK_KHR_DEVICE_ADDRESS_COMMANDS_SPEC_VERSION,
     },
     {
         VK_KHR_DEVICE_GROUP_EXTENSION_NAME,
@@ -2748,12 +2769,219 @@ bool WrappedVulkan::Serialise_BeginCaptureFrame(SerialiserType &ser)
     }
 
     if(numAnnotations > 0)
+    {
       m_Replay->WriteFrameRecord().frameInfo.containsAnnotations = true;
+
+      if(IsLoading(m_State))
+      {
+        const SDObject *a = m_Replay->GetResourceDesc(GetResID(m_Device)).annotations;
+
+        if(a)
+          a = a->FindChildByKeyPath("__rd.debugmute");
+
+        if(a)
+        {
+          for(size_t i = 0; i < a->NumChildren(); i++)
+            m_MutedDebugMessages.push_back(a->GetChild(i)->AsString());
+        }
+      }
+    }
   }
 
   SERIALISE_CHECK_READ_ERRORS();
 
   return true;
+}
+
+RenderDoc::FramePixels WrappedVulkan::SaveThumbnail(VkImage image, const ImageInfo &imageInfo,
+                                                    uint32_t queueFamilyIndex,
+                                                    VkImageLayout expectedLayout)
+{
+  RenderDoc::FramePixels fp;
+
+  VkDevice device = GetDev();
+  VkCommandBuffer cmd = GetNextCmd();
+
+  const VkDevDispatchTable *vt = ObjDisp(device);
+
+  vt->DeviceWaitIdle(Unwrap(device));
+
+  // since this happens during capture, we don't want to start serialising extra buffer creates,
+  // so we manually create & then just wrap.
+  VkBuffer readbackBuf = VK_NULL_HANDLE;
+
+  VkResult vkr = VK_SUCCESS;
+
+  // create readback buffer
+  VkBufferCreateInfo bufInfo = {
+      VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+      NULL,
+      DefaultBufferCreateFlags(),
+      GetByteSize(imageInfo.extent.width, imageInfo.extent.height, 1, imageInfo.format, 0),
+      VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+  };
+  vt->CreateBuffer(Unwrap(device), &bufInfo, NULL, &readbackBuf);
+  CHECK_VKR(this, vkr);
+
+  GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), readbackBuf);
+
+  MemoryAllocation readbackMem =
+      AllocateMemoryForResource(readbackBuf, MemoryScope::InitialContents, MemoryType::Readback);
+
+  vkr = vt->BindBufferMemory(Unwrap(device), Unwrap(readbackBuf), Unwrap(readbackMem.mem),
+                             readbackMem.offs);
+  CHECK_VKR(this, vkr);
+
+  VkCommandBufferBeginInfo beginInfo = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, NULL,
+                                        VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
+
+  // do image copy
+  vkr = vt->BeginCommandBuffer(Unwrap(cmd), &beginInfo);
+  CHECK_VKR(this, vkr);
+
+  uint32_t rowPitch = (uint32_t)GetByteSize(imageInfo.extent.width, 1, 1, imageInfo.format, 0);
+
+  VkBufferImageCopy cpy = {
+      0,
+      0,
+      0,
+      {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
+      {
+          0,
+          0,
+          0,
+      },
+      {imageInfo.extent.width, imageInfo.extent.height, 1},
+  };
+
+  VkImageMemoryBarrier bbBarrier = {
+      VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+      NULL,
+      VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
+      VK_ACCESS_TRANSFER_READ_BIT,
+      expectedLayout,
+      VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+      queueFamilyIndex,
+      m_QueueFamilyIdx,
+      Unwrap(image),
+      {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
+  };
+
+  DoPipelineBarrier(cmd, 1, &bbBarrier);
+
+  if(queueFamilyIndex != m_QueueFamilyIdx)
+  {
+    VkCommandBuffer extQCmd = GetExtQueueCmd(queueFamilyIndex);
+
+    vkr = vt->BeginCommandBuffer(Unwrap(extQCmd), &beginInfo);
+    CHECK_VKR(this, vkr);
+
+    DoPipelineBarrier(extQCmd, 1, &bbBarrier);
+
+    ObjDisp(extQCmd)->EndCommandBuffer(Unwrap(extQCmd));
+
+    SubmitAndFlushExtQueue(queueFamilyIndex);
+  }
+
+  vt->CmdCopyImageToBuffer(Unwrap(cmd), Unwrap(image), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                           Unwrap(readbackBuf), 1, &cpy);
+
+  // barrier to switch backbuffer back to present layout
+  std::swap(bbBarrier.oldLayout, bbBarrier.newLayout);
+  std::swap(bbBarrier.srcAccessMask, bbBarrier.dstAccessMask);
+  std::swap(bbBarrier.srcQueueFamilyIndex, bbBarrier.dstQueueFamilyIndex);
+
+  VkBufferMemoryBarrier bufBarrier = {
+      VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
+      NULL,
+      VK_ACCESS_TRANSFER_WRITE_BIT,
+      VK_ACCESS_HOST_READ_BIT,
+      VK_QUEUE_FAMILY_IGNORED,
+      VK_QUEUE_FAMILY_IGNORED,
+      Unwrap(readbackBuf),
+      0,
+      bufInfo.size,
+  };
+
+  DoPipelineBarrier(cmd, 1, &bbBarrier);
+  DoPipelineBarrier(cmd, 1, &bufBarrier);
+
+  vkr = vt->EndCommandBuffer(Unwrap(cmd));
+  CHECK_VKR(this, vkr);
+
+  SubmitCmds();
+  FlushQ();    // need to wait so we can readback
+
+  if(queueFamilyIndex != m_QueueFamilyIdx)
+  {
+    VkCommandBuffer extQCmd = GetExtQueueCmd(queueFamilyIndex);
+
+    vkr = vt->BeginCommandBuffer(Unwrap(extQCmd), &beginInfo);
+    CHECK_VKR(this, vkr);
+
+    DoPipelineBarrier(extQCmd, 1, &bbBarrier);
+
+    ObjDisp(extQCmd)->EndCommandBuffer(Unwrap(extQCmd));
+
+    SubmitAndFlushExtQueue(queueFamilyIndex);
+  }
+
+  const VkDeviceSize alignedSize =
+      AlignUp(readbackMem.size, GetDeviceProps().limits.nonCoherentAtomSize);
+
+  // map memory and readback
+  byte *pData = NULL;
+  vkr = vt->MapMemory(Unwrap(device), Unwrap(readbackMem.mem), readbackMem.offs, alignedSize, 0,
+                      (void **)&pData);
+  CHECK_VKR(this, vkr);
+  RDCASSERT(pData != NULL);
+
+  fp.pixels.resize((size_t)readbackMem.size);
+  memcpy(fp.pixels.data(), pData, fp.pixels.size());
+
+  VkMappedMemoryRange range = {
+      VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
+      NULL,
+      Unwrap(readbackMem.mem),
+      readbackMem.offs,
+      alignedSize,
+  };
+
+  vkr = vt->InvalidateMappedMemoryRanges(Unwrap(device), 1, &range);
+  CHECK_VKR(this, vkr);
+
+  vt->UnmapMemory(Unwrap(device), Unwrap(readbackMem.mem));
+
+  // delete all
+  vt->DestroyBuffer(Unwrap(device), Unwrap(readbackBuf), NULL);
+  GetResourceManager()->ReleaseWrappedResource(readbackBuf);
+
+  ResourceFormat fmt = MakeResourceFormat(imageInfo.format);
+  fp.width = imageInfo.extent.width;
+  fp.height = imageInfo.extent.height;
+  fp.pitch = rowPitch;
+  fp.stride = fmt.compByteWidth * fmt.compCount;
+  fp.bpc = fmt.compByteWidth;
+  fp.bgra = fmt.BGRAOrder();
+  fp.pitch_requirement = 8;
+  switch(fmt.type)
+  {
+    case ResourceFormatType::R10G10B10A2:
+      fp.stride = 4;
+      fp.buf1010102 = true;
+      break;
+    case ResourceFormatType::R5G6B5:
+      fp.stride = 2;
+      fp.buf565 = true;
+      break;
+    case ResourceFormatType::R5G5B5A1:
+      fp.stride = 2;
+      fp.buf5551 = true;
+      break;
+    default: break;
+  }
+
+  return fp;
 }
 
 void WrappedVulkan::StartFrameCapture(DeviceOwnedWindow devWnd)
@@ -2918,70 +3146,48 @@ bool WrappedVulkan::EndFrameCapture(DeviceOwnedWindow devWnd)
 
   RDCLOG("Finished capture, Frame %u", m_CapturedFrames.back().frameNumber);
 
+  RenderDoc::FramePixels thumbPixels;
+
+  VkResourceRecord *swaprecord = NULL;
+
+  if(swap != VK_NULL_HANDLE)
+    swaprecord = GetRecord(swap);
+
+  // if a swapchain wasn't specified or found, use the last one presented
+  if(!swaprecord)
+    swaprecord = GetResourceManager()->GetResourceRecord(m_LastSwap);
+
   VkImage backbuffer = VK_NULL_HANDLE;
-  const ImageInfo *swapImageInfo = NULL;
-  uint32_t swapQueueIndex = 0;
-  VkImageLayout swapLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
   if(swap != VK_NULL_HANDLE)
   {
-    GetResourceManager()->MarkResourceFrameReferenced(GetResID(swap), eFrameRef_Read);
-
-    VkResourceRecord *swaprecord = GetRecord(swap);
+    GetResourceManager()->MarkResourceFrameReferenced(swaprecord->GetResourceID(), eFrameRef_Read);
     RDCASSERT(swaprecord->swapInfo);
 
     const SwapchainInfo &swapInfo = *swaprecord->swapInfo;
 
-    backbuffer = swapInfo.images[swapInfo.lastPresent.imageIndex].userSwapImage;
-    swapImageInfo = &swapInfo.imageInfo;
-    swapQueueIndex = GetRecord(swapInfo.lastPresent.presentQueue)->queueFamilyIndex;
-    swapLayout =
-        swapInfo.shared ? VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    thumbPixels = swapInfo.lastThumb;
+    backbuffer = swapInfo.lastImage;
 
     // mark all images referenced as well
     for(size_t i = 0; i < swapInfo.images.size(); i++)
       GetResourceManager()->MarkResourceFrameReferenced(GetResID(swapInfo.images[i].userSwapImage),
                                                         eFrameRef_Read);
-
-    // we're using the fake image for descriptor buffers, which is in layout general not present
-    if(DescriptorBuffers())
-      swapLayout = VK_IMAGE_LAYOUT_GENERAL;
   }
   else
   {
-    // if a swapchain wasn't specified or found, use the last one presented
-    VkResourceRecord *swaprecord = GetResourceManager()->GetResourceRecord(m_LastSwap);
     VkResourceRecord *VRBackbufferRecord =
         GetResourceManager()->GetResourceRecord(m_CurrentVRBackbuffer);
 
-    if(swaprecord)
-    {
-      GetResourceManager()->MarkResourceFrameReferenced(swaprecord->GetResourceID(), eFrameRef_Read);
-      RDCASSERT(swaprecord->swapInfo);
-
-      const SwapchainInfo &swapInfo = *swaprecord->swapInfo;
-
-      backbuffer = swapInfo.images[swapInfo.lastPresent.imageIndex].userSwapImage;
-      swapImageInfo = &swapInfo.imageInfo;
-      swapQueueIndex = GetRecord(swapInfo.lastPresent.presentQueue)->queueFamilyIndex;
-      swapLayout =
-          swapInfo.shared ? VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-
-      // mark all images referenced as well
-      for(size_t i = 0; i < swapInfo.images.size(); i++)
-        GetResourceManager()->MarkResourceFrameReferenced(
-            GetResID(swapInfo.images[i].userSwapImage), eFrameRef_Read);
-
-      if(DescriptorBuffers())
-        swapLayout = VK_IMAGE_LAYOUT_GENERAL;
-    }
-    else if(VRBackbufferRecord)
+    if(VRBackbufferRecord)
     {
       RDCASSERT(VRBackbufferRecord->resInfo);
+
       backbuffer = GetResourceManager()->GetHandle<VkImage>(m_CurrentVRBackbuffer);
-      swapImageInfo = &VRBackbufferRecord->resInfo->imageInfo;
-      swapQueueIndex = m_QueueFamilyIdx;
-      swapLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+      thumbPixels = SaveThumbnail(GetResourceManager()->GetHandle<VkImage>(m_CurrentVRBackbuffer),
+                                  VRBackbufferRecord->resInfo->imageInfo, m_QueueFamilyIdx,
+                                  VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
       GetResourceManager()->MarkResourceFrameReferenced(m_CurrentVRBackbuffer, eFrameRef_Read);
     }
@@ -3031,201 +3237,8 @@ bool WrappedVulkan::EndFrameCapture(DeviceOwnedWindow devWnd)
     }
   }
 
-  // gather backbuffer screenshot
-  const uint32_t maxSize = 2048;
-  RenderDoc::FramePixels fp;
-
-  if(backbuffer != VK_NULL_HANDLE)
-  {
-    VkDevice device = GetDev();
-    VkCommandBuffer cmd = GetNextCmd();
-
-    const VkDevDispatchTable *vt = ObjDisp(device);
-
-    vt->DeviceWaitIdle(Unwrap(device));
-
-    const ImageInfo &imageInfo = *swapImageInfo;
-
-    // since this happens during capture, we don't want to start serialising extra buffer creates,
-    // so we manually create & then just wrap.
-    VkBuffer readbackBuf = VK_NULL_HANDLE;
-
-    VkResult vkr = VK_SUCCESS;
-
-    // create readback buffer
-    VkBufferCreateInfo bufInfo = {
-        VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-        NULL,
-        DefaultBufferCreateFlags(),
-        GetByteSize(imageInfo.extent.width, imageInfo.extent.height, 1, imageInfo.format, 0),
-        VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-    };
-    vt->CreateBuffer(Unwrap(device), &bufInfo, NULL, &readbackBuf);
-    CHECK_VKR(this, vkr);
-
-    GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), readbackBuf);
-
-    MemoryAllocation readbackMem =
-        AllocateMemoryForResource(readbackBuf, MemoryScope::InitialContents, MemoryType::Readback);
-
-    vkr = vt->BindBufferMemory(Unwrap(device), Unwrap(readbackBuf), Unwrap(readbackMem.mem),
-                               readbackMem.offs);
-    CHECK_VKR(this, vkr);
-
-    VkCommandBufferBeginInfo beginInfo = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, NULL,
-                                          VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
-
-    // do image copy
-    vkr = vt->BeginCommandBuffer(Unwrap(cmd), &beginInfo);
-    CHECK_VKR(this, vkr);
-
-    uint32_t rowPitch = (uint32_t)GetByteSize(imageInfo.extent.width, 1, 1, imageInfo.format, 0);
-
-    VkBufferImageCopy cpy = {
-        0,
-        0,
-        0,
-        {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
-        {
-            0,
-            0,
-            0,
-        },
-        {imageInfo.extent.width, imageInfo.extent.height, 1},
-    };
-
-    VkImageMemoryBarrier bbBarrier = {
-        VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-        NULL,
-        0,
-        VK_ACCESS_TRANSFER_READ_BIT,
-        swapLayout,
-        VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-        swapQueueIndex,
-        m_QueueFamilyIdx,
-        Unwrap(backbuffer),
-        {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
-    };
-
-    DoPipelineBarrier(cmd, 1, &bbBarrier);
-
-    if(swapQueueIndex != m_QueueFamilyIdx)
-    {
-      VkCommandBuffer extQCmd = GetExtQueueCmd(swapQueueIndex);
-
-      vkr = vt->BeginCommandBuffer(Unwrap(extQCmd), &beginInfo);
-      CHECK_VKR(this, vkr);
-
-      DoPipelineBarrier(extQCmd, 1, &bbBarrier);
-
-      ObjDisp(extQCmd)->EndCommandBuffer(Unwrap(extQCmd));
-
-      SubmitAndFlushExtQueue(swapQueueIndex);
-    }
-
-    vt->CmdCopyImageToBuffer(Unwrap(cmd), Unwrap(backbuffer), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                             Unwrap(readbackBuf), 1, &cpy);
-
-    // barrier to switch backbuffer back to present layout
-    std::swap(bbBarrier.oldLayout, bbBarrier.newLayout);
-    std::swap(bbBarrier.srcAccessMask, bbBarrier.dstAccessMask);
-    std::swap(bbBarrier.srcQueueFamilyIndex, bbBarrier.dstQueueFamilyIndex);
-
-    VkBufferMemoryBarrier bufBarrier = {
-        VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
-        NULL,
-        VK_ACCESS_TRANSFER_WRITE_BIT,
-        VK_ACCESS_HOST_READ_BIT,
-        VK_QUEUE_FAMILY_IGNORED,
-        VK_QUEUE_FAMILY_IGNORED,
-        Unwrap(readbackBuf),
-        0,
-        bufInfo.size,
-    };
-
-    DoPipelineBarrier(cmd, 1, &bbBarrier);
-    DoPipelineBarrier(cmd, 1, &bufBarrier);
-
-    vkr = vt->EndCommandBuffer(Unwrap(cmd));
-    CHECK_VKR(this, vkr);
-
-    SubmitCmds();
-    FlushQ();    // need to wait so we can readback
-
-    if(swapQueueIndex != m_QueueFamilyIdx)
-    {
-      VkCommandBuffer extQCmd = GetExtQueueCmd(swapQueueIndex);
-
-      vkr = vt->BeginCommandBuffer(Unwrap(extQCmd), &beginInfo);
-      CHECK_VKR(this, vkr);
-
-      DoPipelineBarrier(extQCmd, 1, &bbBarrier);
-
-      ObjDisp(extQCmd)->EndCommandBuffer(Unwrap(extQCmd));
-
-      SubmitAndFlushExtQueue(swapQueueIndex);
-    }
-
-    const VkDeviceSize alignedSize =
-        AlignUp(readbackMem.size, GetDeviceProps().limits.nonCoherentAtomSize);
-
-    // map memory and readback
-    byte *pData = NULL;
-    vkr = vt->MapMemory(Unwrap(device), Unwrap(readbackMem.mem), readbackMem.offs, alignedSize, 0,
-                        (void **)&pData);
-    CHECK_VKR(this, vkr);
-    RDCASSERT(pData != NULL);
-
-    fp.len = (uint32_t)readbackMem.size;
-    fp.data = new uint8_t[fp.len];
-    memcpy(fp.data, pData, fp.len);
-
-    VkMappedMemoryRange range = {
-        VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
-        NULL,
-        Unwrap(readbackMem.mem),
-        readbackMem.offs,
-        alignedSize,
-    };
-
-    vkr = vt->InvalidateMappedMemoryRanges(Unwrap(device), 1, &range);
-    CHECK_VKR(this, vkr);
-
-    vt->UnmapMemory(Unwrap(device), Unwrap(readbackMem.mem));
-
-    // delete all
-    vt->DestroyBuffer(Unwrap(device), Unwrap(readbackBuf), NULL);
-    GetResourceManager()->ReleaseWrappedResource(readbackBuf);
-
-    ResourceFormat fmt = MakeResourceFormat(imageInfo.format);
-    fp.width = imageInfo.extent.width;
-    fp.height = imageInfo.extent.height;
-    fp.pitch = rowPitch;
-    fp.stride = fmt.compByteWidth * fmt.compCount;
-    fp.bpc = fmt.compByteWidth;
-    fp.bgra = fmt.BGRAOrder();
-    fp.max_width = maxSize;
-    fp.pitch_requirement = 8;
-    switch(fmt.type)
-    {
-      case ResourceFormatType::R10G10B10A2:
-        fp.stride = 4;
-        fp.buf1010102 = true;
-        break;
-      case ResourceFormatType::R5G6B5:
-        fp.stride = 2;
-        fp.buf565 = true;
-        break;
-      case ResourceFormatType::R5G5B5A1:
-        fp.stride = 2;
-        fp.buf5551 = true;
-        break;
-      default: break;
-    }
-  }
-
-  RDCFile *rdc =
-      RenderDoc::Inst().CreateRDC(RDCDriver::Vulkan, m_CapturedFrames.back().frameNumber, fp);
+  RDCFile *rdc = RenderDoc::Inst().CreateRDC(RDCDriver::Vulkan, m_CapturedFrames.back().frameNumber,
+                                             thumbPixels);
 
   StreamWriter *captureWriter = NULL;
 
@@ -3794,13 +3807,8 @@ RDResult WrappedVulkan::ReadLogInitialisation(RDCFile *rdc, bool storeStructured
 
     uint64_t offsetEnd = reader->GetOffset();
 
-    // only set progress after we've initialised the debug manager, to prevent progress jumping
-    // backwards.
-    if(m_DebugManager || IsStructuredExporting(m_State))
-    {
-      RenderDoc::Inst().SetProgress(LoadProgress::FileInitialRead,
-                                    float(offsetEnd) / float(reader->GetSize()));
-    }
+    RenderDoc::Inst().SetProgress(LoadProgress::FileInitialRead,
+                                  float(offsetEnd) / float(reader->GetSize()));
 
     if((SystemChunk)context == SystemChunk::CaptureScope)
     {
@@ -4125,6 +4133,8 @@ RDResult WrappedVulkan::ContextReplayLog(CaptureState readType, uint32_t startEv
 
   for(;;)
   {
+    m_LastCmdBufferID = ResourceId();
+
     if(IsActiveReplaying(m_State) && m_RootEventID > endEventID)
     {
       // we can just break out if we've done all the events desired.
@@ -4140,8 +4150,6 @@ RDResult WrappedVulkan::ContextReplayLog(CaptureState readType, uint32_t startEv
       return RDResult(ResultCode::APIDataCorrupted, ser.GetError().message);
 
     m_ChunkMetadata = ser.ChunkMetadata();
-
-    m_LastCmdBufferID = ResourceId();
 
     bool success = ContextProcessChunk(ser, chunktype);
 
@@ -4446,6 +4454,8 @@ void WrappedVulkan::ApplyInitialContents()
     SubmitCmds();
     FlushQ();
   }
+
+  m_BegunQueries.clear();
 
   FreeAllMemory(MemoryScope::InitialContentsFirstApplyOnly);
 }
@@ -5076,6 +5086,52 @@ bool WrappedVulkan::ProcessChunk(ReadSerialiser &ser, VulkanChunk chunk)
     case VulkanChunk::vkCmdSetDepthBias2EXT:
       return Serialise_vkCmdSetDepthBias2EXT(ser, VK_NULL_HANDLE, NULL);
 
+    case VulkanChunk::vkCmdBindIndexBuffer3KHR:
+      return Serialise_vkCmdBindIndexBuffer3KHR(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdBindVertexBuffers3KHR:
+      return Serialise_vkCmdBindVertexBuffers3KHR(ser, VK_NULL_HANDLE, 0, 0, NULL);
+    case VulkanChunk::vkCmdCopyImageToMemoryKHR:
+      return Serialise_vkCmdCopyImageToMemoryKHR(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdCopyMemoryKHR:
+      return Serialise_vkCmdCopyMemoryKHR(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdCopyMemoryToImageKHR:
+      return Serialise_vkCmdCopyMemoryToImageKHR(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdCopyQueryPoolResultsToMemoryKHR:
+      return Serialise_vkCmdCopyQueryPoolResultsToMemoryKHR(ser, VK_NULL_HANDLE, VK_NULL_HANDLE, 0,
+                                                            0, NULL, 0, 0);
+    case VulkanChunk::vkCmdDispatchIndirect2KHR:
+      return Serialise_vkCmdDispatchIndirect2KHR(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdDrawIndexedIndirect2KHR:
+      return Serialise_vkCmdDrawIndexedIndirect2KHR(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdDrawIndirect2KHR:
+      return Serialise_vkCmdDrawIndirect2KHR(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdFillMemoryKHR:
+      return Serialise_vkCmdFillMemoryKHR(ser, VK_NULL_HANDLE, NULL, 0, 0);
+    case VulkanChunk::vkCmdUpdateMemoryKHR:
+      return Serialise_vkCmdUpdateMemoryKHR(ser, VK_NULL_HANDLE, NULL, 0, 0, NULL);
+    case VulkanChunk::vkCmdDrawMeshTasksIndirectCount2EXT:
+      return Serialise_vkCmdDrawMeshTasksIndirectCount2EXT(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdWriteMarkerToMemoryAMD:
+      return Serialise_vkCmdWriteMarkerToMemoryAMD(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdBeginConditionalRendering2EXT:
+      return Serialise_vkCmdBeginConditionalRendering2EXT(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdDrawMeshTasksIndirect2EXT:
+      return Serialise_vkCmdDrawMeshTasksIndirect2EXT(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdBeginTransformFeedback2EXT:
+      return Serialise_vkCmdBeginTransformFeedback2EXT(ser, VK_NULL_HANDLE, 0, 0, NULL);
+    case VulkanChunk::vkCmdBindTransformFeedbackBuffers2EXT:
+      return Serialise_vkCmdBindTransformFeedbackBuffers2EXT(ser, VK_NULL_HANDLE, 0, 0, NULL);
+    case VulkanChunk::vkCmdDrawIndirectByteCount2EXT:
+      return Serialise_vkCmdDrawIndirectByteCount2EXT(ser, VK_NULL_HANDLE, 0, 0, NULL, 0, 0);
+    case VulkanChunk::vkCmdEndTransformFeedback2EXT:
+      return Serialise_vkCmdEndTransformFeedback2EXT(ser, VK_NULL_HANDLE, 0, 0, NULL);
+    case VulkanChunk::vkCreateAccelerationStructure2KHR:
+      return Serialise_vkCreateAccelerationStructure2KHR(ser, VK_NULL_HANDLE, NULL, NULL, NULL);
+    case VulkanChunk::vkCmdDrawIndexedIndirectCount2KHR:
+      return Serialise_vkCmdDrawIndexedIndirectCount2KHR(ser, VK_NULL_HANDLE, NULL);
+    case VulkanChunk::vkCmdDrawIndirectCount2KHR:
+      return Serialise_vkCmdDrawIndirectCount2KHR(ser, VK_NULL_HANDLE, NULL);
+
     // chunks that are reserved but not yet serialised
     case VulkanChunk::vkResetCommandPool:
     case VulkanChunk::vkCreateDepthTargetView:
@@ -5234,6 +5290,8 @@ void WrappedVulkan::ReplayLog(uint32_t startEventID, uint32_t endEventID, Replay
     VkMarkerRegion::End();
   }
 
+  m_MarkerUnbalance = 0;
+
   m_State = CaptureState::ActiveReplaying;
 
   VkMarkerRegion::Set(StringFormat::Fmt("!!!!RenderDoc Internal: RenderDoc Replay %d (%d): %u->%u",
@@ -5309,16 +5367,33 @@ void WrappedVulkan::ReplayLog(uint32_t startEventID, uint32_t endEventID, Replay
           }
         }
 
-        // if we have an indirect action with one action, the subcommand will have an event which
-        // isn't a ActionDescription and selecting it will still replay that indirect action. We
-        // need to detect this case and ensure we prepare the RP. This doesn't happen for
-        // multi-action indirects because there each subcommand has an actual ActionDescription
         if(rpUnneeded)
         {
           APIEvent ev = GetEvent(endEventID);
-          if(m_StructuredFile->chunks[ev.chunkIndex]->metadata.chunkID ==
-             (uint32_t)VulkanChunk::vkCmdIndirectSubCommand)
+          VulkanChunk curChunk =
+              (VulkanChunk)m_StructuredFile->chunks[ev.chunkIndex]->metadata.chunkID;
+
+          // if we have an indirect action with one action, the subcommand will have an event which
+          // isn't a ActionDescription and selecting it will still replay that indirect action. We
+          // need to detect this case and ensure we prepare the RP. This doesn't happen for
+          // multi-action indirects because there each subcommand has an actual ActionDescription
+          if(curChunk == VulkanChunk::vkCmdIndirectSubCommand)
+          {
             rpUnneeded = false;
+          }
+          // We also need this set up for the PopMarker even if nothing ends up being replayed as we
+          // may still call an empty draw (or the draw itself may have a zero-count)
+          else if(action && (action->flags & ActionFlags::MultiAction) &&
+                  (action->flags & ActionFlags::PopMarker))
+          {
+            rpUnneeded = false;
+          }
+          // begin transform feedback also requires a valid pipeline, similar to a draw
+          else if(curChunk == VulkanChunk::vkCmdBeginTransformFeedbackEXT ||
+                  curChunk == VulkanChunk::vkCmdBeginTransformFeedback2EXT)
+          {
+            rpUnneeded = false;
+          }
         }
 
         // if a render pass was active, begin it and set up the partial replay state
@@ -5397,6 +5472,19 @@ void WrappedVulkan::ReplayLog(uint32_t startEventID, uint32_t endEventID, Replay
       SubmitCmds();
 
       m_OutsideCmdBuffer = VK_NULL_HANDLE;
+    }
+
+    // pop any unbalanced markers from not finishing a full replay.
+    // only do this when replaying from start
+    if(!partial)
+    {
+      while(m_MarkerUnbalance > 0)
+      {
+        if(ObjDisp(m_Queue)->QueueEndDebugUtilsLabelEXT)
+          ObjDisp(m_Queue)->QueueEndDebugUtilsLabelEXT(Unwrap(m_Queue));
+
+        m_MarkerUnbalance--;
+      }
     }
 
     if(Vulkan_Debug_SingleSubmitFlushing())
@@ -5587,7 +5675,7 @@ void WrappedVulkan::AddDebugMessage(MessageCategory c, MessageSeverity sv, Messa
 void WrappedVulkan::AddDebugMessage(DebugMessage msg)
 {
   if(IsLoading(m_State))
-    m_LoadingEventNode.debugMessages.push_back(msg);
+    GetLoadingEventNode().debugMessages.push_back(msg);
   else
     m_DebugMessages.push_back(msg);
 }
@@ -5753,49 +5841,56 @@ VkBool32 WrappedVulkan::DebugCallback(MessageSeverity severity, MessageCategory 
     if(category == MessageCategory::Performance)
       return false;
 
-    // "fragment shader writes to output location X with no matching attachment"
-    // Not an error, this is defined as with all APIs to drop the output.
-    if(strstr(pMessageId, "UNASSIGNED-CoreValidation-Shader-OutputNotConsumed"))
-      return false;
-    // "Attachment X not written by fragment shader; undefined values will be written to attachment"
-    // Not strictly an error, though more of a problem than the above. However we occasionally do
-    // this on purpose in the pixel history when running history on depth targets, and it's safe to
-    // silence unless we see undefined values.
-    if(strstr(pMessageId, "UNASSIGNED-CoreValidation-Shader-InputNotProduced"))
-      return false;
-
-    // "Non-linear image is aliased with linear buffer"
-    // Not an error, the validation layers complain at our whole-mem bufs
-    if(strstr(pMessageId, "InvalidAliasing") || strstr(pMessage, "InvalidAliasing"))
+    // Validation warning us about features it enables for GPU based validation, but we don't mind
+    if(strstr(pMessageId, "WARNING-Setting-Limit-Adjusted"))
       return false;
 
     // "vkCreateSwapchainKHR() called with imageExtent, which is outside the bounds returned by
     // vkGetPhysicalDeviceSurfaceCapabilitiesKHR(): currentExtent"
     // This is quite racey, the currentExtent can change in between us checking it and the valiation
     // layers checking it. We handle out of date, so this is likely fine.
-    if(strstr(pMessageId, "VUID-VkSwapchainCreateInfoKHR-imageExtent"))
+    if(strstr(pMessageId, "VUID-VkSwapchainCreateInfoKHR-imageExtent") ||
+       strstr(pMessageId, "VUID-VkSwapchainCreateInfoKHR-pNext-07781"))
       return false;
 
-    // dedicated allocation size must match, but we have no choice but to ignore this one
-    if(strstr(pMessageId, "VUID-VkMemoryDedicatedAllocateInfo-image-02964"))
+    // pixel history will render fixed colour in some cases when doing a depth-only pass. We don't
+    // want to patch render passes even more to add a VK_ATTACHMENT_UNUSED so since this isn't an
+    // error we just ignore it
+    if(strstr(pMessageId, "Undefined-Value-ShaderOutputNotConsumed"))
       return false;
 
-    // this complains about access flags being set when not valid but we commonly hit this with our
-    // all-access barriers. We do not expect this to actually break so ignore the spam
-    if(strstr(pMessageId, "VUID-vkCmdPipelineBarrier-pImageMemoryBarriers-02820"))
+    if(m_SuppressDebugMessages)
+    {
+      RDCWARN("Suppressed [%s]", pMessageId);
       return false;
+    }
 
-    // "Missing extension required by the device extension VK_KHR_driver_properties:
-    // VK_KHR_get_physical_device_properties2. The Vulkan spec states: All required extensions for
-    // each extension in the VkDeviceCreateInfo::ppEnabledExtensionNames list must also be present
-    // in that list."
-    // During capture we can't enable instance extensions so it's impossible for us to enable gpdp2,
-    // but we still want to use driver properties and in practice it's safe.
-    if(strstr(pMessage, "VK_KHR_get_physical_device_properties2") &&
-       strstr(pMessage, "VK_KHR_driver_properties"))
-      return false;
+    for(const rdcstr &msg : m_MutedDebugMessages)
+    {
+      if(strstr(pMessageId, msg.c_str()))
+        return false;
+    }
 
     RDCWARN("[%s] %s", pMessageId, pMessage);
+  }
+
+  // some internal validation warnings that we don't want to be considered fatal but allow to be
+  // printed. these are things like using all descriptor sets - unfortunately we serialise
+  // annotations in BeginCaptureFrame which is after initialisation where some of these messages
+  // come from, so m_MutedDebugMessages won't contain it yet
+  if(strstr(pMessageId, "WARNING-GPU-Assisted-Validation"))
+    return false;
+
+  if(m_ReplayOptions.strictValidation)
+  {
+    SET_ERROR_RESULT(m_FatalError, ResultCode::APIReplayFailed, "Validation error: [%s] %s",
+                     pMessageId, pMessage);
+    m_FailedReplayResult = m_FatalError;
+  }
+
+  if(IsReplayMode(m_State) && Replay_Debug_BreakOnDebug())
+  {
+    RDCBREAK();
   }
 
   return false;
@@ -5985,6 +6080,10 @@ bool WrappedVulkan::IsPartialRenderPassActiveUnsuspended()
 
 bool WrappedVulkan::ShouldUpdateRenderpassActive(ResourceId cmdId, bool dynamicRendering)
 {
+  // loading will replay all events
+  if(IsLoading(m_State))
+    return false;
+
   if(m_OutsideCmdBuffer != VK_NULL_HANDLE)
     return true;
 
@@ -5998,6 +6097,10 @@ bool WrappedVulkan::ShouldUpdateRenderpassActive(ResourceId cmdId, bool dynamicR
 
 bool WrappedVulkan::InRerecordRange(ResourceId cmdid)
 {
+  // loading will replay all events
+  if(IsLoading(m_State))
+    return true;
+
   // if we have an outside command buffer, assume the range is valid and we're replaying all events
   // onto it.
   if(m_OutsideCmdBuffer != VK_NULL_HANDLE)
@@ -6304,43 +6407,51 @@ void WrappedVulkan::AddUsage(VulkanEventNode &eventNode)
   if(!(action.flags & DrawMask))
     return;
 
-  const VulkanRenderState &state = m_BakedCmdBufferInfo[m_LastCmdBufferID].state;
-
-  //////////////////////////////
-  // Vertex input
-
-  if(action.flags & ActionFlags::Drawcall)
-  {
-    if(action.flags & ActionFlags::Indexed && state.ibuffer.buf != ResourceId())
-      eventNode.resourceUsage.push_back(make_rdcpair(state.ibuffer.buf, ResourceUsage::IndexBuffer));
-
-    for(size_t i = 0; i < state.vbuffers.size(); i++)
-    {
-      if(state.vbuffers[i].buf != ResourceId())
-      {
-        eventNode.resourceUsage.push_back(
-            make_rdcpair(state.vbuffers[i].buf, ResourceUsage::VertexBuffer));
-      }
-    }
-
-    for(uint32_t i = state.firstxfbcounter;
-        i < state.firstxfbcounter + state.xfbcounters.size() && i < state.xfbbuffers.size(); i++)
-    {
-      if(state.xfbbuffers[i].buf != ResourceId())
-      {
-        eventNode.resourceUsage.push_back(
-            make_rdcpair(state.xfbbuffers[i].buf, ResourceUsage::StreamOut));
-      }
-    }
-  }
-
-  //////////////////////////////
-  // Framebuffer/renderpass
-
   bool compute = bool(action.flags & ActionFlags::Dispatch);
 
+  const VulkanRenderState &state = m_BakedCmdBufferInfo[m_LastCmdBufferID].state;
+
   if(!compute)
+  {
+    //////////////////////////////
+    // Vertex input
+
+    if(action.flags & ActionFlags::Drawcall)
+    {
+      if(action.flags & ActionFlags::Indexed && state.ibuffer.buf != ResourceId())
+        eventNode.AddResourceUsage(state.ibuffer.buf, ResourceUsage::IndexBuffer);
+
+      rdcarray<bool> usedVBs;
+      usedVBs.resize(state.vbuffers.size());
+      for(size_t i = 0; i < state.vbuffers.size(); i++)
+        usedVBs[i] = false;
+
+      for(size_t i = 0; i < state.vertexBindings.size(); ++i)
+      {
+        size_t bind = state.vertexBindings[i].binding;
+        if(bind < usedVBs.size())
+          usedVBs[bind] = true;
+      }
+
+      for(size_t i = 0; i < state.vbuffers.size(); i++)
+      {
+        if(state.vbuffers[i].buf != ResourceId() && usedVBs[i])
+          eventNode.AddResourceUsage(state.vbuffers[i].buf, ResourceUsage::VertexBuffer);
+      }
+
+      for(uint32_t i = state.firstxfbcounter;
+          i < state.firstxfbcounter + state.xfbcounters.size() && i < state.xfbbuffers.size(); i++)
+      {
+        if(state.xfbbuffers[i].buf != ResourceId())
+          eventNode.AddResourceUsage(state.xfbbuffers[i].buf, ResourceUsage::StreamOut);
+      }
+    }
+
+    //////////////////////////////
+    // Framebuffer/renderpass
+
     AddFramebufferUsage(eventNode, state);
+  }
 
   const VulkanStatePipeline &pipeState = (compute ? state.compute : state.graphics);
 
@@ -6415,7 +6526,6 @@ void WrappedVulkan::AddUsageForDescriptorBuffers(VulkanEventNode &eventNode,
     if(sh.module == ResourceId())
       continue;
 
-    ResourceId origPipe = pipe;
     ResourceId origShad = sh.module;
 
     for(const ConstantBlock &constantBlock : sh.refl->constantBlocks)
@@ -6427,7 +6537,7 @@ void WrappedVulkan::AddUsageForDescriptorBuffers(VulkanEventNode &eventNode,
       AddUsageForDescriptorBufferBind(
           eventNode, def, descriptorBytes, DescriptorDataSize(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER),
           DescriptorType::ConstantBuffer, constantBlock.fixedBindSetOrSpace,
-          constantBlock.fixedBindNumber, ResourceUsage(uint32_t(ResourceUsage::VS_Constants) + shad));
+          constantBlock.fixedBindNumber, CBUsage(shad));
     }
 
     for(const ShaderResource &res : sh.refl->readOnlyResources)
@@ -6435,8 +6545,7 @@ void WrappedVulkan::AddUsageForDescriptorBuffers(VulkanEventNode &eventNode,
       AddUsageForDescriptorBufferBind(
           eventNode, def, descriptorBytes,
           DescriptorDataSize(MakeVkDescriptorType(res.descriptorType, res.isInputAttachment)),
-          res.descriptorType, res.fixedBindSetOrSpace, res.fixedBindNumber,
-          ResourceUsage(uint32_t(ResourceUsage::VS_Resource) + shad));
+          res.descriptorType, res.fixedBindSetOrSpace, res.fixedBindNumber, ResUsage(shad));
     }
 
     for(const ShaderResource &res : sh.refl->readWriteResources)
@@ -6444,8 +6553,7 @@ void WrappedVulkan::AddUsageForDescriptorBuffers(VulkanEventNode &eventNode,
       AddUsageForDescriptorBufferBind(
           eventNode, def, descriptorBytes,
           DescriptorDataSize(MakeVkDescriptorType(res.descriptorType, false)), res.descriptorType,
-          res.fixedBindSetOrSpace, res.fixedBindNumber,
-          ResourceUsage(uint32_t(ResourceUsage::VS_RWResource) + shad));
+          res.fixedBindSetOrSpace, res.fixedBindNumber, RWResUsage(shad));
     }
   }
 
@@ -6547,7 +6655,6 @@ void WrappedVulkan::AddUsageForDescriptorSets(VulkanEventNode &eventNode)
     if(sh.module == ResourceId())
       continue;
 
-    ResourceId origPipe = pipe;
     ResourceId origShad = sh.module;
 
     for(const ConstantBlock &constantBlock : sh.refl->constantBlocks)
@@ -6557,20 +6664,19 @@ void WrappedVulkan::AddUsageForDescriptorSets(VulkanEventNode &eventNode)
         continue;
 
       AddUsageForDescriptorSetBind(eventNode, constantBlock.fixedBindSetOrSpace,
-                                   constantBlock.fixedBindNumber,
-                                   ResourceUsage(uint32_t(ResourceUsage::VS_Constants) + shad));
+                                   constantBlock.fixedBindNumber, CBUsage(shad));
     }
 
     for(const ShaderResource &res : sh.refl->readOnlyResources)
     {
       AddUsageForDescriptorSetBind(eventNode, res.fixedBindSetOrSpace, res.fixedBindNumber,
-                                   ResourceUsage(uint32_t(ResourceUsage::VS_Resource) + shad));
+                                   ResUsage(shad));
     }
 
     for(const ShaderResource &res : sh.refl->readWriteResources)
     {
       AddUsageForDescriptorSetBind(eventNode, res.fixedBindSetOrSpace, res.fixedBindNumber,
-                                   ResourceUsage(uint32_t(ResourceUsage::VS_RWResource) + shad));
+                                   RWResUsage(shad));
     }
   }
 }
@@ -6706,7 +6812,7 @@ void WrappedVulkan::AddUsageForDescriptor(VulkanEventNode &eventNode, const Desc
   }
 
   if(id != ResourceId())
-    eventNode.resourceUsage.push_back(make_rdcpair(id, usage));
+    eventNode.AddResourceUsage(id, usage);
 }
 
 void WrappedVulkan::AddFramebufferUsage(VulkanEventNode &eventNode,
@@ -6743,8 +6849,8 @@ void WrappedVulkan::AddFramebufferUsage(VulkanEventNode &eventNode,
         uint32_t att = sub.inputAttachments[i];
         if(att == VK_ATTACHMENT_UNUSED)
           continue;
-        eventNode.resourceUsage.push_back(
-            make_rdcpair(c.m_ImageView[fbattachments[att]].image, ResourceUsage::InputTarget));
+        eventNode.AddResourceUsage(c.m_ImageView[fbattachments[att]].image,
+                                   ResourceUsage::InputTarget);
       }
 
       for(size_t i = 0; i < sub.colorAttachments.size(); i++)
@@ -6752,16 +6858,16 @@ void WrappedVulkan::AddFramebufferUsage(VulkanEventNode &eventNode,
         uint32_t att = sub.colorAttachments[i];
         if(att == VK_ATTACHMENT_UNUSED)
           continue;
-        eventNode.resourceUsage.push_back(make_rdcpair(
+        eventNode.AddResourceUsage(
             c.m_ImageView[fbattachments[att]].image,
-            sub.customResolve ? ResourceUsage::ResolveDst : ResourceUsage::ColorTarget));
+            sub.customResolve ? ResourceUsage::ResolveDst : ResourceUsage::ColorTarget);
       }
 
       if(sub.depthstencilAttachment >= 0)
       {
         int32_t att = sub.depthstencilAttachment;
-        eventNode.resourceUsage.push_back(make_rdcpair(c.m_ImageView[fbattachments[att]].image,
-                                                       ResourceUsage::DepthStencilTarget));
+        eventNode.AddResourceUsage(c.m_ImageView[fbattachments[att]].image,
+                                   ResourceUsage::DepthStencilTarget);
       }
     }
   }
@@ -6778,15 +6884,15 @@ void WrappedVulkan::AddFramebufferUsage(VulkanEventNode &eventNode,
                              (dyn.color[i].resolveMode & VK_RESOLVE_MODE_CUSTOM_BIT_EXT);
       if(!isCustomResolve)
       {
-        eventNode.resourceUsage.push_back(make_rdcpair(
-            c.m_ImageView[GetResID(dyn.color[i].imageView)].image, ResourceUsage::ColorTarget));
+        eventNode.AddResourceUsage(c.m_ImageView[GetResID(dyn.color[i].imageView)].image,
+                                   ResourceUsage::ColorTarget);
       }
       else
       {
-        eventNode.resourceUsage.push_back(make_rdcpair(
-            c.m_ImageView[GetResID(dyn.color[i].imageView)].image, ResourceUsage::InputTarget));
-        eventNode.resourceUsage.push_back(make_rdcpair(
-            c.m_ImageView[GetResID(dyn.color[i].resolveImageView)].image, ResourceUsage::ResolveDst));
+        eventNode.AddResourceUsage(c.m_ImageView[GetResID(dyn.color[i].imageView)].image,
+                                   ResourceUsage::InputTarget);
+        eventNode.AddResourceUsage(c.m_ImageView[GetResID(dyn.color[i].resolveImageView)].image,
+                                   ResourceUsage::ResolveDst);
       }
     }
 
@@ -6796,15 +6902,15 @@ void WrappedVulkan::AddFramebufferUsage(VulkanEventNode &eventNode,
                              (dyn.depth.resolveMode & VK_RESOLVE_MODE_CUSTOM_BIT_EXT);
       if(!isCustomResolve)
       {
-        eventNode.resourceUsage.push_back(make_rdcpair(
-            c.m_ImageView[GetResID(dyn.depth.imageView)].image, ResourceUsage::DepthStencilTarget));
+        eventNode.AddResourceUsage(c.m_ImageView[GetResID(dyn.depth.imageView)].image,
+                                   ResourceUsage::DepthStencilTarget);
       }
       else
       {
-        eventNode.resourceUsage.push_back(make_rdcpair(
-            c.m_ImageView[GetResID(dyn.depth.imageView)].image, ResourceUsage::InputTarget));
-        eventNode.resourceUsage.push_back(make_rdcpair(
-            c.m_ImageView[GetResID(dyn.depth.resolveImageView)].image, ResourceUsage::ResolveDst));
+        eventNode.AddResourceUsage(c.m_ImageView[GetResID(dyn.depth.imageView)].image,
+                                   ResourceUsage::InputTarget);
+        eventNode.AddResourceUsage(c.m_ImageView[GetResID(dyn.depth.resolveImageView)].image,
+                                   ResourceUsage::ResolveDst);
       }
     }
 
@@ -6815,15 +6921,15 @@ void WrappedVulkan::AddFramebufferUsage(VulkanEventNode &eventNode,
       if(!isCustomResolve)
 
       {
-        eventNode.resourceUsage.push_back(make_rdcpair(
-            c.m_ImageView[GetResID(dyn.stencil.imageView)].image, ResourceUsage::DepthStencilTarget));
+        eventNode.AddResourceUsage(c.m_ImageView[GetResID(dyn.stencil.imageView)].image,
+                                   ResourceUsage::DepthStencilTarget);
       }
       else
       {
-        eventNode.resourceUsage.push_back(make_rdcpair(
-            c.m_ImageView[GetResID(dyn.stencil.imageView)].image, ResourceUsage::InputTarget));
-        eventNode.resourceUsage.push_back(make_rdcpair(
-            c.m_ImageView[GetResID(dyn.stencil.resolveImageView)].image, ResourceUsage::ResolveDst));
+        eventNode.AddResourceUsage(c.m_ImageView[GetResID(dyn.stencil.imageView)].image,
+                                   ResourceUsage::InputTarget);
+        eventNode.AddResourceUsage(c.m_ImageView[GetResID(dyn.stencil.resolveImageView)].image,
+                                   ResourceUsage::ResolveDst);
       }
     }
   }
@@ -7016,6 +7122,10 @@ void WrappedVulkan::ReplayDraw(VkCommandBuffer cmd, const ActionDescription &act
     // otherwise it's a bit more complex, we need to set up a multidraw with the first N draws
     // nop'd out and the parameters added into the last one
 
+    // this is invalid because we do all of this buffer modification within a renderpass. We are not
+    // going to attempt to suspend/resume it, so we just accept that we are invalid and ignore the messages
+    m_SuppressDebugMessages = true;
+
     VkMarkerRegion::Begin(StringFormat::Fmt("ReplayDraw(drawIndex=%u)", action.drawIndex), cmd);
 
     bytebuf params;
@@ -7096,6 +7206,12 @@ void WrappedVulkan::ReplayDraw(VkCommandBuffer cmd, const ActionDescription &act
 
     DoPipelineBarrier(cmd, 1, &bufBarrier);
 
+    m_SuppressDebugMessages = false;
+
+    // we want most debug messages from the draw itself, but we might have to ignore one final
+    // syncval error about the indirect
+    m_MutedDebugMessages.push_back("SYNC-HAZARD-READ-AFTER-WRITE");
+
     if(action.flags & ActionFlags::MeshDispatch)
       ObjDisp(cmd)->CmdDrawMeshTasksIndirectEXT(Unwrap(cmd), m_IndirectBuffer.UnwrappedBuffer(),
                                                 m_IndirectBufferSize, action.drawIndex + 1,
@@ -7108,6 +7224,8 @@ void WrappedVulkan::ReplayDraw(VkCommandBuffer cmd, const ActionDescription &act
       ObjDisp(cmd)->CmdDrawIndirect(Unwrap(cmd), m_IndirectBuffer.UnwrappedBuffer(),
                                     m_IndirectBufferSize, action.drawIndex + 1,
                                     (uint32_t)params.size());
+
+    m_MutedDebugMessages.pop_back();
 
     VkMarkerRegion::End(cmd);
   }

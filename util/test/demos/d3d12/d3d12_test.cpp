@@ -35,6 +35,7 @@
 
 typedef HRESULT(WINAPI *PFN_CREATE_DXGI_FACTORY1)(REFIID, void **);
 typedef HRESULT(WINAPI *PFN_CREATE_DXGI_FACTORY2)(UINT, REFIID, void **);
+typedef HRESULT(WINAPI *PFN_GET_DEBUG_INTERFACE1)(UINT, REFIID, _COM_Outptr_ void **);
 
 typedef DXC_API_IMPORT HRESULT(__stdcall *pDxcCreateInstance)(REFCLSID rclsid, REFIID riid,
                                                               LPVOID *ppv);
@@ -52,6 +53,7 @@ bool d3d12on7 = false;
 pD3DCompile dyn_D3DCompile = NULL;
 pD3DStripShader dyn_D3DStripShader = NULL;
 pD3DSetBlobPart dyn_D3DSetBlobPart = NULL;
+pD3DGetBlobPart dyn_D3DGetBlobPart = NULL;
 pD3DCreateBlob dyn_CreateBlob = NULL;
 
 PFN_D3D12_CREATE_DEVICE dyn_D3D12CreateDevice = NULL;
@@ -238,13 +240,30 @@ DevicePointers PrepareCreateDeviceFromDLL(const std::string &d3d12path, bool deb
 
   if(debug)
   {
+    // UUID for returning unwrapped ID3D12Debug3 {ECA446F1-BA4C-4F42-997F-40EF2F6F333B}
+    static const GUID unwrappedID3D12Debug3__uuid = {
+        0xeca446f1, 0xba4c, 0x4f42, {0x99, 0x7f, 0x40, 0xef, 0x2f, 0x6f, 0x33, 0x3b}};
+
     if(devfactory)
     {
-      hr = devfactory->GetConfigurationInterface(CLSID_D3D12Debug, __uuidof(ID3D12Debug),
-                                                 (void **)&ret.debug);
+      {
+        ID3D12Debug3Ptr realdebug3;
+        hr = devfactory->GetConfigurationInterface(CLSID_D3D12Debug, unwrappedID3D12Debug3__uuid,
+                                                   (void **)&realdebug3);
+        if(FAILED(hr))
+          realdebug3 = NULL;
 
-      if(FAILED(hr))
-        ret.debug = NULL;
+        ret.debug = realdebug3;
+      }
+
+      if(ret.debug == NULL)
+      {
+        hr = devfactory->GetConfigurationInterface(CLSID_D3D12Debug, __uuidof(ID3D12Debug),
+                                                   (void **)&ret.debug);
+
+        if(FAILED(hr))
+          ret.debug = NULL;
+      }
     }
     else
     {
@@ -257,10 +276,22 @@ DevicePointers PrepareCreateDeviceFromDLL(const std::string &d3d12path, bool deb
         return {};
       }
 
-      hr = getD3D12DebugInterface(__uuidof(ID3D12Debug), (void **)&ret.debug);
+      {
+        ID3D12Debug3Ptr realdebug3;
+        hr = getD3D12DebugInterface(unwrappedID3D12Debug3__uuid, (void **)&realdebug3);
+        if(FAILED(hr))
+          realdebug3 = NULL;
 
-      if(FAILED(hr))
-        ret.debug = NULL;
+        ret.debug = realdebug3;
+      }
+
+      if(ret.debug == NULL)
+      {
+        hr = getD3D12DebugInterface(__uuidof(ID3D12Debug), (void **)&ret.debug);
+
+        if(FAILED(hr))
+          ret.debug = NULL;
+      }
     }
 
     if(ret.debug)
@@ -382,6 +413,7 @@ void D3D12GraphicsTest::Prepare(int argc, char **argv)
       dyn_D3DCompile = (pD3DCompile)GetProcAddress(d3dcompiler, "D3DCompile");
       dyn_D3DStripShader = (pD3DStripShader)GetProcAddress(d3dcompiler, "D3DStripShader");
       dyn_D3DSetBlobPart = (pD3DSetBlobPart)GetProcAddress(d3dcompiler, "D3DSetBlobPart");
+      dyn_D3DGetBlobPart = (pD3DGetBlobPart)GetProcAddress(d3dcompiler, "D3DGetBlobPart");
       dyn_CreateBlob = (pD3DCreateBlob)GetProcAddress(d3dcompiler, "D3DCreateBlob");
     }
 
@@ -405,21 +437,55 @@ void D3D12GraphicsTest::Prepare(int argc, char **argv)
 
       if(tmpdev)
       {
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS, &caps.opts, sizeof(caps.opts));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS1, &caps.opts1, sizeof(caps.opts1));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS2, &caps.opts2, sizeof(caps.opts2));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS3, &caps.opts3, sizeof(caps.opts3));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS4, &caps.opts4, sizeof(caps.opts4));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &caps.opts5, sizeof(caps.opts5));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS6, &caps.opts6, sizeof(caps.opts6));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &caps.opts7, sizeof(caps.opts7));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS19, &caps.opts19, sizeof(caps.opts19));
+        ID3D12Device16Ptr tmpdev16 = tmpdev;
+
+        if(tmpdev16)
+        {
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS, &caps.opts, sizeof(caps.opts),
+                                         D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS1, &caps.opts1,
+                                         sizeof(caps.opts1), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS2, &caps.opts2,
+                                         sizeof(caps.opts2), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS3, &caps.opts3,
+                                         sizeof(caps.opts3), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS4, &caps.opts4,
+                                         sizeof(caps.opts4), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS5, &caps.opts5,
+                                         sizeof(caps.opts5), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS6, &caps.opts6,
+                                         sizeof(caps.opts6), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS7, &caps.opts7,
+                                         sizeof(caps.opts7), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS19, &caps.opts19,
+                                         sizeof(caps.opts19), D3D12_SDK_VERSION);
+        }
+        else
+        {
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS, &caps.opts, sizeof(caps.opts));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS1, &caps.opts1, sizeof(caps.opts1));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS2, &caps.opts2, sizeof(caps.opts2));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS3, &caps.opts3, sizeof(caps.opts3));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS4, &caps.opts4, sizeof(caps.opts4));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &caps.opts5, sizeof(caps.opts5));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS6, &caps.opts6, sizeof(caps.opts6));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &caps.opts7, sizeof(caps.opts7));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS19, &caps.opts19,
+                                      sizeof(caps.opts19));
+        }
+
         D3D12_FEATURE_DATA_SHADER_MODEL oShaderModel = {};
         oShaderModel.HighestShaderModel = D3D_SHADER_MODEL_6_7;
         while(oShaderModel.HighestShaderModel >= D3D_SHADER_MODEL_6_0)
         {
-          HRESULT hr = tmpdev->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &oShaderModel,
-                                                   sizeof(oShaderModel));
+          HRESULT hr = S_OK;
+
+          if(tmpdev16)
+            hr = tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_SHADER_MODEL, &oShaderModel,
+                                                sizeof(oShaderModel), D3D12_SDK_VERSION);
+          else
+            hr = tmpdev->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &oShaderModel,
+                                             sizeof(oShaderModel));
           if(SUCCEEDED(hr))
           {
             caps.sm = oShaderModel.HighestShaderModel;
@@ -441,7 +507,7 @@ void D3D12GraphicsTest::Prepare(int argc, char **argv)
   else if(!factory)
     Avail = "Couldn't create DXGI factory";
   else if(!dyn_D3D12CreateDevice || !dyn_D3DCompile || !dyn_D3DStripShader || !dyn_D3DSetBlobPart ||
-          !dyn_CreateBlob)
+          !dyn_D3DGetBlobPart || !dyn_CreateBlob)
     Avail = "Missing required entry point";
   else if(!dyn_serializeRootSig && !dyn_serializeRootSigOld)
     Avail = "Missing required root signature serialize entry point";
@@ -485,6 +551,45 @@ bool D3D12GraphicsTest::Init()
   dev = CreateDevice(adapters, minFeatureLevel);
   if(!dev)
     return false;
+
+  // mute useless messages
+  mutedMessages.push_back(D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE);
+  mutedMessages.push_back(D3D12_MESSAGE_ID_CLEARDEPTHSTENCILVIEW_MISMATCHINGCLEARVALUE);
+
+  if(debugDevice)
+  {
+    ID3D12InfoQueuePtr info;
+
+    // get real info queue if we're running through RenderDoc
+    static const GUID unwrappedID3D12InfoQueue__uuid = {
+        0x6757945b, 0xb78b, 0x4556, {0xb6, 0x75, 0xb0, 0x26, 0x70, 0x68, 0xf1, 0xb8}};
+
+    dev.QueryInterface(unwrappedID3D12InfoQueue__uuid, &info);
+
+    if(info == NULL)
+      info = dev;
+
+    if(breakOnDebug)
+    {
+      info->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, TRUE);
+      info->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
+      info->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);
+    }
+
+    D3D12_INFO_QUEUE_FILTER filter = {};
+    filter.DenyList.NumIDs = (UINT)mutedMessages.size();
+    filter.DenyList.pIDList = mutedMessages.data();
+
+    info->PushCopyOfStorageFilter();
+    info->AddStorageFilterEntries(&filter);
+  }
+
+  if(rdoc)
+  {
+    for(uint32_t i = 0; i < mutedMessages.size(); i++)
+      rdoc->SetObjectAnnotation(dev, dev, ("__rd.debugmute." + std::to_string(i)).c_str(),
+                                eRENDERDOC_Int32, 0, RDAnnotationHelper((int32_t)mutedMessages[i]));
+  }
 
   {
     LUID luid = dev->GetAdapterLuid();
@@ -681,15 +786,6 @@ void D3D12GraphicsTest::PostDeviceCreate()
     swapBlitPso = MakePSO().RootSig(swapBlitSig).VS(vsblob).PS(psblob);
   }
 
-  // mute useless messages
-  D3D12_MESSAGE_ID mute[] = {
-      // super spammy, mostly just perf warning
-      D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE,
-      D3D12_MESSAGE_ID_CLEARDEPTHSTENCILVIEW_MISMATCHINGCLEARVALUE,
-  };
-
-  infoqueue = dev;
-
   dev1 = dev;
   dev2 = dev;
   dev3 = dev;
@@ -698,15 +794,7 @@ void D3D12GraphicsTest::PostDeviceCreate()
   dev6 = dev;
   dev7 = dev;
   dev8 = dev;
-
-  if(infoqueue)
-  {
-    D3D12_INFO_QUEUE_FILTER filter = {};
-    filter.DenyList.NumIDs = ARRAY_COUNT(mute);
-    filter.DenyList.pIDList = mute;
-
-    infoqueue->AddStorageFilterEntries(&filter);
-  }
+  dev16 = dev;
 
   {
     ID3DBlobPtr vsblob = Compile(D3DDefaultVertex, "main", "vs_4_0");
@@ -810,15 +898,22 @@ void D3D12GraphicsTest::Shutdown()
 {
   GPUSync();
 
-  infoqueue = NULL;
-
   pendingCommandBuffers.clear();
   freeCommandBuffers.clear();
 
   m_ReadbackBuffer = NULL;
   m_UploadBuffer = NULL;
 
-  m_RTV = m_DSV = m_CBVUAVSRV = m_Sampler = NULL;
+  swapBlitPso = NULL;
+  swapBlitSig = NULL;
+
+  DefaultTriPSO = NULL;
+  DefaultTriSig = NULL;
+  DefaultTriVB = NULL;
+
+  m_CBVUAVSRV = NULL;
+
+  m_RTV = m_DSV = m_CBVUAVSRV = m_Sampler = m_Clear = NULL;
 
   m_Alloc = NULL;
   m_DebugList = NULL;
@@ -834,7 +929,36 @@ void D3D12GraphicsTest::Shutdown()
 
   queue = NULL;
   dev = NULL;
+  dev1 = NULL;
+  dev2 = NULL;
+  dev3 = NULL;
+  dev4 = NULL;
+  dev5 = NULL;
+  dev6 = NULL;
+  dev7 = NULL;
+  dev8 = NULL;
+  dev16 = NULL;
+  devFactory = NULL;
   devConfig = NULL;
+  d3d12Debug = NULL;
+
+  factory = NULL;
+  adapters.clear();
+
+  PFN_GET_DEBUG_INTERFACE1 getDebug =
+      (PFN_GET_DEBUG_INTERFACE1)GetProcAddress(dxgi, "DXGIGetDebugInterface1");
+
+  if(debugDevice && getDebug && !subtest)
+  {
+    IDXGIDebug1Ptr dxgiDebug;
+    if(SUCCEEDED(getDebug(0, __uuidof(IDXGIDebug1), (void **)&dxgiDebug)))
+    {
+      HRESULT hr = dxgiDebug->ReportLiveObjects(
+          DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_FLAGS(DXGI_DEBUG_RLO_SUMMARY | DXGI_DEBUG_RLO_DETAIL |
+                                               DXGI_DEBUG_RLO_IGNORE_INTERNAL));
+      TEST_ASSERT(hr == S_OK, "Some objects are not released");
+    }
+  }
 }
 
 bool D3D12GraphicsTest::Running()
@@ -1441,9 +1565,10 @@ ID3DBlobPtr D3D12GraphicsTest::Compile(std::string src, std::string entry, std::
                                        uint32_t compileOptions)
 {
   ID3DBlobPtr blob = NULL;
-  bool skipoptimise = ((compileOptions & CompileOptionFlags::SkipOptimise) != 0);
-  bool enable16BitTypes = ((compileOptions & CompileOptionFlags::Enable16BitTypes) != 0);
-  bool separateDebug = ((compileOptions & CompileOptionFlags::SeparateDebug) != 0);
+  const bool skipoptimise = ((compileOptions & CompileOptionFlags::SkipOptimise) != 0);
+  const bool enable16BitTypes = ((compileOptions & CompileOptionFlags::Enable16BitTypes) != 0);
+  const bool separateDebug = ((compileOptions & CompileOptionFlags::SeparateDebug) != 0);
+  const bool manualDebugName = ((compileOptions & CompileOptionFlags::ManualDebugName) != 0);
 
   if(profile[3] >= '6')
   {
@@ -1516,6 +1641,10 @@ ID3DBlobPtr D3D12GraphicsTest::Compile(std::string src, std::string entry, std::
         argStorage.push_back(L"-select-validator internal");
     }
 
+    // use source for debug name so we can have just a comment and get different debug info if we want
+    if(!manualDebugName)
+      argStorage.push_back(L"-Zss");
+
     // Must be the final option
     argStorage.push_back(L"-Qembed_debug");
 
@@ -1528,6 +1657,8 @@ ID3DBlobPtr D3D12GraphicsTest::Compile(std::string src, std::string entry, std::
 
     IDxcOperationResultPtr result;
     HRESULT hrStatus = E_NOINTERFACE;
+
+    std::string debugBlobPath;
 
     if(separateDebug)
     {
@@ -1554,20 +1685,16 @@ ID3DBlobPtr D3D12GraphicsTest::Compile(std::string src, std::string entry, std::
           CoTaskMemFree(debugBlobWideName);
         }
 
+        if(manualDebugName)
+        {
+          debugBlobName = "shader_" + profile.substr(0, 2) + ".dbg";
+        }
+
         if(debugBlob)
         {
-          std::string path = GetExecutableName();
-          path.erase(path.find_last_of("/\\"));
-          path += "/tmp/";
-          MakeDir(path.c_str());
-          path += demoName;
-          path += "/";
-          MakeDir(path.c_str());
-          path += "dxcDebugBlobs/";
-          MakeDir(path.c_str());
+          debugBlobPath = tmpPath + "/" + debugBlobName;
 
-          WriteBlob(path + debugBlobName, debugBlob->GetBufferPointer(), debugBlob->GetBufferSize(),
-                    false);
+          WriteBlob(debugBlobPath, debugBlob->GetBufferPointer(), debugBlob->GetBufferSize(), false);
         }
 
         if(result)
@@ -1628,6 +1755,26 @@ ID3DBlobPtr D3D12GraphicsTest::Compile(std::string src, std::string entry, std::
       {
         TEST_ERROR("No compilation result found from DXC compile: %x", hr);
       }
+    }
+
+    if(manualDebugName)
+    {
+      std::string nameBlob = debugBlobPath;
+      // pad the blob to multiple of 4
+      nameBlob.resize((debugBlobPath.size() + 0x3) & ~0x3);
+
+      nameBlob.insert(0, 4, '\0');
+      nameBlob[2] += debugBlobPath.size() & 0xff;
+
+      if(debugBlobPath.size() > 255)
+        TEST_ERROR("tmp path is too long!");
+
+      ID3DBlobPtr newBlob;
+
+      hr = dyn_D3DSetBlobPart(blob->GetBufferPointer(), blob->GetBufferSize(), D3D_BLOB_DEBUG_NAME,
+                              0, nameBlob.c_str(), nameBlob.size(), &newBlob);
+
+      blob = newBlob;
     }
   }
   else

@@ -125,6 +125,9 @@
  *   Run the draw again but this time with blending disabled and writing to a full float32 RGBA
  *   texture, to get the shader output value.
  *
+ *   If dual-source blending is in use: fill the output texture with 1.0 and run the draw with
+ *   a SRC=ZERO <ADD> DST=COL/ALPHA1 to get the shader output color1 value.
+ *
  *   Replace the pixel shader with one that outputs the current primitive ID, and record that.
  *
  * Finally go through the shader colour values written above and slot them into the
@@ -158,6 +161,21 @@ struct D3D11CopyPixelParams
 
 // reserve 4 slots per event
 static const uint32_t pixstoreStride = 4;
+
+static bool IsDualSource(D3D11_BLEND Factor)
+{
+  return Factor == D3D11_BLEND_SRC1_COLOR || Factor == D3D11_BLEND_SRC1_ALPHA ||
+         Factor == D3D11_BLEND_INV_SRC1_COLOR || Factor == D3D11_BLEND_INV_SRC1_ALPHA;
+}
+
+static bool IsDualSource(const D3D11_RENDER_TARGET_BLEND_DESC &RenderTarget)
+{
+  if(!RenderTarget.BlendEnable)
+    return false;
+
+  return IsDualSource(RenderTarget.SrcBlend) || IsDualSource(RenderTarget.SrcBlendAlpha) ||
+         IsDualSource(RenderTarget.DestBlend) || IsDualSource(RenderTarget.DestBlendAlpha);
+}
 
 // Helper function to copy a single pixel out of a source texture, which will handle any texture
 // type and binding type, doing any copying as needed. Writes the result to a given buffer UAV.
@@ -473,10 +491,18 @@ rdcarray<PixelModification> D3D11Replay::PixelHistory(rdcarray<EventUsage> event
       0,
       0,
   };
+  ID3D11PixelShader *primPS = m_PixelHistory.FloatPrimitiveIDPS;
   if(IsUIntFormat(details.texFmt))
+  {
     shadoutDesc.Format = DXGI_FORMAT_R32G32B32A32_UINT;
+    primPS = m_PixelHistory.UIntPrimitiveIDPS;
+  }
   else if(IsIntFormat(details.texFmt))
+  {
     shadoutDesc.Format = DXGI_FORMAT_R32G32B32A32_SINT;
+    primPS = m_PixelHistory.SIntPrimitiveIDPS;
+  }
+
   ID3D11Texture2D *shadOutput = NULL;
   m_pDevice->CreateTexture2D(&shadoutDesc, NULL, &shadOutput);
 
@@ -697,6 +723,8 @@ rdcarray<PixelModification> D3D11Replay::PixelHistory(rdcarray<EventUsage> event
 
     // if predication was failing at this event
     Predication_Failed = 1 << 11,
+
+    Blending_DualSource = 1 << 12,
   };
 
 #if 1
@@ -1011,7 +1039,9 @@ rdcarray<PixelModification> D3D11Replay::PixelHistory(rdcarray<EventUsage> event
           if(desc.RenderTarget[i].BlendEnable)
           {
             flags[ev] |= Blending_Enabled;
-            break;
+
+            if(IsDualSource(desc.RenderTarget[i]))
+              flags[ev] |= Blending_DualSource;
           }
         }
       }
@@ -1019,6 +1049,9 @@ rdcarray<PixelModification> D3D11Replay::PixelHistory(rdcarray<EventUsage> event
       {
         if(desc.RenderTarget[0].BlendEnable)
           flags[ev] |= Blending_Enabled;
+
+        if(IsDualSource(desc.RenderTarget[0]))
+          flags[ev] |= Blending_DualSource;
       }
     }
     else
@@ -1489,6 +1522,16 @@ rdcarray<PixelModification> D3D11Replay::PixelHistory(rdcarray<EventUsage> event
           mod.sampleMasked = true;
         if(flags[i] & Predication_Failed)
           mod.predicationSkipped = true;
+        if(flags[i] & Predication_Failed)
+          mod.predicationSkipped = true;
+
+        mod.dualSourceColor.SetInvalid();
+        if(flags[i] & Blending_DualSource)
+        {
+          mod.dualSourceColor.col = PixelValue();
+          mod.dualSourceColor.depth = -1.0f;
+          mod.dualSourceColor.stencil = -1;
+        }
 
         {
           D3D11MarkerRegion pristine(
@@ -2238,6 +2281,32 @@ rdcarray<PixelModification> D3D11Replay::PixelHistory(rdcarray<EventUsage> event
         GetDebugManager()->PixelHistoryCopyPixel(depthCopyParams, depthSlot, 0);
       }
 
+      if(history[h].dualSourceColor.IsValid())
+      {
+        D3D11MarkerRegion shadout("fetching dual source shader-out");
+
+        m_pImmediateContext->ClearDepthStencilView(
+            shaddepthOutputDSV, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, cleardepth, 0);
+
+        float ones[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+        m_pImmediateContext->ClearRenderTargetView(shadOutputRTV, ones);
+
+        ID3D11RenderTargetView *sparseRTVs[8] = {0};
+        sparseRTVs[rtIndex] = shadOutputRTV;
+        m_pImmediateContext->OMSetRenderTargets(rtIndex + 1, sparseRTVs, shaddepthOutputDSV);
+
+        m_pImmediateContext->OMSetBlendState(m_PixelHistory.DualSrcBlendState, blendFactor,
+                                             curSample);
+
+        m_pDevice->ReplayLog(0, history[h].eventId, eReplay_OnlyDraw);
+
+        GetDebugManager()->PixelHistoryCopyPixel(shadoutCopyParams, shadColSlot, 2);
+
+        m_pImmediateContext->OMSetRenderTargets(0, NULL, NULL);
+
+        m_pImmediateContext->OMSetBlendState(NULL, blendFactor, curSample);
+      }
+
       m_pImmediateContext->ClearDepthStencilView(
           shaddepthOutputDSV, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, cleardepth, 0);
 
@@ -2248,7 +2317,7 @@ rdcarray<PixelModification> D3D11Replay::PixelHistory(rdcarray<EventUsage> event
         m_pImmediateContext->OMSetRenderTargets(1, &shadOutputRTV, shaddepthOutputDSV);
 
         m_pImmediateContext->PSGetShader(&curPS, curInst, &curNumInst);
-        m_pImmediateContext->PSSetShader(m_PixelHistory.PrimitiveIDPS, NULL, 0);
+        m_pImmediateContext->PSSetShader(primPS, NULL, 0);
 
         if(curPS == NULL)
         {
@@ -2486,6 +2555,14 @@ rdcarray<PixelModification> D3D11Replay::PixelHistory(rdcarray<EventUsage> event
         else
           // can't retrieve this as we use stencil to identify each fragment
           history[h].shaderOut.stencil = -2;
+      }
+
+      if(history[h].dualSourceColor.IsValid())
+      {
+        // dual source colour if fetched is in slot 2
+        byte *data =
+            shadoutStoreData + sizeof(Vec4f) * pixstoreStride * shadColSlot + 2 * sizeof(Vec4f);
+        memcpy(history[h].dualSourceColor.col.uintValue.data(), data, 4 * sizeof(float));
       }
 
       // if some fragments clipped in this draw, we need to check to see if this

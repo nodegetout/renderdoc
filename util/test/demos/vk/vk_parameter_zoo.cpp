@@ -413,6 +413,9 @@ void main()
 
   int main()
   {
+    // we deliberately test this behaviour, it's not invalid and we expectt the NULL this is warning us about
+    mutedMessages.push_back("WARNING-vkGetDeviceProcAddr-device");
+
     // initialise, create window, create context, etc
     if(!Init())
       return 3;
@@ -424,6 +427,8 @@ void main()
       uint32_t toolCount = 0;
       vkGetPhysicalDeviceToolPropertiesEXT(phys, &toolCount, NULL);
       tools.resize(toolCount);
+      for(uint32_t i = 0; i < toolCount; i++)
+        tools[i].sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TOOL_PROPERTIES_EXT;
       vkGetPhysicalDeviceToolPropertiesEXT(phys, &toolCount, tools.data());
 
       TEST_LOG("%u tools available:", toolCount);
@@ -726,7 +731,9 @@ void main()
         CompileShaderModule(VKDefaultPixel, ShaderLang::glsl, ShaderStage::frag, "main"),
     };
 
-    VkPipeline pipe = createGraphicsPipeline(pipeCreateInfo);
+    VkPipeline pipe;
+
+    pipe = createGraphicsPipeline(pipeCreateInfo);
 
     pipeCreateInfo.layout = reflayout;
 
@@ -969,7 +976,8 @@ void main()
       VkCommandBuffer cmd = GetCommandBuffer();
       vkBeginCommandBuffer(cmd, vkh::CommandBufferBeginInfo());
       vkh::cmdPipelineBarrier(cmd, {
-                                       vkh::ImageMemoryBarrier(0, 0, VK_IMAGE_LAYOUT_UNDEFINED,
+                                       vkh::ImageMemoryBarrier(0, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                                               VK_IMAGE_LAYOUT_UNDEFINED,
                                                                VK_IMAGE_LAYOUT_GENERAL, img.image),
                                    });
       vkCmdClearColorImage(cmd, img.image, VK_IMAGE_LAYOUT_GENERAL,
@@ -1966,6 +1974,7 @@ void main()
         vkCmdDraw(cmd, 4, 1, 0, 0);
 
         vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe);
+
         vkCmdSetViewport(cmd, 0, 1, &mainWindow->viewport);
         vkCmdSetScissor(cmd, 0, 1, &mainWindow->scissor);
         vkh::cmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, {descset},

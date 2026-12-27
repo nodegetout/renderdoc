@@ -193,7 +193,6 @@ struct D3D12QuadOverdrawCallback : public D3D12ActionCallback
               &comSigDesc, cache.sig, __uuidof(ID3D12CommandSignature), (void **)&cache.comSig);
 
           RDCASSERT(cache.comSig);
-          comSig = cache.comSig;
         }
       }
 
@@ -203,6 +202,14 @@ struct D3D12QuadOverdrawCallback : public D3D12ActionCallback
     // modify state for first action call
     rs.pipe = GetResID(cache.pipe);
     rs.graphics.rootsig = GetResID(cache.sig);
+    if(comSig)
+    {
+      if(DoesCommandSignatureModifyRootArgs(comSig))
+      {
+        RDCASSERT(cache.comSig);
+        comSig = cache.comSig;
+      }
+    }
 
     rs.rts.clear();
     if(m_Depth)
@@ -358,13 +365,13 @@ void D3D12Replay::PatchQuadWritePS(D3D12_EXPANDED_PIPELINE_STATE_STREAM_DESC &pi
 
     if(dxil)
     {
-      m_pDevice->GetShaderCache()->GetShaderBlob(hlsl.c_str(), "RENDERDOC_QuadOverdrawPS",
+      m_pDevice->GetShaderCache()->GetShaderBlob(hlsl, "RENDERDOC_QuadOverdrawPS",
                                                  D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_6_0",
                                                  &quadWriteBlob);
     }
     else
     {
-      m_pDevice->GetShaderCache()->GetShaderBlob(hlsl.c_str(), "RENDERDOC_QuadOverdrawPS",
+      m_pDevice->GetShaderCache()->GetShaderBlob(hlsl, "RENDERDOC_QuadOverdrawPS",
                                                  D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_1",
                                                  &quadWriteBlob);
     }
@@ -401,7 +408,7 @@ void D3D12Replay::PatchQuadWritePS(D3D12_EXPANDED_PIPELINE_STATE_STREAM_DESC &pi
   bytebuf rastFeedingBytes((const byte *)rastFeeding->pShaderBytecode, rastFeeding->BytecodeLength);
 
   // get the DXBC for the previous stage
-  DXBC::DXBCContainer rastFeedingDXBC(rastFeedingBytes, rdcstr(), GraphicsAPI::D3D12, ~0U, ~0U);
+  DXBC::DXBCContainer rastFeedingDXBC(rastFeedingBytes);
 
   bytebuf patchedDXBC((const byte *)quadWriteBlob->GetBufferPointer(),
                       quadWriteBlob->GetBufferSize());
@@ -422,7 +429,7 @@ void D3D12Replay::PatchQuadWritePS(D3D12_EXPANDED_PIPELINE_STATE_STREAM_DESC &pi
   if(!D3D12_Debug_OverlayDumpDirPath().empty())
     FileIO::WriteAll(D3D12_Debug_OverlayDumpDirPath() + "/before_quadps.dxbc", patchedDXBC);
 
-  DXBC::DXBCContainer quadOverdrawDXBC(patchedDXBC, rdcstr(), GraphicsAPI::D3D12, ~0U, ~0U);
+  DXBC::DXBCContainer quadOverdrawDXBC(patchedDXBC);
 
   if(dxil)
   {
@@ -869,8 +876,6 @@ void D3D12Replay::PatchQuadWritePS(D3D12_EXPANDED_PIPELINE_STATE_STREAM_DESC &pi
 
   if(!D3D12_Debug_OverlayDumpDirPath().empty())
     FileIO::WriteAll(D3D12_Debug_OverlayDumpDirPath() + "/after_quadps.dxbc", patchedPs);
-
-  DXBC::DXBCContainer(patchedPs, rdcstr(), GraphicsAPI::D3D12, ~0U, ~0U).GetDisassembly(false);
 
   pipeDesc.PS.pShaderBytecode = patchedPs.data();
   pipeDesc.PS.BytecodeLength = patchedPs.size();
@@ -1393,14 +1398,25 @@ ResourceId D3D12Replay::RenderOverlay(ResourceId texid, FloatVector clearCol, De
 
       Unwrap(list)->SetPredication(NULL, 0, D3D12_PREDICATION_OP_EQUAL_ZERO);
 
+      BarrierSet barriers;
+      rdcarray<D3D12Descriptor> clearDescs;
+
       for(size_t i = 0; i < rts.size(); i++)
       {
         const D3D12Descriptor &desc = rts[i];
 
         if(desc.GetResResourceId() != ResourceId())
-          Unwrap(list)->ClearRenderTargetView(Unwrap(GetDebugManager()->GetTempDescriptor(desc)),
-                                              &clearCol.x, 0, NULL);
+        {
+          clearDescs.push_back(desc);
+
+          ResourceId id = desc.GetResResourceId();
+          barriers.Configure(m_pDevice->GetResourceManager()->GetResAs<WrappedID3D12Resource>(id),
+                             m_pDevice->GetSubresourceStates(id), BarrierSet::RTAccess);
+        }
       }
+
+      float depthClear = 0.0f;
+      bool doDepthClear = false;
 
       // Try to clear depth as well, to help debug shadow rendering
       if(rs.dsv.GetResResourceId() != ResourceId() && IsDepthFormat(resourceDesc.Format))
@@ -1422,14 +1438,30 @@ ResourceId D3D12Replay::RenderOverlay(ResourceId texid, FloatVector clearCol, De
             // If the depth func is less or less equal, clear to 1 instead of 0
             bool depthFuncLess = depthFunc == D3D12_COMPARISON_FUNC_LESS ||
                                  depthFunc == D3D12_COMPARISON_FUNC_LESS_EQUAL;
-            float depthClear = depthFuncLess ? 1.0f : 0.0f;
+            depthClear = depthFuncLess ? 1.0f : 0.0f;
+            doDepthClear = true;
 
-            Unwrap(list)->ClearDepthStencilView(Unwrap(GetDebugManager()->GetTempDescriptor(rs.dsv)),
-                                                D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
-                                                depthClear, 0, 0, NULL);
+            ResourceId id = rs.dsv.GetResResourceId();
+            barriers.Configure(m_pDevice->GetResourceManager()->GetResAs<WrappedID3D12Resource>(id),
+                               m_pDevice->GetSubresourceStates(id), BarrierSet::DSAccess);
           }
         }
       }
+
+      barriers.Apply(list);
+
+      for(const D3D12Descriptor &desc : clearDescs)
+        Unwrap(list)->ClearRenderTargetView(Unwrap(GetDebugManager()->GetTempDescriptor(desc)),
+                                            &clearCol.x, 0, NULL);
+
+      if(doDepthClear)
+      {
+        Unwrap(list)->ClearDepthStencilView(Unwrap(GetDebugManager()->GetTempDescriptor(rs.dsv)),
+                                            D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
+                                            depthClear, 0, 0, NULL);
+      }
+
+      barriers.Unapply(list);
 
       list->Close();
       list = NULL;
@@ -2251,6 +2283,9 @@ ResourceId D3D12Replay::RenderOverlay(ResourceId texid, FloatVector clearCol, De
         }
       }
 
+      if(!psoDesc.DepthStencilState.DepthEnable && !psoDesc.DepthStencilState.StencilEnable)
+        psoDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
+
       if(dsViewDesc.Flags & D3D12_DSV_FLAG_READ_ONLY_DEPTH)
         psoDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
       if(dsViewDesc.Flags & D3D12_DSV_FLAG_READ_ONLY_STENCIL)
@@ -2335,6 +2370,8 @@ ResourceId D3D12Replay::RenderOverlay(ResourceId texid, FloatVector clearCol, De
 
       psoDesc.PS.pShaderBytecode = red->GetBufferPointer();
       psoDesc.PS.BytecodeLength = red->GetBufferSize();
+
+      psoDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
 
       ID3D12PipelineState *redPSO = NULL;
       hr = m_pDevice->CreatePipeState(psoDesc, &redPSO);

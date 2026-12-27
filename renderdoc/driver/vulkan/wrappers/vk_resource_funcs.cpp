@@ -314,7 +314,8 @@ bool WrappedVulkan::Serialise_vkAllocateMemory(SerialiserType &ser, VkDevice dev
         VkMemoryRequirements mrq = {};
         ObjDisp(device)->GetImageMemoryRequirements(Unwrap(device), Unwrap(dedicated->image), &mrq);
 
-        if(mrq.size != AllocateInfo.allocationSize)
+        // if the image requires more memory, the capture is not compatible
+        if(mrq.size > AllocateInfo.allocationSize)
         {
           RDCDEBUG("Patching dedicated allocation for incompatible size");
 
@@ -326,7 +327,7 @@ bool WrappedVulkan::Serialise_vkAllocateMemory(SerialiserType &ser, VkDevice dev
           //
           // instead we do the more dangerous thing of adjusting the allocation size to match the
           // image's memory requirements and keep the dedicated allocation.
-          if(AccelerationStructures() || DescriptorBuffers())
+          if(ForceBDA())
             patched.allocationSize = mrq.size;
           else
             RemoveNextStruct(&patched, VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO);
@@ -352,6 +353,27 @@ bool WrappedVulkan::Serialise_vkAllocateMemory(SerialiserType &ser, VkDevice dev
     {
       // all memory allocations must be 64kB aligned. The rest of the workaround only applies during capture
       patched.allocationSize = AlignUp(patched.allocationSize, VkDeviceSize(64 * 1024));
+    }
+
+    // Some Qualcomm drivers ignore the opaque capture address when the allocation flags structure
+    // does not precede it in the pNext chain, returning an unrelated address instead. Chain order
+    // is not supposed to matter, so this is a driver bug. Move the existing flags node to the
+    // head of the chain; the captured address, flags, and all other chain nodes are left intact.
+    if(GetDriverInfo().QualcommBrokenOpaqueCaptureAddress())
+    {
+      VkMemoryAllocateFlagsInfo *memFlags = (VkMemoryAllocateFlagsInfo *)FindNextStruct(
+          &patched, VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO);
+      const VkMemoryOpaqueCaptureAddressAllocateInfo *opaque =
+          (const VkMemoryOpaqueCaptureAddressAllocateInfo *)FindNextStruct(
+              &patched, VK_STRUCTURE_TYPE_MEMORY_OPAQUE_CAPTURE_ADDRESS_ALLOCATE_INFO);
+
+      if(memFlags && opaque && opaque->opaqueCaptureAddress && patched.pNext != memFlags)
+      {
+        RemoveNextStruct(&patched, VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO);
+        memFlags->pNext = patched.pNext;
+        patched.pNext = memFlags;
+        RDCDEBUG("Re-ordered memory allocation chain for Qualcomm: flags before opaque address");
+      }
     }
 
     VkResult ret = ObjDisp(device)->AllocateMemory(Unwrap(device), &patched, NULL, &mem);
@@ -577,7 +599,7 @@ VkResult WrappedVulkan::vkAllocateMemory(VkDevice device, const VkMemoryAllocate
   // means that when RT is enabled ALL MEMORY IN THE ENTIRE PROGRAM must be marked as BDA just in
   // case.
   bool forceBDA = false;
-  if(IsCaptureMode(m_State) && (AccelerationStructures() || DescriptorBuffers()))
+  if(IsCaptureMode(m_State) && (ForceBDA()))
   {
     // force BDA flag when creating, by adding the struct if needed
     forceBDA = true;
@@ -1085,8 +1107,7 @@ bool WrappedVulkan::SerialiseUnmap(SerialiserType &ser, VkDeviceMemory memory, u
     }
 
     if(IsLoading(m_State))
-      m_LoadingEventNode.resourceUsage.push_back(
-          make_rdcpair(GetResID(memory), ResourceUsage::CPUWrite));
+      AddEventResourceUsage(GetResID(memory), ResourceUsage::CPUWrite);
 
     const Intervals<VulkanCreationInfo::Memory::MemoryBinding> &bindings =
         m_CreationInfo.m_Memory[GetResID(memory)].bindings;
@@ -1442,8 +1463,7 @@ bool WrappedVulkan::Serialise_vkFlushMappedMemoryRanges(SerialiserType &ser, VkD
   if(IsReplayingAndReading() && MemRange.memory != VK_NULL_HANDLE && MemRange.size > 0)
   {
     if(IsLoading(m_State))
-      m_LoadingEventNode.resourceUsage.push_back(
-          make_rdcpair(GetResID(MemRange.memory), ResourceUsage::CPUWrite));
+      AddEventResourceUsage(GetResID(MemRange.memory), ResourceUsage::CPUWrite);
 
     VkResult ret =
         ObjDisp(device)->MapMemory(Unwrap(device), Unwrap(MemRange.memory), MemRange.offset,
@@ -2126,8 +2146,7 @@ VkResult WrappedVulkan::vkCreateBuffer(VkDevice device, const VkBufferCreateInfo
   // if you change any properties here, ensure you also update
   // vkGetDeviceBufferMemoryRequirementsKHR
   uint64_t adjusted_usage = GetBufferUsageFlags(&adjusted_info);
-  // TEMP HACK: Until we define a portable fake hardware, need to match the requirements for usage
-  // on replay, so that the memory requirements are the same
+
   adjusted_usage |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
   // we only need to add TRANSFER_DST_BIT for dedicated buffers, but there's not a reliable way to
@@ -2508,6 +2527,8 @@ bool WrappedVulkan::Serialise_vkCreateImage(SerialiserType &ser, VkDevice device
   {
     VkImage img = VK_NULL_HANDLE;
 
+    VkImageCreateInfo patched = CreateInfo;
+
     VkImageUsageFlags2KHR origusage = GetImageUsageFlags(&CreateInfo);
 
     // ensure we can always display and copy from/to textures
@@ -2516,8 +2537,8 @@ bool WrappedVulkan::Serialise_vkCreateImage(SerialiserType &ser, VkDevice device
                     VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     patchedUsage &= ~VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT;
 
-    if(CreateInfo.tiling == VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT)
-      CreateInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
+    if(patched.tiling == VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT)
+      patched.tiling = VK_IMAGE_TILING_OPTIMAL;
 
     // remap the queue family indices
     if(CreateInfo.sharingMode == VK_SHARING_MODE_CONCURRENT)
@@ -2537,6 +2558,11 @@ bool WrappedVulkan::Serialise_vkCreateImage(SerialiserType &ser, VkDevice device
     if((int)CreateInfo.samples > 1)
     {
       flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
+
+      // if we can, indicate that the usage we're adding is not used by all views (ie. the
+      // application's) since it may not be compatible with the image's format
+      if(Maintenance2())
+        flags |= VK_IMAGE_CREATE_EXTENDED_USAGE_BIT;
 
       // colour targets we do a simple compute copy, for depth-stencil we need
       // to take a slower path that uses drawing
@@ -2754,8 +2780,6 @@ bool WrappedVulkan::Serialise_vkCreateImage(SerialiserType &ser, VkDevice device
       }
     }
 
-    VkImageCreateInfo patched = CreateInfo;
-
     SetImageUsageFlags(&patched, patchedUsage);
     SetImageCreateFlags(&patched, flags);
 
@@ -2872,59 +2896,8 @@ VkResult WrappedVulkan::vkCreateImage(VkDevice device, const VkImageCreateInfo *
     return VK_ERROR_OUT_OF_DEVICE_MEMORY;
   }
 
-  // if you change any properties here, ensure you also update
-  // vkGetDeviceImageMemoryRequirementsKHR
-
-  VkImageUsageFlags2KHR usage = GetImageUsageFlags(&createInfo_adjusted);
-  VkImageCreateFlags2KHR flags = GetImageCreateFlags(&createInfo_adjusted);
-
-  usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-
-  // TEMP HACK: Until we define a portable fake hardware, need to match the requirements for usage
-  // on replay, so that the memory requirements are the same
-  if(IsCaptureMode(m_State))
-  {
-    usage |= VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-    usage &= ~VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT;
-  }
-
-  // need to be able to mutate the format for YUV textures
-  if(IsYUVFormat(createInfo_adjusted.format))
-    flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
-
-  if(createInfo_adjusted.samples != VK_SAMPLE_COUNT_1_BIT)
-  {
-    usage |= VK_IMAGE_USAGE_SAMPLED_BIT;
-    flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
-
-    // TEMP HACK: matching replay requirements
-    if(IsCaptureMode(m_State))
-    {
-      if(!IsDepthOrStencilFormat(createInfo_adjusted.format))
-      {
-        // need to check the debug manager here since we might be creating this internal image from
-        // its constructor
-        if(GetDebugManager() && GetShaderCache()->IsBuffer2MSSupported())
-          usage |= VK_IMAGE_USAGE_STORAGE_BIT;
-        usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-      }
-      else
-      {
-        usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
-      }
-    }
-  }
-
-  // create non-subsampled image to be able to copy its content
-  flags &= ~VK_IMAGE_CREATE_SUBSAMPLED_BIT_EXT;
-
-  if(IsCaptureMode(m_State))
-    flags |= DefaultImageCreateFlags();
-
   size_t tempMemSize = GetNextPatchSize(createInfo_adjusted.pNext);
 
-  // reserve space for a patched view format list if necessary
-  if(createInfo_adjusted.samples != VK_SAMPLE_COUNT_1_BIT)
   {
     const VkImageFormatListCreateInfo *formatListInfo =
         (const VkImageFormatListCreateInfo *)FindNextStruct(
@@ -2938,54 +2911,7 @@ VkResult WrappedVulkan::vkCreateImage(VkDevice device, const VkImageCreateInfo *
 
   UnwrapNextChain(m_State, "VkImageCreateInfo", tempMem, (VkBaseInStructure *)&createInfo_adjusted);
 
-  // we search for the separate stencil usage struct now that it's in patchable memory
-  PatchStencilUsageInfo(&createInfo_adjusted);
-
-  // similarly for the image format list for MSAA textures, add the UINT cast format we will need
-  if(createInfo_adjusted.samples != VK_SAMPLE_COUNT_1_BIT)
-  {
-    VkImageFormatListCreateInfo *formatListInfo = (VkImageFormatListCreateInfo *)FindNextStruct(
-        &createInfo_adjusted, VK_STRUCTURE_TYPE_IMAGE_FORMAT_LIST_CREATE_INFO);
-
-    if(formatListInfo)
-    {
-      uint32_t bs = (uint32_t)GetByteSize(1, 1, 1, createInfo_adjusted.format, 0);
-
-      VkFormat msaaCopyFormat = VK_FORMAT_UNDEFINED;
-      if(bs == 1)
-        msaaCopyFormat = VK_FORMAT_R8_UINT;
-      else if(bs == 2)
-        msaaCopyFormat = VK_FORMAT_R16_UINT;
-      else if(bs == 4)
-        msaaCopyFormat = VK_FORMAT_R32_UINT;
-      else if(bs == 8)
-        msaaCopyFormat = VK_FORMAT_R32G32_UINT;
-      else if(bs == 16)
-        msaaCopyFormat = VK_FORMAT_R32G32B32A32_UINT;
-
-      const VkFormat *oldFmts = formatListInfo->pViewFormats;
-      VkFormat *newFmts = (VkFormat *)tempMem;
-      formatListInfo->pViewFormats = newFmts;
-
-      bool needAdded = true;
-      uint32_t i = 0;
-      for(; i < formatListInfo->viewFormatCount; i++)
-      {
-        newFmts[i] = oldFmts[i];
-        if(newFmts[i] == msaaCopyFormat)
-          needAdded = false;
-      }
-
-      if(needAdded)
-      {
-        newFmts[i] = msaaCopyFormat;
-        formatListInfo->viewFormatCount++;
-      }
-    }
-  }
-
-  SetImageUsageFlags(&createInfo_adjusted, usage);
-  SetImageCreateFlags(&createInfo_adjusted, flags);
+  PatchImageCreateInfo(&createInfo_adjusted, (VkFormat *)tempMem);
 
   VkResult ret;
   SERIALISE_TIME_CALL(
@@ -2995,6 +2921,7 @@ VkResult WrappedVulkan::vkCreateImage(VkDevice device, const VkImageCreateInfo *
   {
     ResourceId id = GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), *pImage);
 
+    const VkImageCreateFlags2KHR flags = GetImageCreateFlags(pCreateInfo);
     const bool isSparse =
         (flags & (VK_IMAGE_CREATE_SPARSE_BINDING_BIT | VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT)) != 0;
 
@@ -3151,14 +3078,6 @@ VkResult WrappedVulkan::vkCreateImage(VkDevice device, const VkImageCreateInfo *
                     "types",
                     mrq.size, mrq.alignment, mrq.memoryTypeBits);
 
-                if(resInfo.memreqs.size != mrq.size)
-                {
-                  RDCWARN(
-                      "Required size changed on image between external/non-external, banning "
-                      "dedicated memory");
-                  resInfo.banDedicated = true;
-                }
-
                 resInfo.memreqs.size = RDCMAX(resInfo.memreqs.size, mrq.size);
                 resInfo.memreqs.alignment = RDCMAX(resInfo.memreqs.alignment, mrq.alignment);
 
@@ -3266,32 +3185,12 @@ VkResult WrappedVulkan::vkCreateImage(VkDevice device, const VkImageCreateInfo *
   return ret;
 }
 
-void WrappedVulkan::PatchImageViewUsage(VkImageViewUsageCreateInfo *usageInfo, VkFormat imgFormat,
-                                        VkSampleCountFlagBits samples)
+void WrappedVulkan::PatchImageViewUsage(VkImageUsageFlags2KHR &usage)
 {
-  VkImageUsageFlags2KHR usage = GetImageViewUsageFlags(usageInfo);
-
-  // this matches the mutations we do to images, so see vkCreateImage
-  usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-  usage |= VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
   usage &= ~VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT;
 
-  if(samples != VK_SAMPLE_COUNT_1_BIT)
-  {
-    usage |= VK_IMAGE_USAGE_SAMPLED_BIT;
-
-    if(!IsDepthOrStencilFormat(imgFormat))
-    {
-      if(GetDebugManager() && GetShaderCache()->IsBuffer2MSSupported())
-        usage |= VK_IMAGE_USAGE_STORAGE_BIT;
-    }
-    else
-    {
-      usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
-    }
-  }
-
-  SetImageUsageFlags(usageInfo, usage);
+  // we don't need to add any of the usage flags we otherwise set up - they are not needed for this
+  // image view that the application created and can be a subset
 }
 
 // Image view functions
@@ -3318,12 +3217,45 @@ bool WrappedVulkan::Serialise_vkCreateImageView(SerialiserType &ser, VkDevice de
 
     VkImageViewUsageCreateInfo *usageInfo = (VkImageViewUsageCreateInfo *)FindNextStruct(
         unwrappedInfo, VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO);
+    VkImageViewUsage2CreateInfoKHR *usage2Info = (VkImageViewUsage2CreateInfoKHR *)FindNextStruct(
+        unwrappedInfo, VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_2_CREATE_INFO_KHR);
 
-    if(usageInfo)
+    if(usage2Info)
     {
-      VkSampleCountFlagBits samples = m_CreationInfo.m_Image[GetResID(CreateInfo.image)].samples;
+      PatchImageViewUsage(usage2Info->usage);
+    }
+    else if(usageInfo)
+    {
+      VkImageUsageFlags2KHR usageFlags = usageInfo->usage;
+      PatchImageViewUsage(usageFlags);
+      usageInfo->usage = usageFlags & 0xffffffff;
+    }
 
-      PatchImageViewUsage(usageInfo, CreateInfo.format, samples);
+    VkImageViewUsageCreateInfo addedUsageInfo = {VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO};
+    VkImageViewUsage2CreateInfoKHR addedUsage2Info = {
+        VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_2_CREATE_INFO_KHR};
+
+    if(!usageInfo && !usage2Info)
+    {
+      if(ExtendedFlags())
+      {
+        addedUsage2Info.usage = m_CreationInfo.m_Image[GetResID(CreateInfo.image)].usage;
+        if(addedUsage2Info.usage)
+        {
+          addedUsage2Info.pNext = (void *)unwrappedInfo->pNext;
+          unwrappedInfo->pNext = &addedUsage2Info;
+        }
+      }
+      else if(Maintenance2())
+      {
+        addedUsageInfo.usage =
+            (VkImageUsageFlags)m_CreationInfo.m_Image[GetResID(CreateInfo.image)].usage;
+        if(addedUsageInfo.usage)
+        {
+          addedUsageInfo.pNext = (void *)unwrappedInfo->pNext;
+          unwrappedInfo->pNext = &addedUsageInfo;
+        }
+      }
     }
 
     unwrappedInfo->flags |= DefaultImageViewCreateFlags();
@@ -3396,18 +3328,44 @@ VkResult WrappedVulkan::vkCreateImageView(VkDevice device, const VkImageViewCrea
   byte *tempMem = GetTempMemory(GetNextPatchSize(pCreateInfo));
   VkImageViewCreateInfo *unwrappedInfo = UnwrapStructAndChain(m_State, tempMem, pCreateInfo);
 
-  VkImageViewUsageCreateInfo *usageInfo = (VkImageViewUsageCreateInfo *)FindNextStruct(
-      unwrappedInfo, VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO);
+  VkImageViewUsageCreateInfo addedUsageInfo = {VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO};
+  VkImageViewUsage2CreateInfoKHR addedUsage2Info = {
+      VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_2_CREATE_INFO_KHR};
 
-  if(usageInfo)
+  if(IsCaptureMode(m_State))
   {
-    VkSampleCountFlagBits samples;
-    if(IsCaptureMode(m_State))
-      samples = (VkSampleCountFlagBits)GetRecord(pCreateInfo->image)->resInfo->imageInfo.sampleCount;
-    else
-      samples = m_CreationInfo.m_Image[GetResID(pCreateInfo->image)].samples;
+    VkImageViewUsageCreateInfo *usageInfo = (VkImageViewUsageCreateInfo *)FindNextStruct(
+        unwrappedInfo, VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO);
+    VkImageViewUsage2CreateInfoKHR *usage2Info = (VkImageViewUsage2CreateInfoKHR *)FindNextStruct(
+        unwrappedInfo, VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_2_CREATE_INFO_KHR);
 
-    PatchImageViewUsage(usageInfo, pCreateInfo->format, samples);
+    if(usage2Info)
+    {
+      PatchImageViewUsage(usage2Info->usage);
+    }
+    else if(usageInfo)
+    {
+      VkImageUsageFlags2KHR usageFlags = usageInfo->usage;
+      PatchImageViewUsage(usageFlags);
+      usageInfo->usage = usageFlags & 0xffffffff;
+    }
+
+    if(!usageInfo && !usage2Info)
+    {
+      if(ExtendedFlags())
+      {
+        addedUsage2Info.usage = GetRecord(pCreateInfo->image)->resInfo->imageInfo.usage;
+        addedUsage2Info.pNext = (void *)unwrappedInfo->pNext;
+        unwrappedInfo->pNext = &addedUsage2Info;
+      }
+      else if(Maintenance2())
+      {
+        addedUsageInfo.usage =
+            (VkImageUsageFlags)GetRecord(pCreateInfo->image)->resInfo->imageInfo.usage;
+        addedUsageInfo.pNext = (void *)unwrappedInfo->pNext;
+        unwrappedInfo->pNext = &addedUsageInfo;
+      }
+    }
   }
 
   unwrappedInfo->flags |= DefaultImageViewCreateFlags();
@@ -4096,8 +4054,6 @@ VkResult WrappedVulkan::vkCreateAccelerationStructureKHR(
       // store the base resource
       record->baseResource = bufferRecord->GetResourceID();
       record->baseResourceMem = bufferRecord->baseResource;
-      record->dedicated = bufferRecord->dedicated;
-      record->storable = bufferRecord->storable;
       record->memOffset = bufferRecord->memOffset + pCreateInfo->offset;
       record->memSize = pCreateInfo->size;
 
@@ -4135,6 +4091,169 @@ VkResult WrappedVulkan::vkCreateAccelerationStructureKHR(
     else
     {
       m_CreationInfo.m_AccelerationStructure[id].Init(GetResourceManager(), m_CreationInfo,
+                                                      pCreateInfo);
+    }
+  }
+
+  return ret;
+}
+
+template <typename SerialiserType>
+bool WrappedVulkan::Serialise_vkCreateAccelerationStructure2KHR(
+    SerialiserType &ser, VkDevice device, const VkAccelerationStructureCreateInfo2KHR *pCreateInfo,
+    const VkAllocationCallbacks *pAllocator, VkAccelerationStructureKHR *pAccelerationStructure)
+{
+  SERIALISE_ELEMENT(device);
+  SERIALISE_ELEMENT_LOCAL(CreateInfo, *pCreateInfo).Hidden();
+  SERIALISE_ELEMENT_OPT(pAllocator).Hidden();
+  SERIALISE_ELEMENT_LOCAL(AccelerationStructure, GetResID(*pAccelerationStructure))
+      .TypedAs("VkAccelerationStructureKHR"_lit);
+
+  SERIALISE_CHECK_READ_ERRORS();
+
+  if(IsReplayingAndReading())
+  {
+    VkAccelerationStructureCreateInfo2KHR unwrappedInfo = CreateInfo;
+
+    if(m_DescriptorBuffers)
+      unwrappedInfo.createFlags |=
+          VK_ACCELERATION_STRUCTURE_CREATE_DESCRIPTOR_BUFFER_CAPTURE_REPLAY_BIT_EXT;
+
+    VkAccelerationStructureKHR acc = VK_NULL_HANDLE;
+    VkResult ret =
+        ObjDisp(device)->CreateAccelerationStructure2KHR(Unwrap(device), &unwrappedInfo, NULL, &acc);
+
+    if(ret != VK_SUCCESS)
+    {
+      SET_ERROR_RESULT(m_FailedReplayResult, ResultCode::APIReplayFailed,
+                       "Error creating acceleration structure, VkResult: %s", ToStr(ret).c_str());
+      return false;
+    }
+    else
+    {
+      ResourceId live;
+
+      GetResourceManager()->OverrideWrapper(ToTypedHandle(acc));
+
+      {
+        live = GetResourceManager()->WrapResource(AccelerationStructure, Unwrap(device), acc);
+
+        m_CreationInfo.m_AccelerationStructure[live].Init(GetResourceManager(), this,
+                                                          m_CreationInfo, &CreateInfo);
+
+        m_ASLookupByAddr[CreateInfo.addressRange.address] = live;
+      }
+    }
+
+    AddResource(AccelerationStructure, ResourceType::AccelerationStructure, "AccelerationStructure");
+    DerivedResource(device, AccelerationStructure);
+  }
+
+  return true;
+}
+
+VkResult WrappedVulkan::vkCreateAccelerationStructure2KHR(
+    VkDevice device, const VkAccelerationStructureCreateInfo2KHR *pCreateInfo,
+    const VkAllocationCallbacks *pAllocator, VkAccelerationStructureKHR *pAccelerationStructure)
+{
+  VkAccelerationStructureCreateInfo2KHR unwrappedInfo = *pCreateInfo;
+
+  // Ensure we force on capture replay bit. We ensured the physical device can support this feature
+  // before whitelisting the extension.
+  if(IsCaptureMode(m_State))
+    unwrappedInfo.createFlags |=
+        VK_ACCELERATION_STRUCTURE_CREATE_DEVICE_ADDRESS_CAPTURE_REPLAY_BIT_KHR;
+
+  if(m_DescriptorBuffers)
+    unwrappedInfo.createFlags |=
+        VK_ACCELERATION_STRUCTURE_CREATE_DESCRIPTOR_BUFFER_CAPTURE_REPLAY_BIT_EXT;
+
+  VkResult ret;
+  SERIALISE_TIME_CALL(ret = ObjDisp(device)->CreateAccelerationStructure2KHR(
+                          Unwrap(device), &unwrappedInfo, NULL, pAccelerationStructure));
+
+  if(ret == VK_SUCCESS)
+  {
+    ResourceId id =
+        GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), *pAccelerationStructure);
+
+    if(IsCaptureMode(m_State))
+    {
+      // We're capturing, so get the device address of the created AS
+      VkAccelerationStructureCreateInfo2KHR serialisedCreateInfo = *pCreateInfo;
+      serialisedCreateInfo.createFlags |=
+          VK_ACCELERATION_STRUCTURE_CREATE_DEVICE_ADDRESS_CAPTURE_REPLAY_BIT_KHR;
+
+      OpaqueDataForSerialising opaqueData;
+
+      if(DescriptorBuffers())
+      {
+        opaqueData.fill(device, *pAccelerationStructure, m_DescriptorBufferProperties);
+        opaqueData.addForSerialising((VkBaseInStructure *)&serialisedCreateInfo);
+      }
+
+      Chunk *chunk = NULL;
+
+      {
+        CACHE_THREAD_SERIALISER();
+
+        SCOPED_SERIALISE_CHUNK(VulkanChunk::vkCreateAccelerationStructure2KHR);
+        Serialise_vkCreateAccelerationStructure2KHR(ser, device, &serialisedCreateInfo, NULL,
+                                                    pAccelerationStructure);
+
+        chunk = scope.Get();
+      }
+
+      ResourceId bufferId;
+      uint64_t offs;
+      GetResIDFromAddr(pCreateInfo->addressRange.address, bufferId, offs);
+      VkResourceRecord *bufferRecord = GetResourceManager()->GetResourceRecord(bufferId);
+
+      VkResourceRecord *record = GetResourceManager()->AddResourceRecord(*pAccelerationStructure);
+      record->AddChunk(chunk);
+
+      record->accelerationStructureInfo = new VkAccelerationStructureInfo();
+      record->accelerationStructureInfo->address = pCreateInfo->addressRange.address;
+
+      // store the base resource
+      record->baseResourceMem = bufferRecord->baseResource;
+      record->memOffset = bufferRecord->memOffset + offs;
+      record->memSize = pCreateInfo->addressRange.size;
+
+      GetResourceManager()->MarkDirtyResource(id);
+      if(pCreateInfo->type == VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR ||
+         pCreateInfo->type == VK_ACCELERATION_STRUCTURE_TYPE_GENERIC_KHR || DescriptorBuffers())
+      {
+        // We force reference BLASs as it is not feasible to track at the API level which TLASs
+        // reference them.  We force ref generics too as they could bottom or top level so we
+        // conservatively assume they are bottom
+        // when descriptor buffers are enabled, we must force reference all ASs
+        AddForcedReference(record);
+
+        // in case we're currently capturing, immediately consider the AS as referenced
+        GetResourceManager()->MarkResourceFrameReferenced(record->GetResourceID(), eFrameRef_Read);
+      }
+
+      if(m_DescriptorBuffers)
+      {
+        {
+          SCOPED_LOCK(m_ASLookupByAddrLock);
+          m_ASLookupByAddr[pCreateInfo->addressRange.address] = id;
+        }
+
+        VkDescriptorGetInfoEXT getDesc = {
+            VK_STRUCTURE_TYPE_DESCRIPTOR_GET_INFO_EXT,
+        };
+        byte dummy[256];
+        getDesc.type = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
+        getDesc.data.accelerationStructure = pCreateInfo->addressRange.address;
+        vkGetDescriptorEXT(device, &getDesc,
+                           m_DescriptorBufferProperties.accelerationStructureDescriptorSize, dummy);
+      }
+    }
+    else
+    {
+      m_CreationInfo.m_AccelerationStructure[id].Init(GetResourceManager(), this, m_CreationInfo,
                                                       pCreateInfo);
     }
   }
@@ -4189,3 +4308,8 @@ INSTANTIATE_FUNCTION_SERIALISED(VkResult, vkCreateAccelerationStructureKHR, VkDe
 
 INSTANTIATE_FUNCTION_SERIALISED(void, vkUnmapMemory2, VkDevice device,
                                 const VkMemoryUnmapInfo *pMemoryUnmapInfo);
+
+INSTANTIATE_FUNCTION_SERIALISED(VkResult, vkCreateAccelerationStructure2KHR, VkDevice device,
+                                const VkAccelerationStructureCreateInfo2KHR *pCreateInfo,
+                                const VkAllocationCallbacks *pAllocator,
+                                VkAccelerationStructureKHR *pAccelerationStructure);

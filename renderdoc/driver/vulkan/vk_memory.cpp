@@ -122,6 +122,15 @@ void WrappedVulkan::UntrackBufferAddress(VkDevice device, VkBuffer buffer)
   m_AddressTracker.RemoveFrom(rng.start, rng.id);
 }
 
+ResourceId WrappedVulkan::GetResIDFromAddr(GPUAddressRange::Address addr)
+{
+  ResourceId id;
+  uint64_t offs;
+  m_AddressTracker.GetResIDFromAddr(addr, id, offs);
+
+  return id;
+}
+
 void WrappedVulkan::GetResIDFromAddr(GPUAddressRange::Address addr, ResourceId &id, uint64_t &offs)
 {
   m_AddressTracker.GetResIDFromAddr(addr, id, offs);
@@ -427,7 +436,7 @@ MemoryAllocation WrappedVulkan::AllocateMemoryForResource(bool buffer, VkMemoryR
     };
     VkMemoryAllocateInfo info = {
         VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
-        (DescriptorBuffers() || AccelerationStructures()) ? &flagsInfo : NULL,
+        (ForceBDA()) ? &flagsInfo : NULL,
         allocSize * 1024 * 1024,
         memoryTypeIndex,
     };

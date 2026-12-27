@@ -37,7 +37,9 @@ enum class BuiltinShader
   CheckerboardFS,
   CheckerboardMultiviewFS,
   TexDisplayFS,
-  FixedColFS,
+  FixedColFloatFS,
+  FixedColUIntFS,
+  FixedColSIntFS,
   TextVS,
   TextFS,
   MeshVS,
@@ -54,7 +56,9 @@ enum class BuiltinShader
   TexRemap,
   PixelHistoryMSCopyCS,
   PixelHistoryMSCopyDepthCS,
-  PixelHistoryPrimIDFS,
+  PixelHistoryPrimIDFloatFS,
+  PixelHistoryPrimIDUIntFS,
+  PixelHistoryPrimIDSIntFS,
   ShaderDebugSampleVS,
   DiscardFS,
   HistogramCS,
@@ -115,6 +119,7 @@ public:
     return m_BuiltinShaderModules[(size_t)builtin][(size_t)baseType][(size_t)texType];
   }
   VkPipelineCache GetPipeCache() { return m_PipelineCache; }
+  Threading::CriticalSection &TempPipelineInfoLock() { return m_PipelineInfoLock; }
   void MakeGraphicsPipelineInfo(VkGraphicsPipelineCreateInfo &pipeCreateInfo, ResourceId pipeline);
   void MakeComputePipelineInfo(VkComputePipelineCreateInfo &pipeCreateInfo, ResourceId pipeline);
   void MakeShaderObjectInfo(VkShaderCreateInfoEXT &shadCreateInfo, ResourceId shader);
@@ -123,7 +128,8 @@ public:
   void SetCaching(bool enabled) { m_CacheShaders = enabled; }
 private:
   static const uint32_t m_ShaderCacheMagic = 0xf00d00d5;
-  static const uint32_t m_ShaderCacheVersion = 1;
+  static const uint32_t m_ShaderCacheVersion =
+      RENDERDOC_VERSION_MAJOR * 1000 + RENDERDOC_VERSION_MINOR;
 
   void GetPipeCacheBlob();
   void SetPipeCacheBlob(bytebuf &blob);
@@ -135,13 +141,15 @@ private:
   // single combined graphics pipeline create info
   std::map<ResourceId, VkPipelineLayout> m_CombinedPipeLayouts;
 
+  Threading::CriticalSection m_PipelineInfoLock;
+
   bytebuf m_PipeCacheBlob;
   VkPipelineCache m_PipelineCache = VK_NULL_HANDLE;
 
   bool m_Buffer2MSSupported = false;
 
   bool m_ShaderCacheDirty = false, m_CacheShaders = false;
-  std::map<uint32_t, SPIRVBlob> m_ShaderCache;
+  std::map<uint64_t, SPIRVBlob> m_ShaderCache;
 
   SPIRVBlob m_BuiltinShaderBlobs[arraydim<BuiltinShader>()][arraydim<BuiltinShaderBaseType>()]
                                 [arraydim<BuiltinShaderTextureType>()] = {};

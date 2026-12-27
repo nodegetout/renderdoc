@@ -28,6 +28,7 @@
 #include "core/settings.h"
 
 RDOC_EXTERN_CONFIG(bool, Vulkan_Debug_VerboseCommandRecording);
+RDOC_EXTERN_CONFIG(bool, Vulkan_Debug_VerboseCommandReplay);
 RDOC_EXTERN_CONFIG(bool, Vulkan_Debug_SingleSubmitFlushing);
 
 template <typename SerialiserType>
@@ -394,6 +395,9 @@ void WrappedVulkan::ReplayQueueSubmit(VkQueue queue, VkSubmitInfo2 submitInfo, r
         {
           m_RootEventID += 2;
         }
+
+        // track how many markers these command buffers pushed and popped
+        m_MarkerUnbalance += m_BakedCmdBufferInfo[cmd].markerCount;
       }
     }
 
@@ -403,16 +407,14 @@ void WrappedVulkan::ReplayQueueSubmit(VkQueue queue, VkSubmitInfo2 submitInfo, r
     }
     else if(m_LastEventID <= startEID)
     {
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-      RDCDEBUG("Queue Submit no replay %u == %u", m_LastEventID, startEID);
-#endif
+      if(Vulkan_Debug_VerboseCommandReplay())
+        RDCDEBUG("Queue Submit no replay %u == %u", m_LastEventID, startEID);
     }
     else
     {
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-      RDCDEBUG("Queue Submit from re-recorded commands, root EID %u last EID", m_RootEventID,
-               m_LastEventID);
-#endif
+      if(Vulkan_Debug_VerboseCommandReplay())
+        RDCDEBUG("Queue Submit from re-recorded commands, root EID %u last EID %u", m_RootEventID,
+                 m_LastEventID);
 
       uint32_t eid = startEID;
 
@@ -428,18 +430,18 @@ void WrappedVulkan::ReplayQueueSubmit(VkQueue queue, VkSubmitInfo2 submitInfo, r
         // so it matches up to baseEvent
         eid++;
 
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
         uint32_t end = eid + m_BakedCmdBufferInfo[cmdId].eventCount;
-#endif
 
         if(eid <= m_LastEventID)
         {
           VkCommandBuffer cmd = RerecordCmdBuf(cmdId);
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-          ResourceId rerecord = GetResID(cmd);
-          RDCDEBUG("Queue Submit re-recorded replay of %s, using %s (%u -> %u <= %u)",
-                   ToStr(cmdId).c_str(), ToStr(rerecord).c_str(), eid, end, m_LastEventID);
-#endif
+          if(Vulkan_Debug_VerboseCommandReplay())
+          {
+            ResourceId rerecord = GetResID(cmd);
+            RDCDEBUG("Queue Submit re-recorded replay of %s, using %s (%u -> %u <= %u)",
+                     ToStr(cmdId).c_str(), ToStr(rerecord).c_str(), eid, end, m_LastEventID);
+            (void)end;
+          }
           info.commandBuffer = cmd;
           rerecordedCmds.push_back(info);
 
@@ -447,9 +449,8 @@ void WrappedVulkan::ReplayQueueSubmit(VkQueue queue, VkSubmitInfo2 submitInfo, r
         }
         else
         {
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-          RDCDEBUG("Queue not submitting %s", ToStr(cmdId).c_str());
-#endif
+          if(Vulkan_Debug_VerboseCommandReplay())
+            RDCDEBUG("Queue not submitting %s", ToStr(cmdId).c_str());
         }
 
         eid += m_BakedCmdBufferInfo[cmdId].eventCount;
@@ -564,10 +565,12 @@ bool WrappedVulkan::PatchIndirectDraw(size_t drawIndex, uint32_t paramStride,
     if(drawIdx)
       drawIdx->data.basic.u = drawIndex;
 
-    SDObject *offset = chunk->FindChild("offset");
+    SDObject *offsetOrAddress = chunk->FindChild("offset");
+    if(!offsetOrAddress)
+      offsetOrAddress = chunk->FindChild("address");
 
-    if(offset)
-      offset->data.basic.u += drawIndex * paramStride;
+    if(offsetOrAddress)
+      offsetOrAddress->data.basic.u += drawIndex * paramStride;
 
     SDObject *command = chunk->FindChild("command");
 
@@ -639,8 +642,10 @@ SDObject *WrappedVulkan::InsertEventNodes(BakedCmdBufferInfo &cmdBufInfo)
         args = &unknown;
       }
 
+      rdcstr name = GetStructuredFile()->chunks[n.event.chunkIndex]->name;
+
       n.action.customName =
-          StringFormat::Fmt("vkCmdDispatchIndirect(<%u, %u, %u>)", args->x, args->y, args->z);
+          StringFormat::Fmt("%s(<%u, %u, %u>)", name.c_str(), args->x, args->y, args->z);
       n.action.dispatchDimension[0] = args->x;
       n.action.dispatchDimension[1] = args->y;
       n.action.dispatchDimension[2] = args->z;
@@ -1320,7 +1325,7 @@ bool WrappedVulkan::Serialise_vkQueueSubmit(SerialiserType &ser, VkQueue queue, 
 
     // add an action use for this submission, to tally up with any debug messages that come from it
     if(IsLoading(m_State))
-      m_LoadingEventNode.addActionUse = true;
+      GetLoadingEventNode().addActionUse = true;
 
     rdcarray<VkCommandBufferSubmitInfo> cmds;
 
@@ -1549,13 +1554,18 @@ bool WrappedVulkan::Serialise_vkQueueSubmit2(SerialiserType &ser, VkQueue queue,
 
     // add an action use for this submission, to tally up with any debug messages that come from it
     if(IsLoading(m_State))
-      m_LoadingEventNode.addActionUse = true;
+      GetLoadingEventNode().addActionUse = true;
 
     for(uint32_t sub = 0; sub < submitCount; sub++)
     {
       rdcstr basename = StringFormat::Fmt("vkQueueSubmit2(%u)", pSubmits[sub].commandBufferInfoCount);
 
-      ReplayQueueSubmit(queue, pSubmits[sub], basename);
+      VkSubmitInfo2 submitInfo = pSubmits[sub];
+      submitInfo.waitSemaphoreInfoCount = 0;
+      submitInfo.pWaitSemaphoreInfos = NULL;
+      submitInfo.signalSemaphoreInfoCount = 0;
+      submitInfo.pSignalSemaphoreInfos = NULL;
+      ReplayQueueSubmit(queue, submitInfo, basename);
     }
     if(submitCount == 0)
     {
@@ -2039,6 +2049,8 @@ bool WrappedVulkan::Serialise_vkQueueBeginDebugUtilsLabelEXT(SerialiserType &ser
     if(ObjDisp(queue)->QueueBeginDebugUtilsLabelEXT)
       ObjDisp(queue)->QueueBeginDebugUtilsLabelEXT(Unwrap(queue), &Label);
 
+    m_MarkerUnbalance++;
+
     if(IsLoading(m_State))
     {
       ActionDescription action;
@@ -2089,6 +2101,8 @@ bool WrappedVulkan::Serialise_vkQueueEndDebugUtilsLabelEXT(SerialiserType &ser, 
   {
     if(ObjDisp(queue)->QueueEndDebugUtilsLabelEXT)
       ObjDisp(queue)->QueueEndDebugUtilsLabelEXT(Unwrap(queue));
+
+    m_MarkerUnbalance--;
 
     if(IsLoading(m_State))
     {

@@ -214,10 +214,14 @@ void D3D11DebugAPIWrapper::FetchUAV(const DXBCDebug::BindingSlot &slot)
   ID3D11Resource *res = NULL;
   pUAV->GetResource(&res);
 
-  uavData.hiddenCounter = m_pDevice->GetDebugManager()->GetStructCount(pUAV);
-
   D3D11_UNORDERED_ACCESS_VIEW_DESC udesc;
   pUAV->GetDesc(&udesc);
+
+  if(udesc.ViewDimension == D3D11_UAV_DIMENSION_BUFFER &&
+     (udesc.Buffer.Flags & (D3D11_BUFFER_UAV_FLAG_APPEND | D3D11_BUFFER_UAV_FLAG_COUNTER)))
+  {
+    uavData.hiddenCounter = m_pDevice->GetDebugManager()->GetStructCount(pUAV);
+  }
 
   DXGI_FORMAT format = DXGI_FORMAT_UNKNOWN;
 
@@ -1908,7 +1912,7 @@ ShaderDebugTrace *D3D11Replay::DebugPixel(uint32_t eventId, uint32_t x, uint32_t
   DXDebug::CreateInputFetcher(dxbc, prevdxbc, cfg, fetcher);
 
   ID3D11PixelShader *extract =
-      m_pDevice->GetShaderCache()->MakePShader(fetcher.hlsl.c_str(), "ExtractInputs", "ps_5_0");
+      m_pDevice->GetShaderCache()->MakePShader(fetcher.hlsl, "ExtractInputs", "ps_5_0");
 
   uint32_t structStride = fetcher.hitBufferStride;
   RDCASSERT(fetcher.laneDataBufferStride == 0);

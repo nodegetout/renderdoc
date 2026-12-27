@@ -35,6 +35,8 @@
 
 RDOC_EXTERN_CONFIG(bool, Replay_Debug_PrintChunkTimings);
 
+RDOC_EXTERN_CONFIG(bool, Replay_Debug_BreakOnDebug);
+
 std::map<uint64_t, GLWindowingData> WrappedOpenGL::m_ActiveContexts;
 
 void WrappedOpenGL::BuildGLExtensions()
@@ -697,8 +699,6 @@ WrappedOpenGL::WrappedOpenGL(GLPlatform &platform)
   {
     m_DeviceRecord = m_ContextRecord = NULL;
 
-    ResourceIDGen::SetReplayResourceIDs();
-
     m_DescriptorsID = GetResourceManager()->RegisterResource(
         ResourceId(), GLResource(NULL, eResSpecial, eSpecialResDescriptorStorage));
 
@@ -742,9 +742,9 @@ void WrappedOpenGL::CreateReplayBackbuffer(const GLInitParams &params, ResourceI
   GLuint col = 0, depth = 0;
 
   WrappedOpenGL &drv = *this;
+  GLRenderState state;
+  state.FetchState(this);
 
-  GLuint unpackbuf = 0;
-  GL.glGetIntegerv(eGL_PIXEL_UNPACK_BUFFER_BINDING, (GLint *)&unpackbuf);
   GL.glBindBuffer(eGL_PIXEL_UNPACK_BUFFER, 0);
 
   GL.glGenFramebuffers(1, &fbo);
@@ -816,8 +816,6 @@ void WrappedOpenGL::CreateReplayBackbuffer(const GLInitParams &params, ResourceI
   }
   drv.glFramebufferTexture2D(eGL_FRAMEBUFFER, eGL_COLOR_ATTACHMENT0, target, col, 0);
 
-  drv.glViewport(0, 0, width, height);
-
   if(params.depthBits > 0 || params.stencilBits > 0)
   {
     drv.glGenTextures(1, &depth);
@@ -877,12 +875,18 @@ void WrappedOpenGL::CreateReplayBackbuffer(const GLInitParams &params, ResourceI
       drv.glFramebufferTexture2D(eGL_FRAMEBUFFER, eGL_DEPTH_ATTACHMENT, target, depth, 0);
   }
 
+  GL.glViewport(0, 0, width, height);
+  GL.glDisable(eGL_SCISSOR_TEST);
+  GL.glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+  GL.glStencilMask(0xff);
+  GL.glDepthMask(GL_TRUE);
+
   // give the backbuffer a default clear color
   float clearcol[] = {0.0f, 0.0f, 0.0f, 1.0f};
-  drv.glClearBufferfv(eGL_COLOR, 0, clearcol);
+  GL.glClearBufferfv(eGL_COLOR, 0, clearcol);
 
   if(params.depthBits > 0 || params.stencilBits > 0)
-    drv.glClearBufferfi(eGL_DEPTH_STENCIL, 0, 1.0f, 0);
+    GL.glClearBufferfi(eGL_DEPTH_STENCIL, 0, 1.0f, 0);
 
   AddResource(fboId, ResourceType::SwapchainImage, "");
   GetReplay()->GetResourceDesc(fboId).SetCustomName(bbname + " FBO");
@@ -931,7 +935,7 @@ void WrappedOpenGL::CreateReplayBackbuffer(const GLInitParams &params, ResourceI
     }
   }
 
-  GL.glBindBuffer(eGL_PIXEL_UNPACK_BUFFER, unpackbuf);
+  state.ApplyState(this);
 }
 
 rdcstr WrappedOpenGL::GetChunkName(uint32_t idx)
@@ -1136,7 +1140,7 @@ void WrappedOpenGL::DeleteContext(void *contextHandle)
 
   GLWindowingData savedContext;
 
-  if(existing.ctx == NULL)
+  if(existing.ctx == NULL && m_Platform.CanFreshBindOnDeletion())
   {
     if(m_Platform.PushChildContext(existing, ctxdata.shareGroup->m_BackDoor, &savedContext))
     {
@@ -1413,6 +1417,41 @@ bool WrappedOpenGL::Serialise_ContextConfiguration(SerialiserType &ser, void *ct
 
       GLuint fbo = 0;
       CreateReplayBackbuffer(InitParams, FBO, fbo, name);
+
+      // there is a slight legacy ordering issue here. We serialise the initial renderstate in
+      // BeginCaptureFrame but then initialise the context as event 1. Because of this, the default
+      // FBO is not set on first renderstate apply and so if the default FBO was bound it wouldn't
+      // be correctly rebound during the loading pass. We catch that here, as we should never have
+      // *actual* fbo 0 bound, and rebind the fake backbuffer we just created.
+      // we don't have to worry about drawbuffers/readbuffer state as that is trivial for the backbuffer FBO
+
+      GLint curfbo = 0;
+      GL.glGetIntegerv(eGL_DRAW_FRAMEBUFFER_BINDING, &curfbo);
+
+      if(curfbo == 0)
+        GL.glBindFramebuffer(eGL_DRAW_FRAMEBUFFER, fbo);
+
+      GL.glGetIntegerv(eGL_READ_FRAMEBUFFER_BINDING, &curfbo);
+
+      if(curfbo == 0)
+      {
+        GL.glBindFramebuffer(eGL_READ_FRAMEBUFFER, fbo);
+        GL.glReadBuffer(eGL_COLOR_ATTACHMENT0);
+      }
+
+      if(IsLoading(m_State))
+      {
+        const SDObject *a = GetReplay()->GetResourceDesc(Context).annotations;
+
+        if(a)
+          a = a->FindChildByKeyPath("__rd.debugmute");
+
+        if(a)
+        {
+          for(size_t i = 0; i < a->NumChildren(); i++)
+            m_MutedDebugMessages.push_back(a->GetChild(i)->AsString());
+        }
+      }
     }
 
     m_CurrentDefaultFBO = GetResourceManager()->GetResource(FBO).name;
@@ -2710,7 +2749,6 @@ void WrappedOpenGL::FirstFrame(void *ctx, void *wndHandle)
 
 RenderDoc::FramePixels *WrappedOpenGL::SaveBackbufferImage()
 {
-  const uint16_t maxSize = 2048;
   RenderDoc::FramePixels *fp = new RenderDoc::FramePixels();
 
   if(GL.glGetIntegerv && GL.glReadBuffer && GL.glBindFramebuffer && GL.glBindBuffer && GL.glReadPixels)
@@ -2745,14 +2783,12 @@ RenderDoc::FramePixels *WrappedOpenGL::SaveBackbufferImage()
     fp->bpc = 1;
     fp->stride = fp->bpc * 4;
     fp->pitch = dat.initParams.width * fp->stride;
-    fp->max_width = maxSize;
     fp->pitch_requirement = 4;
-    fp->len = (uint32_t)fp->pitch * fp->height;
-    fp->data = new uint8_t[fp->len];
+    fp->pixels.resize(fp->pitch * fp->height);
     fp->is_y_flipped = dat.initParams.isYFlipped;
 
     // GLES only supports GL_RGBA
-    GL.glReadPixels(0, 0, fp->width, fp->height, eGL_RGBA, eGL_UNSIGNED_BYTE, fp->data);
+    GL.glReadPixels(0, 0, fp->width, fp->height, eGL_RGBA, eGL_UNSIGNED_BYTE, fp->pixels.data());
 
     GL.glBindBuffer(eGL_PIXEL_PACK_BUFFER, packBufBind);
     GL.glBindFramebuffer(eGL_READ_FRAMEBUFFER, prevBuf);
@@ -2958,7 +2994,7 @@ void WrappedOpenGL::CheckQueuedInitialFetches(void *checkCtx)
   }
 }
 
-void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum initFormatHint,
+void WrappedOpenGL::CreateTextureImage(GLResource tex, GLenum internalFormat, GLenum initFormatHint,
                                        GLenum initTypeHint, GLenum textype, GLint dim, GLint width,
                                        GLint height, GLint depth, GLint samples, int mips)
 {
@@ -2980,7 +3016,7 @@ void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum
     // we need a sized format for storage functions
     internalFormat = GetSizedFormat(internalFormat);
 
-    GL.glTextureStorage2DMultisampleEXT(tex, textype, samples, internalFormat, width, height,
+    GL.glTextureStorage2DMultisampleEXT(tex.name, textype, samples, internalFormat, width, height,
                                         GL_TRUE);
   }
   else if(textype == eGL_TEXTURE_2D_MULTISAMPLE_ARRAY)
@@ -2988,16 +3024,16 @@ void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum
     // we need a sized format for storage functions
     internalFormat = GetSizedFormat(internalFormat);
 
-    GL.glTextureStorage3DMultisampleEXT(tex, textype, samples, internalFormat, width, height, depth,
-                                        GL_TRUE);
+    GL.glTextureStorage3DMultisampleEXT(tex.name, textype, samples, internalFormat, width, height,
+                                        depth, GL_TRUE);
   }
   else
   {
-    GL.glTextureParameteriEXT(tex, textype, eGL_TEXTURE_MAX_LEVEL, mips - 1);
-    GL.glTextureParameteriEXT(tex, textype, eGL_TEXTURE_MIN_FILTER, eGL_NEAREST);
-    GL.glTextureParameteriEXT(tex, textype, eGL_TEXTURE_MAG_FILTER, eGL_NEAREST);
-    GL.glTextureParameteriEXT(tex, textype, eGL_TEXTURE_WRAP_S, eGL_CLAMP_TO_EDGE);
-    GL.glTextureParameteriEXT(tex, textype, eGL_TEXTURE_WRAP_T, eGL_CLAMP_TO_EDGE);
+    GL.glTextureParameteriEXT(tex.name, textype, eGL_TEXTURE_MAX_LEVEL, mips - 1);
+    GL.glTextureParameteriEXT(tex.name, textype, eGL_TEXTURE_MIN_FILTER, eGL_NEAREST);
+    GL.glTextureParameteriEXT(tex.name, textype, eGL_TEXTURE_MAG_FILTER, eGL_NEAREST);
+    GL.glTextureParameteriEXT(tex.name, textype, eGL_TEXTURE_WRAP_S, eGL_CLAMP_TO_EDGE);
+    GL.glTextureParameteriEXT(tex.name, textype, eGL_TEXTURE_WRAP_T, eGL_CLAMP_TO_EDGE);
 
     bool isCompressed = IsCompressedFormat(internalFormat);
 
@@ -3044,25 +3080,25 @@ void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum
           dummy.resize(compSize);
 
           if(dim == 1)
-            GL.glCompressedTextureImage1DEXT(tex, targets[t], m, internalFormat, w, 0, compSize,
-                                             &dummy[0]);
+            GL.glCompressedTextureImage1DEXT(tex.name, targets[t], m, internalFormat, w, 0,
+                                             compSize, &dummy[0]);
           else if(dim == 2)
-            GL.glCompressedTextureImage2DEXT(tex, targets[t], m, internalFormat, w, h, 0, compSize,
-                                             &dummy[0]);
+            GL.glCompressedTextureImage2DEXT(tex.name, targets[t], m, internalFormat, w, h, 0,
+                                             compSize, &dummy[0]);
           else if(dim == 3)
-            GL.glCompressedTextureImage3DEXT(tex, targets[t], m, internalFormat, w, h, d, 0,
+            GL.glCompressedTextureImage3DEXT(tex.name, targets[t], m, internalFormat, w, h, d, 0,
                                              compSize, &dummy[0]);
         }
         else
         {
           if(dim == 1)
-            GL.glTextureImage1DEXT(tex, targets[t], m, internalFormat, w, 0, baseFormat, dataType,
-                                   NULL);
+            GL.glTextureImage1DEXT(tex.name, targets[t], m, internalFormat, w, 0, baseFormat,
+                                   dataType, NULL);
           else if(dim == 2)
-            GL.glTextureImage2DEXT(tex, targets[t], m, internalFormat, w, h, 0, baseFormat,
+            GL.glTextureImage2DEXT(tex.name, targets[t], m, internalFormat, w, h, 0, baseFormat,
                                    dataType, NULL);
           else if(dim == 3)
-            GL.glTextureImage3DEXT(tex, targets[t], m, internalFormat, w, h, d, 0, baseFormat,
+            GL.glTextureImage3DEXT(tex.name, targets[t], m, internalFormat, w, h, d, 0, baseFormat,
                                    dataType, NULL);
         }
       }
@@ -3079,12 +3115,11 @@ void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum
   {
     // register this texture and set up its texture details, so it's available for emulation
     // readback.
-    GLResource res = TextureRes(GetCtx(), tex);
-    ResourceId id = GetResourceManager()->RegisterResource(ResourceId(), res);
+    ResourceId id = GetResourceManager()->RegisterResource(ResourceId(), tex);
 
     WrappedOpenGL::TextureData &details = m_Textures[id];
 
-    details.resource = res;
+    details.resource = tex;
     details.curType = textype;
     details.dimension = dim;
     details.emulated = details.view = false;
@@ -3099,6 +3134,14 @@ void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum
 
   GL.glBindBuffer(eGL_PIXEL_PACK_BUFFER, ppb);
   GL.glBindBuffer(eGL_PIXEL_UNPACK_BUFFER, pub);
+}
+
+void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum initFormatHint,
+                                       GLenum initTypeHint, GLenum textype, GLint dim, GLint width,
+                                       GLint height, GLint depth, GLint samples, int mips)
+{
+  CreateTextureImage(TextureRes(GetCtx(), tex), internalFormat, initFormatHint, initTypeHint,
+                     textype, dim, width, height, depth, samples, mips);
 }
 
 void WrappedOpenGL::ReleaseResource(GLResource res)
@@ -3302,9 +3345,7 @@ void WrappedOpenGL::Serialise_DebugMessages(SerialiserType &ser)
   // serialised ones
   if(ser.IsReading() && IsLoading(m_State) && m_ReplayOptions.apiValidation)
   {
-    DebugMessages = m_DebugMessages;
-    m_DebugMessages.removeIf([](const DebugMessage &msg) { return msg.eventId == 0; });
-    DebugMessages.removeIf([](const DebugMessage &msg) { return msg.eventId != 0; });
+    DebugMessages.swap(m_DebugMessages);
   }
 
   // hide empty sets of messages.
@@ -3364,12 +3405,29 @@ void WrappedOpenGL::DebugSnoop(GLenum source, GLenum type, GLuint id, GLenum sev
   if(type != eGL_DEBUG_TYPE_PUSH_GROUP && type != eGL_DEBUG_TYPE_POP_GROUP &&
      type != eGL_DEBUG_TYPE_MARKER)
   {
+    for(const rdcstr &msg : m_MutedDebugMessages)
+    {
+      if(strstr(message, msg.c_str()))
+        return;
+    }
+
     if(type != eGL_DEBUG_TYPE_PERFORMANCE && type != eGL_DEBUG_TYPE_OTHER)
     {
       RDCLOG("Got a Debug message from %s, type %s, ID %d, severity %s:\n'%s'",
              ToStr(source).c_str(), ToStr(type).c_str(), id, ToStr(severity).c_str(), message);
       if(m_DebugMsgContext != "")
         RDCLOG("Debug Message context: \"%s\"", m_DebugMsgContext.c_str());
+    }
+
+    if(type == eGL_DEBUG_TYPE_ERROR && IsReplayMode(m_State))
+    {
+      if(m_ReplayOptions.strictValidation)
+        SET_ERROR_RESULT(m_FatalError, ResultCode::APIReplayFailed, "Validation error: %s", message);
+
+      if(Replay_Debug_BreakOnDebug())
+      {
+        RDCBREAK();
+      }
     }
 
     if(IsActiveCapturing(m_State) || (IsLoading(m_State) && m_ReplayOptions.apiValidation))
@@ -5517,6 +5575,8 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
   if(!(a.flags & DrawDispatchMask))
     return;
 
+  const bool isDispatch = bool(a.flags & ActionFlags::Dispatch);
+
   GLResourceManager *rm = GetResourceManager();
 
   ContextPair &ctx = GetCtx();
@@ -5524,32 +5584,14 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
   uint32_t e = a.eventId;
 
   //////////////////////////////
-  // Input
-
-  if(a.flags & ActionFlags::Indexed)
-  {
-    GLuint ibuffer = 0;
-    GL.glGetIntegerv(eGL_ELEMENT_ARRAY_BUFFER_BINDING, (GLint *)&ibuffer);
-
-    if(ibuffer)
-      m_ResourceUses[rm->GetResID(BufferRes(ctx, ibuffer))].push_back(
-          EventUsage(e, ResourceUsage::IndexBuffer));
-  }
-
-  // Vertex buffers and attributes
-  GLint numVBufferBindings = GetNumVertexBuffers();
-
-  for(GLuint i = 0; i < (GLuint)numVBufferBindings; i++)
-  {
-    GLuint buffer = GetBoundVertexBuffer(i);
-
-    if(buffer)
-      m_ResourceUses[rm->GetResID(BufferRes(ctx, buffer))].push_back(
-          EventUsage(e, ResourceUsage::VertexBuffer));
-  }
-
-  //////////////////////////////
   // Shaders
+
+  int firstShader = 0, numShaders = int(ShaderStage::Pixel) + 1;
+  if(isDispatch)
+  {
+    firstShader = int(ShaderStage::Compute);
+    numShaders = 1;
+  }
 
   {
     GLRenderState rs;
@@ -5574,7 +5616,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
         const WrappedOpenGL::PipelineData &pipeDetails =
             GetPipeline(rm->GetResID(ProgramPipeRes(ctx, curProg)));
 
-        for(size_t i = 0; i < ARRAY_COUNT(pipeDetails.stageShaders); i++)
+        for(int i = firstShader; i < firstShader + numShaders; i++)
         {
           if(pipeDetails.stageShaders[i] != ResourceId())
           {
@@ -5591,7 +5633,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
       const WrappedOpenGL::ProgramData &progDetails =
           GetProgram(rm->GetResID(ProgramRes(ctx, curProg)));
 
-      for(size_t i = 0; i < ARRAY_COUNT(progDetails.stageShaders); i++)
+      for(int i = firstShader; i < firstShader + numShaders; i++)
       {
         if(progDetails.stageShaders[i] != ResourceId())
         {
@@ -5601,11 +5643,11 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
       }
     }
 
-    for(size_t i = 0; i < ARRAY_COUNT(refl); i++)
+    for(int i = firstShader; i < firstShader + numShaders; i++)
     {
-      EventUsage cb = EventUsage(e, CBUsage(i));
-      EventUsage ro = EventUsage(e, ResUsage(i));
-      EventUsage rw = EventUsage(e, RWResUsage(i));
+      ResourceUsage cb = CBUsage(i);
+      ResourceUsage ro = ResUsage(i);
+      ResourceUsage rw = RWResUsage(i);
 
       if(refl[i])
       {
@@ -5622,7 +5664,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
             continue;
 
           if(rs.UniformBinding[slot].res.name)
-            m_ResourceUses[rm->GetResID(rs.UniformBinding[slot].res)].push_back(cb);
+            AddResourceUsage(rm->GetResID(rs.UniformBinding[slot].res), e, cb);
         }
 
         for(const ShaderResource &res : refl[i]->readWriteResources)
@@ -5637,7 +5679,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
           if(res.isTexture)
           {
             if(slot < ARRAY_COUNT(rs.Images) && rs.Images[slot].res.name)
-              m_ResourceUses[rm->GetResID(rs.Images[slot].res)].push_back(rw);
+              AddResourceUsage(rm->GetResID(rs.Images[slot].res), e, rw);
           }
           else
           {
@@ -5645,12 +5687,12 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
                res.variableType.baseType == VarType::UInt)
             {
               if(slot < ARRAY_COUNT(rs.AtomicCounter) && rs.AtomicCounter[slot].res.name)
-                m_ResourceUses[rm->GetResID(rs.AtomicCounter[slot].res)].push_back(rw);
+                AddResourceUsage(rm->GetResID(rs.AtomicCounter[slot].res), e, rw);
             }
             else
             {
               if(slot < ARRAY_COUNT(rs.ShaderStorage) && rs.ShaderStorage[slot].res.name)
-                m_ResourceUses[rm->GetResID(rs.ShaderStorage[slot].res)].push_back(rw);
+                AddResourceUsage(rm->GetResID(rs.ShaderStorage[slot].res), e, rw);
             }
           }
         }
@@ -5685,10 +5727,37 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
           }
 
           if(texList != NULL && slot < listSize && texList[slot].name != 0)
-            m_ResourceUses[rm->GetResID(texList[slot])].push_back(ro);
+            AddResourceUsage(rm->GetResID(texList[slot]), e, ro);
         }
       }
     }
+  }
+
+  // don't record usage for rasterization pipeline on dispatch calls
+  if(isDispatch)
+    return;
+
+  //////////////////////////////
+  // Input
+
+  if(a.flags & ActionFlags::Indexed)
+  {
+    GLuint ibuffer = 0;
+    GL.glGetIntegerv(eGL_ELEMENT_ARRAY_BUFFER_BINDING, (GLint *)&ibuffer);
+
+    if(ibuffer)
+      AddResourceUsage(rm->GetResID(BufferRes(ctx, ibuffer)), e, ResourceUsage::IndexBuffer);
+  }
+
+  // Vertex buffers and attributes
+  GLint numVBufferBindings = GetNumVertexBuffers();
+
+  for(GLuint i = 0; i < (GLuint)numVBufferBindings; i++)
+  {
+    GLuint buffer = GetBoundVertexBuffer(i);
+
+    if(buffer)
+      AddResourceUsage(rm->GetResID(BufferRes(ctx, buffer)), e, ResourceUsage::VertexBuffer);
   }
 
   //////////////////////////////
@@ -5703,8 +5772,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
     GL.glGetIntegeri_v(eGL_TRANSFORM_FEEDBACK_BUFFER_BINDING, i, (GLint *)&buffer);
 
     if(buffer)
-      m_ResourceUses[rm->GetResID(BufferRes(ctx, buffer))].push_back(
-          EventUsage(e, ResourceUsage::StreamOut));
+      AddResourceUsage(rm->GetResID(BufferRes(ctx, buffer)), e, ResourceUsage::StreamOut);
   }
 
   //////////////////////////////
@@ -5733,11 +5801,10 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
     if(attachment)
     {
       if(type == eGL_TEXTURE)
-        m_ResourceUses[rm->GetResID(TextureRes(ctx, attachment))].push_back(
-            EventUsage(e, ResourceUsage::ColorTarget));
+        AddResourceUsage(rm->GetResID(TextureRes(ctx, attachment)), e, ResourceUsage::ColorTarget);
       else
-        m_ResourceUses[rm->GetResID(RenderbufferRes(ctx, attachment))].push_back(
-            EventUsage(e, ResourceUsage::ColorTarget));
+        AddResourceUsage(rm->GetResID(RenderbufferRes(ctx, attachment)), e,
+                         ResourceUsage::ColorTarget);
     }
   }
 
@@ -5750,11 +5817,11 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
   if(attachment)
   {
     if(type == eGL_TEXTURE)
-      m_ResourceUses[rm->GetResID(TextureRes(ctx, attachment))].push_back(
-          EventUsage(e, ResourceUsage::DepthStencilTarget));
+      AddResourceUsage(rm->GetResID(TextureRes(ctx, attachment)), e,
+                       ResourceUsage::DepthStencilTarget);
     else
-      m_ResourceUses[rm->GetResID(RenderbufferRes(ctx, attachment))].push_back(
-          EventUsage(e, ResourceUsage::DepthStencilTarget));
+      AddResourceUsage(rm->GetResID(RenderbufferRes(ctx, attachment)), e,
+                       ResourceUsage::DepthStencilTarget);
   }
 
   GL.glGetFramebufferAttachmentParameteriv(eGL_DRAW_FRAMEBUFFER, eGL_STENCIL_ATTACHMENT,
@@ -5766,11 +5833,11 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
   if(attachment)
   {
     if(type == eGL_TEXTURE)
-      m_ResourceUses[rm->GetResID(TextureRes(ctx, attachment))].push_back(
-          EventUsage(e, ResourceUsage::DepthStencilTarget));
+      AddResourceUsage(rm->GetResID(TextureRes(ctx, attachment)), e,
+                       ResourceUsage::DepthStencilTarget);
     else
-      m_ResourceUses[rm->GetResID(RenderbufferRes(ctx, attachment))].push_back(
-          EventUsage(e, ResourceUsage::DepthStencilTarget));
+      AddResourceUsage(rm->GetResID(RenderbufferRes(ctx, attachment)), e,
+                       ResourceUsage::DepthStencilTarget);
   }
 }
 

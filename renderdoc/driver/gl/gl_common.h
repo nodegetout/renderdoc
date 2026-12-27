@@ -35,7 +35,7 @@
 #define GLenum RDCGLenum
 #include "gl_enum.h"
 
-DECLARE_REFLECTION_ENUM(RDCGLenum);
+DECLARE_REFLECTION_ENUM_NAMED(RDCGLenum, "GLenum"_lit);
 
 #if ENABLED(RDOC_WIN32)
 
@@ -303,6 +303,8 @@ struct GLPlatform
   virtual bool IsOutputWindowVisible(GLWindowingData context) = 0;
   virtual GLWindowingData MakeOutputWindow(WindowingData window, bool depth,
                                            GLWindowingData share_context) = 0;
+
+  virtual bool CanFreshBindOnDeletion() { return true; }
 
   // for pushing and popping a child context. The default implementation just does
   // MakeContextCurrent but platforms can override this if they need more complex state handling
@@ -767,6 +769,7 @@ extern bool IsGLES;
   EXT_TO_CHECK(43, 31, ARB_program_interface_query)              \
   EXT_TO_CHECK(43, 31, ARB_shader_storage_buffer_object)         \
   EXT_TO_CHECK(43, 31, ARB_stencil_texturing)                    \
+  EXT_TO_CHECK(43, 31, ARB_framebuffer_no_attachments)           \
   /* See above with ARB_texture_multisample_no_array          */ \
   EXT_TO_CHECK(43, 32, ARB_texture_storage_multisample_no_array) \
   EXT_TO_CHECK(43, 99, ARB_texture_storage_multisample)          \

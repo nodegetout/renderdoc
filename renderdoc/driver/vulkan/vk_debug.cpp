@@ -861,7 +861,7 @@ VulkanDebugManager::VulkanDebugManager(WrappedVulkan *driver)
         SRGBA8RP,
         m_DummyPipelineLayout,
         shaderCache->GetBuiltinModule(BuiltinShader::BlitVS),
-        shaderCache->GetBuiltinModule(BuiltinShader::FixedColFS),
+        shaderCache->GetBuiltinModule(BuiltinShader::FixedColFloatFS),
         {},
         VK_SAMPLE_COUNT_1_BIT,
         false,    // sampleRateShading
@@ -2187,7 +2187,8 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
   const VkImageAspectFlags imAspects = FormatImageAspects(imInfo.format);
 
   VkImageSubresourceRange barrierDiscardRange = discardRange;
-  barrierDiscardRange.aspectMask = imAspects;
+  if(!m_pDriver->SeparateDepthStencil())
+    barrierDiscardRange.aspectMask = imAspects;
 
   if(imInfo.samples > 1)
   {
@@ -2220,6 +2221,7 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
           depth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
                 : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
       };
+      VkAttachmentReference attUnused = {VK_ATTACHMENT_UNUSED, VK_IMAGE_LAYOUT_UNDEFINED};
 
       VkAttachmentDescription attDesc = {
           0,
@@ -2241,6 +2243,8 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
       if(depth)
       {
         sub.pDepthStencilAttachment = &attRef;
+        sub.pColorAttachments = &attUnused;
+        sub.colorAttachmentCount = 1;
       }
       else
       {
@@ -2264,11 +2268,11 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
           {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_STENCIL_REFERENCE},
           imInfo.samples,
           false,    // sampleRateShading
-          true,     // depthEnable
-          true,     // stencilEnable
+          depth,    // depthEnable
+          depth,    // stencilEnable
           StencilMode::REPLACE,
-          true,     // colourOutput
-          false,    // blendEnable
+          !depth,    // colourOutput
+          false,     // blendEnable
           VK_BLEND_FACTOR_ONE,
           VK_BLEND_FACTOR_ZERO,
           0xf,    // writeMask
@@ -2320,6 +2324,33 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
                 1,
             },
         };
+
+        VkImageViewUsageCreateInfo addedUsageInfo = {VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO};
+        VkImageViewUsage2CreateInfoKHR addedUsage2Info = {
+            VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_2_CREATE_INFO_KHR};
+
+        if(driver->ExtendedFlags())
+        {
+          addedUsage2Info.usage = imInfo.usage;
+
+          if(imAspects & VK_IMAGE_ASPECT_COLOR_BIT)
+            addedUsage2Info.usage |= VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR;
+          else
+            addedUsage2Info.usage |= VK_IMAGE_USAGE_2_DEPTH_STENCIL_ATTACHMENT_BIT_KHR;
+
+          viewInfo.pNext = &addedUsage2Info;
+        }
+        else if(driver->Maintenance2())
+        {
+          addedUsageInfo.usage = (VkImageUsageFlags)imInfo.usage;
+
+          if(imAspects & VK_IMAGE_ASPECT_COLOR_BIT)
+            addedUsageInfo.usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+          else
+            addedUsageInfo.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+
+          viewInfo.pNext = &addedUsageInfo;
+        }
 
         VkImageView view;
         VkResult vkr = driver->vkCreateImageView(driver->GetDev(), &viewInfo, NULL, &view);
@@ -2384,8 +2415,10 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
         VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
         NULL,
         VK_ACCESS_ALL_READ_BITS | VK_ACCESS_ALL_WRITE_BITS,
-        depth ? (VkAccessFlags)VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT
-              : (VkAccessFlags)VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+        depth ? (VkAccessFlags)(VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
+                                VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT)
+              : (VkAccessFlags)(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                                VK_ACCESS_COLOR_ATTACHMENT_READ_BIT),
         curLayout,
         depth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
               : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -2463,8 +2496,7 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
 
     dstimBarrier.oldLayout = dstimBarrier.newLayout;
     dstimBarrier.newLayout = curLayout;
-    dstimBarrier.srcAccessMask = depth ? (VkAccessFlags)VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT
-                                       : (VkAccessFlags)VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    dstimBarrier.srcAccessMask = dstimBarrier.dstAccessMask;
     dstimBarrier.dstAccessMask = VK_ACCESS_ALL_WRITE_BITS | VK_ACCESS_ALL_READ_BITS;
 
     if(curLayout != VK_IMAGE_LAYOUT_UNDEFINED)
@@ -2742,8 +2774,9 @@ void VulkanDebugManager::UnlockReadbackBuffer()
 }
 
 void VulkanReplay::AllocAndAddReservedDescriptors(
-    const VulkanStatePipeline &pipe, AddedDescriptorData &patchedBufferData,
-    bool vertexPatchedToCompute, const rdcarray<VkDescriptorSetLayoutBinding> &newBindings)
+    const VulkanRenderState &state, const VulkanStatePipeline &pipe,
+    AddedDescriptorData &patchedBufferData, bool vertexPatchedToCompute,
+    const rdcarray<VkDescriptorSetLayoutBinding> &newBindings)
 {
   VkDevice dev = m_Device;
   VulkanCreationInfo &creationInfo = m_pDriver->m_CreationInfo;
@@ -2802,11 +2835,33 @@ void VulkanReplay::AllocAndAddReservedDescriptors(
   // bitmask's type list is.
   rdcarray<rdcpair<size_t, uint32_t>> mutableBitmaskArrayRange;
 
-  // populate mutable bitmasks. This loop is the same as the one below which is more commented
-  for(size_t i = 0; i < setLayouts.size(); i++)
+  const bool compute = pipe.bindPoint == VK_PIPELINE_BIND_POINT_COMPUTE;
+
+  size_t descSetLayoutsSize = 0;
+
+  if(pipe.shaderObject)
   {
-    if(i < pipeInfo.descSetLayouts.size() && i < pipe.descSets.size() &&
-       pipe.descSets[i].pipeLayout != ResourceId())
+    for(uint32_t stage = 0; stage < NumShaderStages; stage++)
+    {
+      if(compute && (ShaderStage)stage != ShaderStage::Compute)
+        continue;
+      if(!compute && (ShaderStage)stage == ShaderStage::Compute)
+        continue;
+
+      descSetLayoutsSize =
+          RDCMAX(descSetLayoutsSize,
+                 creationInfo.m_ShaderObject[state.shaderObjects[stage]].descSetLayouts.size());
+    }
+  }
+  else
+  {
+    descSetLayoutsSize = pipeInfo.descSetLayouts.size();
+  }
+
+  // populate mutable bitmasks. This loop is the same as the one below which is more commented
+  for(size_t i = 0; i < RDCMIN(descSetLayoutsSize, pipe.descSets.size()); i++)
+  {
+    if(pipe.descSets[i].pipeLayout != ResourceId())
     {
       const VulkanCreationInfo::PipelineLayout &pipelineLayoutInfo =
           creationInfo.m_PipelineLayout[pipe.descSets[i].pipeLayout];
@@ -2819,6 +2874,9 @@ void VulkanReplay::AllocAndAddReservedDescriptors(
 
       for(size_t b = 0; b < origLayout.bindings.size(); b++)
       {
+        if(origLayout.bindings[b].layoutDescType != VK_DESCRIPTOR_TYPE_MUTABLE_EXT)
+          continue;
+
         uint64_t mutableBitmask = origLayout.mutableBitmasks[b];
 
         int bitmaskIdx = mutablePoolsizeBitmask.indexOf(mutableBitmask);
@@ -2873,7 +2931,7 @@ void VulkanReplay::AllocAndAddReservedDescriptors(
   // if there are fewer sets bound than were declared in the pipeline layout, only process the
   // bound sets (as otherwise we'd fail to copy from them). Assume the application knew what it
   // was doing and the other sets are statically unused.
-  setLayouts.resize(RDCMIN(pipe.descSets.size(), pipeInfo.descSetLayouts.size()));
+  setLayouts.resize(RDCMIN(pipe.descSets.size(), descSetLayoutsSize));
 
   size_t boundDescs = setLayouts.size();
 
@@ -3037,7 +3095,7 @@ void VulkanReplay::AllocAndAddReservedDescriptors(
 
     // if the shader had no descriptor sets at all, i will be invalid, so just skip and add a set
     // with only our own bindings.
-    if(i < pipeInfo.descSetLayouts.size() && i < pipe.descSets.size() &&
+    if(i < descSetLayoutsSize && i < pipe.descSets.size() &&
        pipe.descSets[i].pipeLayout != ResourceId())
     {
       const VulkanCreationInfo::PipelineLayout &pipelineLayoutInfo =
@@ -3423,7 +3481,7 @@ VulkanReplay::AddedDescriptorData VulkanReplay::PrepareExtraBufferDescriptor(
   {
     // create a duplicate set of descriptor sets, all visible to compute, with bindings shifted to
     // account for new ones we need. This also copies the existing bindings into the new sets
-    AllocAndAddReservedDescriptors(srcPipeState, ret, vertexPatchedToCompute, newBindings);
+    AllocAndAddReservedDescriptors(state, srcPipeState, ret, vertexPatchedToCompute, newBindings);
 
     // if the pool failed due to limits, it will be NULL so bail now
     if(ret.descpool == VK_NULL_HANDLE)
@@ -3550,6 +3608,13 @@ VulkanReplay::AddedDescriptorData VulkanReplay::PrepareExtraBufferDescriptor(
       dstPipeState.descSets[i].pipeLayout = GetResID(ret.pipeLayout);
       dstPipeState.descSets[i].descSet = GetResID(ret.descSets[i]);
     }
+
+    // when no pipeline is bound, we rely on the pipeline layout used by last bound descriptor set
+    // to reconstruct correct descriptor set bindings (see BindDescriptorSetsWithoutPipeline and
+    // BindDescriptorSetsForShaders). Here our descriptor sets have been patched and all bound sets
+    // share a pipeline layout.
+    if(dstPipeState.shaderObject && !vertexPatchedToCompute)
+      dstPipeState.lastBoundDescSet = 0;
   }
   else if(ret.pipeLayout != VK_NULL_HANDLE)
   {
@@ -3597,6 +3662,7 @@ void VulkanReplay::PrepareStateForPatchedShader(
   }
 
   VkPipeline pipe = VK_NULL_HANDLE;
+  rdcarray<VkShaderEXT> shaderObjs = {};
   if(pipelineId != ResourceId() && compute)
   {
     const rdcarray<uint32_t> &origSpirv =
@@ -3700,64 +3766,71 @@ void VulkanReplay::PrepareStateForPatchedShader(
 
     modifiedstate.graphics.pipeline = GetResID(pipe);
   }
-
-  rdcarray<VkShaderEXT> shaderObjs;
-
-  for(uint32_t i = 0; i < NumShaderStages; i++)
+  else
   {
-    ResourceId shadId = modifiedstate.shaderObjects[i];
-    if(shadId == ResourceId())
-      continue;
-
-    const rdcarray<uint32_t> &origSpirv = c.m_ShaderModule[shadId].spirv.GetSPIRV();
-    rdcarray<uint32_t> modSpirv;
-
-    VkShaderEXT shad = VK_NULL_HANDLE;
-    VkShaderCreateInfoEXT shadCreateinfo = {};
-    m_pDriver->GetShaderCache()->MakeShaderObjectInfo(shadCreateinfo, shadId);
-
-    bool patched = stagePatchCallback(patchedBufferdata, shadCreateinfo.stage, shadCreateinfo.pName,
-                                      origSpirv, modSpirv, shadCreateinfo.pSpecializationInfo);
-
-    if(patched)
+    for(uint32_t i = 0; i < NumShaderStages; i++)
     {
-      shadCreateinfo.pCode = modSpirv.data();
-      shadCreateinfo.codeSize = modSpirv.size() * sizeof(uint32_t);
+      if(compute && (ShaderStage)i != ShaderStage::Compute)
+        continue;
+      else if(!compute && (ShaderStage)i == ShaderStage::Compute)
+        continue;
+
+      ResourceId shadId = modifiedstate.shaderObjects[i];
+      if(shadId == ResourceId())
+        continue;
+
+      const rdcarray<uint32_t> &origSpirv = c.m_ShaderModule[shadId].spirv.GetSPIRV();
+      rdcarray<uint32_t> modSpirv;
+
+      VkShaderEXT shad = VK_NULL_HANDLE;
+      VkShaderCreateInfoEXT shadCreateinfo = {};
+      m_pDriver->GetShaderCache()->MakeShaderObjectInfo(shadCreateinfo, shadId);
+
+      bool patched = stagePatchCallback(patchedBufferdata, shadCreateinfo.stage, shadCreateinfo.pName,
+                                        origSpirv, modSpirv, shadCreateinfo.pSpecializationInfo);
+
+      if(patched)
+      {
+        shadCreateinfo.pCode = modSpirv.data();
+        shadCreateinfo.codeSize = modSpirv.size() * sizeof(uint32_t);
+      }
+      else if(IsBinding(m_StorageMode))
+      {
+        modSpirv = origSpirv;
+
+        // if we're stealing a binding point, we need to patch all other shaders
+        {
+          rdcspv::Editor editor(modSpirv);
+
+          editor.Prepare();
+          editor.SetBufferStorageMode(m_StorageMode);
+
+          editor.OffsetBindingsToMatchReservation(patchedBufferdata.numNewBindings);
+        }
+
+        shadCreateinfo.pCode = modSpirv.data();
+        shadCreateinfo.codeSize = modSpirv.size() * sizeof(uint32_t);
+      }
+      else
+      {
+        shadCreateinfo.pCode = origSpirv.data();
+        shadCreateinfo.codeSize = origSpirv.size() * sizeof(uint32_t);
+      }
+
+      // if we're stealing a binding point, all shaders need updated descriptor sets
+      if(IsBinding(m_StorageMode))
+      {
+        shadCreateinfo.setLayoutCount = (uint32_t)patchedBufferdata.setLayouts.size();
+        shadCreateinfo.pSetLayouts = patchedBufferdata.setLayouts.data();
+      }
+
+      vkr = m_pDriver->vkCreateShadersEXT(dev, 1, &shadCreateinfo, NULL, &shad);
+      CHECK_VKR(m_pDriver, vkr);
+
+      shaderObjs.push_back(shad);
+
+      modifiedstate.shaderObjects[i] = GetResID(shad);
     }
-    else if(IsBinding(m_StorageMode))
-    {
-      modSpirv = origSpirv;
-
-      // if we're stealing a binding point, we need to patch all other shaders
-      rdcspv::Editor editor(modSpirv);
-
-      editor.Prepare();
-      editor.SetBufferStorageMode(m_StorageMode);
-
-      editor.OffsetBindingsToMatchReservation(patchedBufferdata.numNewBindings);
-
-      shadCreateinfo.pCode = modSpirv.data();
-      shadCreateinfo.codeSize = modSpirv.size() * sizeof(uint32_t);
-    }
-    else
-    {
-      shadCreateinfo.pCode = origSpirv.data();
-      shadCreateinfo.codeSize = origSpirv.size() * sizeof(uint32_t);
-    }
-
-    // if we're stealing a binding point, all shaders need updated descriptor sets
-    if(IsBinding(m_StorageMode))
-    {
-      shadCreateinfo.setLayoutCount = (uint32_t)patchedBufferdata.setLayouts.size();
-      shadCreateinfo.pSetLayouts = patchedBufferdata.setLayouts.data();
-    }
-
-    vkr = m_pDriver->vkCreateShadersEXT(dev, 1, &shadCreateinfo, NULL, &shad);
-    CHECK_VKR(m_pDriver, vkr);
-
-    shaderObjs.push_back(shad);
-
-    modifiedstate.shaderObjects[i] = GetResID(shad);
   }
 
   modifiedstate.subpassContents = VK_SUBPASS_CONTENTS_INLINE;
@@ -3813,7 +3886,10 @@ bool VulkanReplay::RunFeedbackAction(VkDeviceSize bufferSize, const ActionDescri
 
   if(action->flags & ActionFlags::Dispatch)
   {
-    modifiedstate.BindPipeline(m_pDriver, cmd, VulkanRenderState::BindCompute, true);
+    if(modifiedstate.compute.shaderObject)
+      modifiedstate.BindShaderObjects(m_pDriver, cmd, VulkanRenderState::BindCompute);
+    else
+      modifiedstate.BindPipeline(m_pDriver, cmd, VulkanRenderState::BindCompute, true);
 
     ObjDisp(cmd)->CmdDispatch(Unwrap(cmd), action->dispatchDimension[0],
                               action->dispatchDimension[1], action->dispatchDimension[2]);
@@ -3852,43 +3928,23 @@ void VulkanReplay::CreateResources()
 {
   m_Device = m_pDriver->GetDev();
 
-  RenderDoc::Inst().SetProgress(LoadProgress::DebugManagerInit, 0.0f);
-
   m_General.Init(m_pDriver, VK_NULL_HANDLE);
-
-  RenderDoc::Inst().SetProgress(LoadProgress::DebugManagerInit, 0.1f);
 
   m_TexRender.Init(m_pDriver, m_General.DescriptorPool);
 
-  RenderDoc::Inst().SetProgress(LoadProgress::DebugManagerInit, 0.3f);
-
   m_Overlay.Init(m_pDriver, m_General.DescriptorPool);
-
-  RenderDoc::Inst().SetProgress(LoadProgress::DebugManagerInit, 0.4f);
 
   m_MeshRender.Init(m_pDriver, m_General.DescriptorPool);
 
-  RenderDoc::Inst().SetProgress(LoadProgress::DebugManagerInit, 0.6f);
-
   m_VertexPick.Init(m_pDriver, m_General.DescriptorPool);
-
-  RenderDoc::Inst().SetProgress(LoadProgress::DebugManagerInit, 0.7f);
 
   m_PixelPick.Init(m_pDriver, m_General.DescriptorPool);
 
-  RenderDoc::Inst().SetProgress(LoadProgress::DebugManagerInit, 0.75f);
-
   m_PixelHistory.Init(m_pDriver, m_General.DescriptorPool);
-
-  RenderDoc::Inst().SetProgress(LoadProgress::DebugManagerInit, 0.8f);
 
   m_Histogram.Init(m_pDriver, m_General.DescriptorPool);
 
-  RenderDoc::Inst().SetProgress(LoadProgress::DebugManagerInit, 0.9f);
-
   m_ShaderDebugData.Init(m_pDriver, m_General.DescriptorPool);
-
-  RenderDoc::Inst().SetProgress(LoadProgress::DebugManagerInit, 1.0f);
 
   m_StorageMode = BufferStorageMode::Descriptor;
 

@@ -482,7 +482,7 @@ const ShaderReflection *VulkanReplay::GetShader(ResourceId pipeline, ResourceId 
   // if this shader was never used in a pipeline the reflection won't be prepared. Do that now -
   // this will be ignored if it was already prepared.
   shad->second.GetReflection(entry.stage, entry.name, pipeline)
-      .Init(GetResourceManager(), m_pDriver->m_CreationInfo, shader, shad->second.spirv, entry.name,
+      .Init(GetResourceManager(), m_pDriver->m_CreationInfo, shader, entry.name,
             VkShaderStageFlagBits(1 << uint32_t(entry.stage)), {});
 
   return shad->second.GetReflection(entry.stage, entry.name, pipeline).refl;
@@ -3039,7 +3039,8 @@ rdcarray<DescriptorAccess> VulkanReplay::GetDescriptorAccess(uint32_t eventId)
 
         if(setIdx >= descSets.count())
         {
-          RDCERR("Unbound descriptor set referenced in static usage");
+          RDCWARN("Unbound descriptor set referenced in static usage");
+          access.descriptorStore = ResourceId();
         }
         else
         {
@@ -3397,7 +3398,8 @@ void VulkanReplay::PickPixel(ResourceId texture, uint32_t x, uint32_t y, const S
                                             {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
 
       // update image layout from color attachment to transfer source, with proper memory barriers
-      pickimBarrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+      pickimBarrier.srcAccessMask =
+          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
       pickimBarrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
 
       VkCommandBufferBeginInfo beginInfo = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, NULL,
@@ -3420,7 +3422,8 @@ void VulkanReplay::PickPixel(ResourceId texture, uint32_t x, uint32_t y, const S
 
       // update image layout back to color attachment
       pickimBarrier.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-      pickimBarrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+      pickimBarrier.dstAccessMask =
+          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
       DoPipelineBarrier(cmd, 1, &pickimBarrier);
 
       vt->EndCommandBuffer(Unwrap(cmd));
@@ -3546,6 +3549,14 @@ bool VulkanReplay::GetMinMax(ResourceId texid, const Subresource &sub, CompType 
 
   if(!IsStencilFormat(iminfo.format))
     stencil = false;
+
+  if(Is64BitFormat(iminfo.format) && (IsUIntFormat(iminfo.format) || IsSIntFormat(iminfo.format)))
+  {
+    // 64-bit integer images can't be sampled or accurately displayed.
+    memset(minval, 0, sizeof(float) * 4);
+    memset(maxval, 0, sizeof(float) * 4);
+    return true;
+  }
 
   CreateTexImageView(liveIm, iminfo, typeCast, texviews);
 
@@ -3860,6 +3871,14 @@ bool VulkanReplay::GetHistogram(ResourceId texid, const Subresource &sub, CompTy
   // detect if stencil is selected
   if(IsStencilFormat(iminfo.format) && !channels[0] && channels[1] && !channels[2] && !channels[3])
     stencil = true;
+
+  if(Is64BitFormat(iminfo.format) && (IsUIntFormat(iminfo.format) || IsSIntFormat(iminfo.format)))
+  {
+    // 64-bit integer images can't be sampled or accurately displayed.
+    histogram.clear();
+    histogram.resize(HGRAM_NUM_BUCKETS);
+    return true;
+  }
 
   CreateTexImageView(liveIm, iminfo, typeCast, texviews);
 
@@ -4378,7 +4397,8 @@ void VulkanReplay::GetTextureData(ResourceId tex, const Subresource &sub,
 
     tmpImageState.InlineTransition(
         cmd, m_pDriver->m_QueueFamilyIdx, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 0,
-        VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, m_pDriver->GetImageTransitionInfo());
+        VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT,
+        m_pDriver->GetImageTransitionInfo());
 
     // end this command buffer, the rendertexture below will use its own and we want to ensure
     // ordering
@@ -4583,10 +4603,10 @@ void VulkanReplay::GetTextureData(ResourceId tex, const Subresource &sub,
     vkr = vt->BeginCommandBuffer(Unwrap(cmd), &beginInfo);
     CHECK_VKR(m_pDriver, vkr);
 
-    tmpImageState.InlineTransition(cmd, m_pDriver->m_QueueFamilyIdx,
-                                   VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                                   VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-                                   VK_ACCESS_TRANSFER_READ_BIT, m_pDriver->GetImageTransitionInfo());
+    tmpImageState.InlineTransition(
+        cmd, m_pDriver->m_QueueFamilyIdx, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+        VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT,
+        VK_ACCESS_TRANSFER_READ_BIT, m_pDriver->GetImageTransitionInfo());
 
     // these have already been selected, don't need to fetch that subresource
     // when copying back to readback buffer

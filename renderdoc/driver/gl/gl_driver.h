@@ -59,7 +59,7 @@ struct GLInitParams
   rdcstr renderer, version;
 
   // check if a frame capture section version is supported
-  static const uint64_t CurrentVersion = 0x24;
+  static const uint64_t CurrentVersion = 0x25;
   static bool IsSupportedVersion(uint64_t ver);
 };
 
@@ -120,6 +120,8 @@ private:
   rdcstr m_DebugMsgContext;
 
   bool m_SuppressDebugMessages;
+
+  rdcarray<rdcstr> m_MutedDebugMessages;
 
   GLResource GetResource(GLenum identifier, GLuint name);
 
@@ -235,6 +237,7 @@ private:
   SDFile *m_StructuredFile;
   SDFile *m_StoredStructuredData;
 
+  bool IsAddingEvents() { return (IsLoading(m_State) && (m_CurEventID > 0)); }
   void AddResource(ResourceId id, ResourceType type, const char *defaultNamePrefix);
   void DerivedResource(GLResource parent, ResourceId child);
   void AddResourceCurChunk(ResourceDescription &descr);
@@ -315,6 +318,15 @@ private:
 
   rdcarray<ActionDescription *> m_ActionStack;
 
+  void AddEventResourceUsage(ResourceId id, ResourceUsage usage)
+  {
+    AddResourceUsage(id, m_CurEventID, usage);
+  }
+  void AddResourceUsage(ResourceId id, uint32_t eid, ResourceUsage usage)
+  {
+    RDCASSERTNOTEQUAL(id, ResourceId());
+    m_ResourceUses[id].push_back(EventUsage(eid, usage));
+  }
   std::map<ResourceId, rdcarray<EventUsage>> m_ResourceUses;
 
   bool m_FetchCounters;
@@ -374,6 +386,8 @@ private:
   void BeginCaptureFrame();
   void FinishCapture();
   void ContextEndFrame();
+
+  ResourceId GetContextID(uint32_t ctxlow);
 
   template <typename SerialiserType>
   bool Serialise_ContextConfiguration(SerialiserType &ser, void *ctx);
@@ -648,6 +662,9 @@ public:
   void UseUnusedSupportedFunction(const char *name);
   void CheckImplicitThread();
 
+  void CreateTextureImage(GLResource tex, GLenum internalFormat, GLenum initFormatHint,
+                          GLenum initTypeHint, GLenum textype, GLint dim, GLint width, GLint height,
+                          GLint depth, GLint samples, int mips);
   void CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum initFormatHint,
                           GLenum initTypeHint, GLenum textype, GLint dim, GLint width, GLint height,
                           GLint depth, GLint samples, int mips);
@@ -883,6 +900,7 @@ public:
           dimension(0),
           emulated(false),
           view(false),
+          interop(false),
           width(0),
           height(0),
           depth(0),
@@ -899,7 +917,7 @@ public:
     GLResource resource;
     GLenum curType;
     GLint dimension;
-    bool emulated, view;
+    bool emulated, view, interop;
     GLint width, height, depth, samples;
     TextureCategory creationFlags;
     GLenum internalFormat;

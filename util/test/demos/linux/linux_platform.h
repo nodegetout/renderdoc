@@ -26,12 +26,14 @@
 
 #include <dlfcn.h>
 #include <signal.h>
+#include <stdint.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
 #include <string>
 
 #define DEBUG_BREAK() raise(SIGTRAP)
+#define UNCONDITIONAL_DEBUG_BREAK() asm("int $3")
 
 #define MAX_PATH 256
 
@@ -40,6 +42,8 @@
 #define EXECUTABLE_SUFFIX ""
 
 #define MakeDir(dir) mkdir(dir, 0755)
+
+#define SetEnv(name, value) setenv(name, value, 1)
 
 std::string GetExecutableName();
 uint32_t GetPID();

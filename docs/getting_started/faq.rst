@@ -1,7 +1,7 @@
 FAQ
 ===
 
-Here is a list of commonly asked questions about RenderDoc. Feel free to `contact me <mailto:baldurk@baldurk.org?subject=RenderDoc%20question>`_ if you have another question that isn't covered here or in this document.
+Here is a list of commonly asked questions about RenderDoc. Feel free to `contact me <mailto:baldurk@renderdoc.org?subject=RenderDoc%20question>`_ if you have another question that isn't covered here or in this document.
 
 What are the details of RenderDoc's Anonymous Analytics?
 --------------------------------------------------------
@@ -38,7 +38,7 @@ All of the good names were taken :-(.
 Who can I contact about bugs, feature requests, other queries?
 --------------------------------------------------------------
 
-At the moment there's just me at the wheel - feel free to `contact me <mailto:baldurk@baldurk.org?subject=RenderDoc%20feedback>`__ if you have anything you'd like to ask or suggest. I use a `GitHub repository <https://github.com/baldurk/renderdoc>`_ for tracking bugs and feature requests so that's the best place to file an issue.
+At the moment there's just me at the wheel - feel free to `contact me <mailto:baldurk@renderdoc.org?subject=RenderDoc%20feedback>`__ if you have anything you'd like to ask or suggest. I use a `GitHub repository <https://github.com/baldurk/renderdoc>`_ for tracking bugs and feature requests so that's the best place to file an issue.
 
 I work on RenderDoc full time contracting for Valve Software, and I am happy to help with anything and work with you if you have any issues that need attention.
 
@@ -241,7 +241,9 @@ API validation layers are controlled by RenderDoc when it's active. This means t
 
 .. note::
 
-    On D3D11 if you know what you are doing you can access the underlying ``ID3D11InfoQueue`` using the separate UUID ``{3FC4E618-3F70-452A-8B8F-A73ACCB58E3D}``. Be aware that accessing this interface is done at your own risk and may break the RenderDoc capture. If you need to use the API validation directly it's recommended that you do so without RenderDoc active.
+    On D3D11 if you know what you are doing you can access the underlying ``ID3D11InfoQueue`` using the separate UUID ``{3FC4E618-3F70-452A-8B8F-A73ACCB58E3D}``. On D3D12 the underlying ``ID3D12InfoQueue`` can be accessed using ``{6757945B-B78B-4556-B675-B0267068F1B8}``.
+
+    Be aware that accessing this interface is done at your own risk and may break the RenderDoc capture. If you need to use the API validation directly it's recommended that you do so without RenderDoc active.
 
 If I have multiple GPUs available, which one is used by RenderDoc? Can I change that?
 -------------------------------------------------------------------------------------

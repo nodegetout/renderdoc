@@ -161,7 +161,7 @@ v2f main(consts IN, uint tri : SV_InstanceID)
   v2f OUT = (v2f)0;
 
   OUT.pos = float4(IN.pos.x + IN.pos.z * float(tri), IN.pos.y, 0.0f, 1);
-  // OUT.s.xy : 0 -> 2 : across the triangle x & y, changes per pixel
+  // OUT.s.xy : -0.5 -> 3.5 : across the triangle x & y, changes per pixel
   OUT.s.x = IN.pos.x + 1.0;
   OUT.s.x *= IN.texDim;
   OUT.s.x -= 1.0;
@@ -172,7 +172,8 @@ v2f main(consts IN, uint tri : SV_InstanceID)
   OUT.s.y += 0.5;
   OUT.s.y = 2.0 - OUT.s.y;
   // OUT.s.zw : large variation in x & y
-  OUT.s.zw = (IN.pos.xy + float2(543.0, 213.0)) * (IN.pos.yx + float2(100.0, -113.0));
+  OUT.s.z = OUT.s.x * 1000.0f;
+  OUT.s.w = OUT.s.y * -2000.0f;
 
   OUT.zeroVal = IN.zeroVal.xx;
   OUT.oneVal = IN.oneVal;
@@ -199,6 +200,18 @@ v2f main(consts IN, uint tri : SV_InstanceID)
 // we want to do this on purpose
 #pragma warning( disable : 3556 )
 
+#if (SM_5_1 || SM_6_0 || SM_6_2 || SM_6_6)
+#define ARRAYED_RESOURCES 1
+#else
+#define ARRAYED_RESOURCES 0
+#endif
+
+#if (SM_6_0 || SM_6_2 || SM_6_6)
+#define UNBOUND_CBVS 1
+#else
+#define UNBOUND_CBVS 0
+#endif
+
 struct InnerStruct
 {
   float a;
@@ -223,6 +236,7 @@ Texture2DMS<float> dimtexms : register(t4);
 Texture2D<float4> smiley : register(t5);
 Texture2D<int4> smileyint : register(t6);
 Texture2D<uint4> smileyuint : register(t7);
+Texture2D<float> smileyr32 : register(t8);
 RWByteAddressBuffer byterwtest : register(u1);
 RWStructuredBuffer<MyStruct> structrwtest : register(u2);
 RWByteAddressBuffer byterwtest2 : register(u3);
@@ -246,6 +260,7 @@ Buffer<float> narrowtypedsrv : register(t102);
 Buffer<float4> rgb_srv : register(t103);
 
 SamplerState linearclamp : register(s0);
+SamplerComparisonState linearcompare : register(s1);
 
 StructuredBuffer<MyStruct> rootsrv : register(t20);
 ByteAddressBuffer rootbytesrv : register(t21);
@@ -255,6 +270,24 @@ Texture2D<float> dimtex_edge : register(t41);
 StructuredBuffer<int16_t> int16srv : register(t42);
 #else
 Buffer<int> int16srv : register(t43);
+#endif
+
+#if ARRAYED_RESOURCES
+Texture2D<float4> tex2ds[14] : register(t0, space1);
+SamplerState samplers[14] : register(s0, space1);
+RWStructuredBuffer<MyStruct> buffers[14] : register(u0, space1);
+struct Data
+{
+  float4 zeroes;
+  uint4 index;
+  float4 padding[14];
+};
+ConstantBuffer<Data> cbuffers[14] : register(b0, space1);
+
+Texture2D<float4> unbounded_tex2ds[] : register(t0, space2);
+SamplerState unbounded_samplers[] : register(s0, space2);
+RWStructuredBuffer<MyStruct> unbounded_buffers[] : register(u0, space2);
+ConstantBuffer<Data> unbounded_cbuffers[] : register(b0, space2);
 #endif
 
 static const int gConstInt = 10;
@@ -274,6 +307,7 @@ float4 main(v2f IN) : SV_Target0
   float tiny = IN.tinyVal;
 
   int intval = IN.intval;
+  uint zerou = uint(zero);
 
   if(IN.tri == 0)
     return float4(log(negone), log(zero), log(posone), 1.0f);
@@ -974,6 +1008,8 @@ float4 main(v2f IN) : SV_Target0
     oneintbufrwtest[z] = 10;
     return oneintbufrwtest[z2];
   }
+)EOSHADER"
+                                    R"EOSHADER(
   // test UAV loads and stores only write the data they should
   if(IN.tri == 100)
   {
@@ -1154,6 +1190,8 @@ float4 main(v2f IN) : SV_Target0
     return float4(asfloat(rootbytesrv.Load(z+0).x), asfloat(rootbytesrv.Load(z+4).x),
                   asfloat(rootbytesrv.Load(z+8).x), float(rootbytesrv.Load(z+12).x));
   }
+)EOSHADER"
+                                    R"EOSHADER(
   if(IN.tri == 113)
   {
     uint a = 0, b = 0, c = 0;
@@ -1161,6 +1199,130 @@ float4 main(v2f IN) : SV_Target0
     byterwtest.GetDimensions(b);
     byterwtest2.GetDimensions(c);
     return float4(float(a), float(b), float(c), 0.0f);
+  }
+#if ARRAYED_RESOURCES
+  if(IN.tri == 114)
+  {
+    float2 uv = posone * float2(0.55f, 0.48f);
+    return tex2ds[zerou+9].Sample(linearclamp, uv, int2(4, 3));
+  }
+  if(IN.tri == 115)
+  {
+    float2 uv = posone * float2(1.55f, 1.48f);
+    return smiley.Sample(samplers[zerou+2], uv, int2(4, 3));
+  }
+  if(IN.tri == 116)
+  {
+    uint z = intval - IN.tri - 7;
+
+    MyStruct write = (MyStruct)0;
+
+    write.a = zero+1.0f;
+    write.c = zero+2.0f;
+    write.e = zero+3.0f;
+    write.b = float4(zero+4.0f, zero+5.0f, zero+6.0f, zero+7.0f);
+    write.d.a = zero+8.0f;
+    write.d.b[0] = zero+9.0f;
+    write.d.b[1] = zero+10.0f;
+    write.d.c = zero+11.0f;
+
+    buffers[zerou+3][z+2] = write;
+    MyStruct read = buffers[z+3][zerou+2];
+    return float4(read.b.xyz, read.c);
+  }
+  if(IN.tri == 117)
+  {
+    float4 Color = float4(0,0,0,0);
+    Color.x = float(cbuffers[zerou+1].index.x);
+    Color.y = float(cbuffers[zerou+2].index.y);
+    Color.z = float(cbuffers[zerou+3].index.z);
+    Color.w = float(cbuffers[zerou+4].index.w);
+    return Color;
+  }
+  if(IN.tri == 118)
+  {
+    float2 uv = posone * float2(0.55f, 0.48f);
+#if UNBOUND_CBVS
+    uint index = unbounded_cbuffers[zerou+11].index.y;
+#else
+    uint index = zerou+4;
+#endif
+    index = index % 14;
+    return unbounded_tex2ds[index].Sample(linearclamp, uv, int2(4, 3));
+  }
+  if(IN.tri == 119)
+  {
+    float2 uv = posone * float2(1.55f, 1.48f);
+#if UNBOUND_CBVS
+    uint index = unbounded_cbuffers[zerou+3].index.w;
+#else
+    uint index = zerou+2;
+#endif
+    index = index % 14;
+    return smiley.Sample(unbounded_samplers[index], uv, int2(4, 3));
+  }
+  if(IN.tri == 120)
+  {
+    uint z = intval - IN.tri - 7;
+
+    MyStruct write = (MyStruct)0;
+
+    write.a = zero+1.0f;
+    write.c = zero+2.0f;
+    write.e = zero+3.0f;
+    write.b = float4(zero+4.0f, zero+5.0f, zero+6.0f, zero+7.0f);
+    write.d.a = zero+8.0f;
+    write.d.b[0] = zero+9.0f;
+    write.d.b[1] = zero+10.0f;
+    write.d.c = zero+11.0f;
+
+#if UNBOUND_CBVS
+    uint index = unbounded_cbuffers[zerou+9].index.z;
+#else
+    uint index = zerou+11;
+#endif
+    index = index % 14;
+    unbounded_buffers[index+z][z+2] = write;
+    MyStruct read = unbounded_buffers[index+zerou][zerou+2];
+    return float4(read.b.xyz, read.c);
+  }
+#if UNBOUND_CBVS
+  if(IN.tri == 121)
+  {
+    float4 Color = float4(0,0,0,0);
+    Color.x = float(unbounded_cbuffers[zerou+5].index.x);
+    Color.y = float(unbounded_cbuffers[zerou+6].index.y);
+    Color.z = float(unbounded_cbuffers[zerou+7].index.z);
+    Color.w = float(unbounded_cbuffers[zerou+8].index.w);
+    return Color;
+  }
+#endif // #if UNBOUND_CBVS
+#endif
+  if(IN.tri == 122)
+  {
+    float2 uv = IN.s.zw / float2(2000.0, -4000.0);
+    uv.x += 0.6042;
+    uv.y += 0.4167;
+    return smiley.Sample(linearclamp, uv);
+  }
+  if(IN.tri == 123)
+  {
+    float2 uv = IN.s.zw / float2(2000.0, -4000.0);
+    uv.x += 0.6042;
+    uv.y += 0.4167;
+    return smiley.SampleBias(linearclamp, uv, 4.0);
+  }
+  if(IN.tri == 124)
+  {
+    float4 Color = float4(0,0,0,0);
+    float2 uv = IN.s.zw / float2(2000.0, -4000.0);
+    uv.x += 0.6042;
+    uv.y += 0.4167;
+    Color.x = smileyr32.SampleCmp(linearcompare, uv, 0.0);
+    Color.y = smileyr32.SampleCmp(linearcompare, uv, 0.1);
+    Color.z = smileyr32.SampleCmp(linearcompare, uv, 0.7);
+    Color.w = smileyr32.SampleCmp(linearcompare, uv, 1.0);
+    return Color;
   }
   return float4(0.4f, 0.4f, 0.4f, 0.4f);
 }
@@ -2059,6 +2221,14 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
     staticSamp.AddressU = staticSamp.AddressV = staticSamp.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
     staticSamp.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
+    D3D12_STATIC_SAMPLER_DESC samplers[] = {staticSamp, staticSamp};
+    samplers[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+
+    samplers[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    samplers[1].Filter = D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR;
+    samplers[1].ComparisonFunc = D3D12_COMPARISON_FUNC_LESS;
+    samplers[1].ShaderRegister = 1;
+
     D3D12_DESCRIPTOR_RANGE1 multiRanges[4] = {
         {
             D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
@@ -2103,6 +2273,21 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
     multiRangeParam.DescriptorTable.NumDescriptorRanges = ARRAY_COUNT(multiRanges);
     multiRangeParam.DescriptorTable.pDescriptorRanges = multiRanges;
 
+    ID3D12RootSignaturePtr sig_5_0 = MakeSig(
+        {
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 0, 8, 0),
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1, 3, 10),
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 100, 5, 20),
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 4, 5, 30),
+            multiRangeParam,
+            uavParam(D3D12_SHADER_VISIBILITY_PIXEL, 0, 21),
+            srvParam(D3D12_SHADER_VISIBILITY_PIXEL, 0, 20),
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 9, 3, 100),
+            srvParam(D3D12_SHADER_VISIBILITY_PIXEL, 0, 21),
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 8, 1, 64),
+        },
+        D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, 2, samplers);
+
     ID3D12RootSignaturePtr sig = MakeSig(
         {
             tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 0, 8, 0),
@@ -2114,8 +2299,26 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
             srvParam(D3D12_SHADER_VISIBILITY_PIXEL, 0, 20),
             tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 9, 3, 100),
             srvParam(D3D12_SHADER_VISIBILITY_PIXEL, 0, 21),
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 8, 1, 64),
+            // Texture2D<float4> tex2ds[14] : register(t0, space1);
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 14, 150),
+            // SamplerState samplers[14] : register(s0, space1);
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0, 14, 0),
+            // RWStructuredBuffer<MyStruct> buffers[14] : register(u0, space1);
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 0, 14, 250),
+            // ConstantBuffer<Data> cbuffers[14] : register(b0, space1);
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 1, 0, 14, 300),
+            // Texture2D<float4> unbounded_tex2ds[] : register(t0, space2);
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 0, 14, 350),
+            // SamplerState unbounded_samplers[] : register(s0, space2);
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 2, 0, 14,
+                       16),
+            // RWStructuredBuffer<MyStruct> unbounded_buffers[] : register(u0, space2);
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 2, 0, 14, 400),
+            // ConstantBuffer<Data> unbounded_cbuffers[] : register(b0, space2);
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 2, 0, 14, 450),
         },
-        D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, 1, &staticSamp);
+        D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT, 2, samplers);
 
     const int numShaderModels = 5;    // 5.0, 5.1, 6.0, 6.2, 6.6
     ID3D12PipelineStatePtr psos[numShaderModels * 2] = {};
@@ -2123,7 +2326,7 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
     ID3DBlobPtr vs5blob = Compile(common + vertex, "main", "vs_5_0");
 
     psos[0] = MakePSO()
-                  .RootSig(sig)
+                  .RootSig(sig_5_0)
                   .InputLayout(inputLayout)
                   .VS(vs5blob)
                   .PS(Compile(common + shaderDefines + pixel, "main", "ps_5_0",
@@ -2132,7 +2335,7 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
     psos[0]->SetName(L"ps_5_0");
     psos[1] =
         MakePSO()
-            .RootSig(sig)
+            .RootSig(sig_5_0)
             .InputLayout(inputLayout)
             .VS(vs5blob)
             .PS(Compile(common + shaderDefines + pixel, "main", "ps_5_0", CompileOptionFlags::None))
@@ -2224,7 +2427,7 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
 
     ID3D12PipelineStatePtr noResPSOs[numShaderModels * 2] = {};
     noResPSOs[0] = MakePSO()
-                       .RootSig(sig)
+                       .RootSig(sig_5_0)
                        .InputLayout(inputLayout)
                        .VS(vs5blob)
                        .PS(Compile(common + noResourcesPixel, "main", "ps_5_0",
@@ -2233,7 +2436,7 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
     noResPSOs[0]->SetName(L"ps_5_0");
     noResPSOs[1] =
         MakePSO()
-            .RootSig(sig)
+            .RootSig(sig_5_0)
             .InputLayout(inputLayout)
             .VS(vs5blob)
             .PS(Compile(common + noResourcesPixel, "main", "ps_5_0", CompileOptionFlags::None))
@@ -2417,6 +2620,8 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
     ID3D12ResourcePtr smiley = MakeTexture(DXGI_FORMAT_R8G8B8A8_TYPELESS, 48, 48)
                                    .Mips(1)
                                    .InitialState(D3D12_RESOURCE_STATE_COPY_DEST);
+    ID3D12ResourcePtr smileyr32 =
+        MakeTexture(DXGI_FORMAT_R32_TYPELESS, 48, 48).Mips(5).InitialState(D3D12_RESOURCE_STATE_COPY_DEST);
 
     ID3D12ResourcePtr uploadBuf = MakeBuffer().Size(1024 * 1024).Upload();
     ID3D12ResourcePtr constBuf = MakeBuffer().Size(256).Upload();
@@ -2482,10 +2687,71 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
       Submit({cmd});
       GPUSync();
     }
+    {
+      D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout = {};
+
+      D3D12_RESOURCE_DESC desc = smileyr32->GetDesc();
+
+      dev->GetCopyableFootprints(&desc, 0, 1, 0, &layout, NULL, NULL, NULL);
+
+      uint32_t *srcptr = (uint32_t *)rgba8.data.data();
+      byte *mapptr = NULL;
+      uploadBuf->Map(0, NULL, (void **)&mapptr);
+
+      ID3D12GraphicsCommandListPtr cmd = GetCommandBuffer();
+
+      Reset(cmd);
+
+      {
+        D3D12_TEXTURE_COPY_LOCATION dst, src;
+
+        dst.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        dst.pResource = smileyr32;
+        dst.SubresourceIndex = 0;
+
+        byte *dstptr = mapptr + layout.Offset;
+
+        for(UINT row = 0; row < rgba8.height; row++)
+        {
+          float *pix = (float *)dstptr;
+          for(UINT col = 0; col < rgba8.width; col++)
+          {
+            uint32_t texValue = *srcptr;
+            uint32_t red = texValue & 0xFF;
+            *pix = (float)red / 255.0f;
+            pix++;
+            srcptr++;
+          }
+          dstptr += layout.Footprint.RowPitch;
+        }
+
+        src.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+        src.pResource = uploadBuf;
+        src.PlacedFootprint = layout;
+
+        cmd->CopyTextureRegion(&dst, 0, 0, 0, &src, NULL);
+
+        D3D12_RESOURCE_BARRIER b = {};
+        b.Transition.pResource = smileyr32;
+        b.Transition.Subresource = 0;
+        b.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
+        b.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE |
+                                  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+        cmd->ResourceBarrier(1, &b);
+      }
+
+      cmd->Close();
+
+      uploadBuf->Unmap(0, NULL);
+
+      Submit({cmd});
+      GPUSync();
+    }
 
     MakeSRV(smiley).Format(DXGI_FORMAT_R8G8B8A8_UNORM).CreateGPU(5);
     MakeSRV(smiley).Format(DXGI_FORMAT_R8G8B8A8_SINT).CreateGPU(6);
     MakeSRV(smiley).Format(DXGI_FORMAT_R8G8B8A8_UINT).CreateGPU(7);
+    MakeSRV(smileyr32).Format(DXGI_FORMAT_R32_FLOAT).CreateGPU(64);
 
     ID3D12ResourcePtr rawBuf2 = MakeBuffer().Size(1024).UAV();
     rawBuf2->SetName(L"rawBuf2");
@@ -2516,7 +2782,7 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
     MakeUAV(smileyUAV).Format(DXGI_FORMAT_R8G8B8A8_UNORM).CreateGPU(33);
     ID3D12ResourcePtr atomicBuffer = MakeBuffer().Size(1024).UAV();
     atomicBuffer->SetName(L"atomicBuffer");
-    MakeUAV(atomicBuffer).Format(DXGI_FORMAT_R32_UINT).CreateGPU(34);
+    MakeUAV(atomicBuffer).Format(DXGI_FORMAT_R32_SINT).CreateGPU(34);
     ID3D12ResourcePtr oneIntBuffer = MakeBuffer().Size(4).UAV();
     oneIntBuffer->SetName(L"oneIntBuffer");
     MakeUAV(oneIntBuffer).Format(DXGI_FORMAT_R32_SINT).CreateGPU(100);
@@ -2565,18 +2831,73 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
 
     ID3D12ResourcePtr structBuf2 = MakeBuffer().Size(880).UAV();
     structBuf2->SetName(L"structBuf2");
-    D3D12ViewCreator uavView2 = MakeUAV(structBuf2)
-                                    .Format(DXGI_FORMAT_UNKNOWN)
-                                    .FirstElement(3)
-                                    .NumElements(6)
-                                    .StructureStride(11 * sizeof(float));
-    D3D12_CPU_DESCRIPTOR_HANDLE uav2cpu = uavView2.CreateClearCPU(11);
-    D3D12_GPU_DESCRIPTOR_HANDLE uav2gpu = uavView2.CreateGPU(11);
+    D3D12ViewCreator structBuf2View = MakeUAV(structBuf2)
+                                          .Format(DXGI_FORMAT_UNKNOWN)
+                                          .FirstElement(3)
+                                          .NumElements(6)
+                                          .StructureStride(11 * sizeof(float));
+    D3D12_CPU_DESCRIPTOR_HANDLE uav2cpu = structBuf2View.CreateClearCPU(11);
+    D3D12_GPU_DESCRIPTOR_HANDLE uav2gpu = structBuf2View.CreateGPU(11);
 
     // need to create non-structured version for clearing
-    uavView2 = MakeUAV(structBuf2).Format(DXGI_FORMAT_R32_UINT);
-    uav2cpu = uavView2.CreateClearCPU(9);
-    uav2gpu = uavView2.CreateGPU(9);
+    D3D12ViewCreator clearView = MakeUAV(structBuf2).Format(DXGI_FORMAT_R32_UINT);
+    uav2cpu = clearView.CreateClearCPU(9);
+    uav2gpu = clearView.CreateGPU(9);
+
+    // tex2ds[14] GPU Base = 150 Used Indices: 9
+    MakeSRV(smiley).Format(DXGI_FORMAT_R8G8B8A8_UNORM).CreateGPU(150 + 9);
+
+    // samplers[14] GPU Base = 0 Used Indices: 2
+    D3D12_SAMPLER_DESC pointSamplerDesc = {};
+    pointSamplerDesc.Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
+    pointSamplerDesc.AddressU = pointSamplerDesc.AddressV = pointSamplerDesc.AddressW =
+        D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+    UINT increment = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER);
+    D3D12_CPU_DESCRIPTOR_HANDLE samplerStart = m_Sampler->GetCPUDescriptorHandleForHeapStart();
+    dev->CreateSampler(&pointSamplerDesc, {samplerStart.ptr + increment * 2});
+
+    // buffers[14] GPU Base = 250 Used Indices: 3
+    structBuf2View.CreateGPU(250 + 3);
+    // cbuffers[14] GPU Base = 300 Used Indices: 1, 2, 3, 4
+    struct Data
+    {
+      Vec4f zeroes;
+      Vec4u index;
+      Vec4f padding[14];
+    };
+    Data datas[16];
+    datas[0].zeroes = Vec4f(0.0f, 0.0f, 0.0f, 0.0f);
+    for(size_t j = 0; j < 14; ++j)
+      datas[0].padding[j] = datas[0].zeroes;
+
+    std::vector<ID3D12ResourcePtr> cbuffers;
+
+    for(uint32_t idx : {1, 2, 3, 4})
+    {
+      datas[0].index = Vec4u(idx * 4 + 1, idx * 4 + 2, idx * 4 + 3, idx * 4 + 4);
+      ID3D12ResourcePtr cbuf = MakeBuffer().Size(16 * sizeof(Data)).Data(datas).Upload();
+      cbuf->SetName((L"cbuffers_" + std::to_wstring(idx)).c_str());
+      MakeCBV(cbuf).SizeBytes(sizeof(Data)).CreateGPU(300 + idx);
+      cbuffers.push_back(cbuf);
+    }
+
+    // unbounded_tex2ds[14] GPU Base = 350 Used Indices: 4
+    MakeSRV(smiley).Format(DXGI_FORMAT_R8G8B8A8_UNORM).CreateGPU(350 + 4);
+
+    // unbounded_samplers[14] GPU Base = 16 Used Indices: 2
+    dev->CreateSampler(&pointSamplerDesc, {samplerStart.ptr + increment * (16 + 2)});
+
+    // unbounded_buffers[14] GPU Base = 400 Used Indices: 11
+    structBuf2View.CreateGPU(400 + 11);
+    // unbounded_cbuffers[14] GPU Base = 450 Used Indices: 3, 5, 6, 7, 8, 9, 11
+    for(uint32_t idx : {3, 5, 6, 7, 8, 9, 11})
+    {
+      datas[0].index = Vec4u(idx * 4 + 1, idx * 4 + 2, idx * 4 + 3, idx * 4 + 4);
+      ID3D12ResourcePtr cbuf = MakeBuffer().Size(16 * sizeof(Data)).Data(datas).Upload();
+      cbuf->SetName((L"unbounded_cbuffers_" + std::to_wstring(idx)).c_str());
+      MakeCBV(cbuf).SizeBytes(sizeof(Data)).CreateGPU(450 + idx);
+      cbuffers.push_back(cbuf);
+    }
 
     // Create resources for MSAA draw
     ID3DBlobPtr vsmsaablob = Compile(D3DDefaultVertex, "main", "vs_5_0");
@@ -2754,12 +3075,6 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
       computePSOs[2] = MakePSO().RootSig(sigCompute).CS(csblob);
     }
 
-    D3D12_STATIC_SAMPLER_DESC samplers[] = {staticSamp, staticSamp};
-    samplers[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-    samplers[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-    samplers[1].ComparisonFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
-    samplers[1].ShaderRegister = 1;
-
     ID3D12RootSignaturePtr sigComputeDerivs = MakeSig(
         {
             constParam(D3D12_SHADER_VISIBILITY_ALL, 0, 0, 1),
@@ -2922,8 +3237,13 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
           IASetVertexBuffer(cmd, vb, sizeof(ConstsA2V), 0);
           cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-          cmd->SetGraphicsRootSignature(sig);
-          cmd->SetDescriptorHeaps(1, &m_CBVUAVSRV.GetInterfacePtr());
+          if(i < 2)
+            cmd->SetGraphicsRootSignature(sig_5_0);
+          else
+            cmd->SetGraphicsRootSignature(sig);
+          ID3D12DescriptorHeap *heaps[] = {m_CBVUAVSRV.GetInterfacePtr(),
+                                           m_Sampler.GetInterfacePtr()};
+          cmd->SetDescriptorHeaps(2, heaps);
           cmd->SetGraphicsRootDescriptorTable(0, m_CBVUAVSRV->GetGPUDescriptorHandleForHeapStart());
           cmd->SetGraphicsRootDescriptorTable(1, m_CBVUAVSRV->GetGPUDescriptorHandleForHeapStart());
           cmd->SetGraphicsRootDescriptorTable(2, m_CBVUAVSRV->GetGPUDescriptorHandleForHeapStart());
@@ -2935,6 +3255,25 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
           cmd->SetGraphicsRootDescriptorTable(7, m_CBVUAVSRV->GetGPUDescriptorHandleForHeapStart());
           cmd->SetGraphicsRootShaderResourceView(
               8, rootbytesrv->GetGPUVirtualAddress() + renderDataSize);
+          cmd->SetGraphicsRootDescriptorTable(9, m_CBVUAVSRV->GetGPUDescriptorHandleForHeapStart());
+
+          if(i >= 2)
+          {
+            cmd->SetGraphicsRootDescriptorTable(10,
+                                                m_CBVUAVSRV->GetGPUDescriptorHandleForHeapStart());
+            cmd->SetGraphicsRootDescriptorTable(11, m_Sampler->GetGPUDescriptorHandleForHeapStart());
+            cmd->SetGraphicsRootDescriptorTable(12,
+                                                m_CBVUAVSRV->GetGPUDescriptorHandleForHeapStart());
+            cmd->SetGraphicsRootDescriptorTable(13,
+                                                m_CBVUAVSRV->GetGPUDescriptorHandleForHeapStart());
+            cmd->SetGraphicsRootDescriptorTable(14,
+                                                m_CBVUAVSRV->GetGPUDescriptorHandleForHeapStart());
+            cmd->SetGraphicsRootDescriptorTable(15, m_Sampler->GetGPUDescriptorHandleForHeapStart());
+            cmd->SetGraphicsRootDescriptorTable(16,
+                                                m_CBVUAVSRV->GetGPUDescriptorHandleForHeapStart());
+            cmd->SetGraphicsRootDescriptorTable(17,
+                                                m_CBVUAVSRV->GetGPUDescriptorHandleForHeapStart());
+          }
 
           // Add a marker so we can easily locate this draw
           std::string markerName = markers[i];

@@ -47,6 +47,8 @@ enum class BuiltinShaderFlags
   BaseTypeParameterised = 0x1,
   TextureTypeParameterised = 0x2,
   Multiview = 0x4,
+  ExplicitUInt = 0x8,
+  ExplicitSInt = 0x10,
 };
 
 BITMASK_OPERATORS(BuiltinShaderFlags);
@@ -76,8 +78,14 @@ static const BuiltinShaderConfig builtinShaders[] = {
                         FeatureCheck::MultiView, BuiltinShaderFlags::Multiview),
     BuiltinShaderConfig(BuiltinShader::TexDisplayFS, EmbeddedResource(glsl_texdisplay_frag),
                         rdcspv::ShaderStage::Fragment),
-    BuiltinShaderConfig(BuiltinShader::FixedColFS, EmbeddedResource(glsl_fixedcol_frag),
+    BuiltinShaderConfig(BuiltinShader::FixedColFloatFS, EmbeddedResource(glsl_fixedcol_frag),
                         rdcspv::ShaderStage::Fragment),
+    BuiltinShaderConfig(BuiltinShader::FixedColUIntFS, EmbeddedResource(glsl_fixedcol_frag),
+                        rdcspv::ShaderStage::Fragment, FeatureCheck::NoCheck,
+                        BuiltinShaderFlags::ExplicitUInt),
+    BuiltinShaderConfig(BuiltinShader::FixedColSIntFS, EmbeddedResource(glsl_fixedcol_frag),
+                        rdcspv::ShaderStage::Fragment, FeatureCheck::NoCheck,
+                        BuiltinShaderFlags::ExplicitSInt),
     BuiltinShaderConfig(BuiltinShader::TextVS, EmbeddedResource(glsl_vktext_vert),
                         rdcspv::ShaderStage::Vertex),
     BuiltinShaderConfig(BuiltinShader::TextFS, EmbeddedResource(glsl_vktext_frag),
@@ -118,9 +126,15 @@ static const BuiltinShaderConfig builtinShaders[] = {
     BuiltinShaderConfig(BuiltinShader::PixelHistoryMSCopyDepthCS,
                         EmbeddedResource(glsl_pixelhistory_mscopy_depth_comp),
                         rdcspv::ShaderStage::Compute),
-    BuiltinShaderConfig(BuiltinShader::PixelHistoryPrimIDFS,
+    BuiltinShaderConfig(BuiltinShader::PixelHistoryPrimIDFloatFS,
                         EmbeddedResource(glsl_pixelhistory_primid_frag),
                         rdcspv::ShaderStage::Fragment, FeatureCheck::Geometry),
+    BuiltinShaderConfig(
+        BuiltinShader::PixelHistoryPrimIDUIntFS, EmbeddedResource(glsl_pixelhistory_primid_frag),
+        rdcspv::ShaderStage::Fragment, FeatureCheck::Geometry, BuiltinShaderFlags::ExplicitUInt),
+    BuiltinShaderConfig(
+        BuiltinShader::PixelHistoryPrimIDSIntFS, EmbeddedResource(glsl_pixelhistory_primid_frag),
+        rdcspv::ShaderStage::Fragment, FeatureCheck::Geometry, BuiltinShaderFlags::ExplicitSInt),
     BuiltinShaderConfig(BuiltinShader::ShaderDebugSampleVS,
                         EmbeddedResource(glsl_shaderdebug_sample_vert), rdcspv::ShaderStage::Vertex),
     BuiltinShaderConfig(BuiltinShader::DiscardFS, EmbeddedResource(glsl_discard_frag),
@@ -339,11 +353,16 @@ VulkanShaderCache::VulkanShaderCache(WrappedVulkan *driver)
         if(config.flags & BuiltinShaderFlags::Multiview)
           defines += rdcstr("#define USE_MULTIVIEW 1\n");
 
+        if(config.flags & BuiltinShaderFlags::ExplicitUInt)
+          defines += rdcstr("#define UINT_VARIANT 1\n");
+        if(config.flags & BuiltinShaderFlags::ExplicitSInt)
+          defines += rdcstr("#define SINT_VARIANT 1\n");
+
         SPIRVBlob &blob = m_BuiltinShaderBlobs[i][baseType][textureType];
         rdcstr source = GetDynamicEmbeddedResource(config.resource);
 
-        uint32_t inputHash = strhash(source.c_str());
-        inputHash = strhash(defines.c_str(), inputHash);
+        uint64_t inputHash = strhash(source);
+        inputHash = strhash(defines, inputHash);
 
         // bump this version if anything inside GenerateGLSLShader changes. This is used to
         // determine if we can skip the call to GenerateGLSLShader (which calls out to glslang).
@@ -507,9 +526,9 @@ rdcstr VulkanShaderCache::GetSPIRVBlob(const rdcspv::CompilationSettings &settin
 {
   RDCASSERT(!src.empty());
 
-  uint32_t hash = strhash(src.c_str());
+  uint64_t hash = strhash(src);
 
-  char typestr[3] = {'a', 'a', 0};
+  rdcstr typestr = "aa";
   typestr[0] += (char)settings.stage;
   typestr[1] += (char)settings.lang;
   hash = strhash(typestr, hash);
@@ -551,9 +570,8 @@ void VulkanShaderCache::GetPipeCacheBlob()
 {
   m_PipeCacheBlob.clear();
 
-  uint32_t hash = strhash(StringFormat::Fmt("PipelineCache%x%x", m_pDriver->GetDeviceProps().vendorID,
-                                            m_pDriver->GetDeviceProps().deviceID)
-                              .c_str());
+  uint64_t hash = strhash(StringFormat::Fmt("PipelineCache%x%x", m_pDriver->GetDeviceProps().vendorID,
+                                            m_pDriver->GetDeviceProps().deviceID));
 
   auto it = m_ShaderCache.find(hash);
 
@@ -581,8 +599,7 @@ void VulkanShaderCache::SetPipeCacheBlob(bytebuf &blob)
 
   VkPipeCacheHeader *header = (VkPipeCacheHeader *)blob.data();
 
-  uint32_t hash =
-      strhash(StringFormat::Fmt("PipelineCache%x%x", header->vendorID, header->deviceID).c_str());
+  uint64_t hash = strhash(StringFormat::Fmt("PipelineCache%x%x", header->vendorID, header->deviceID));
 
   rdcarray<uint32_t> *spirvBlob = new rdcarray<uint32_t>();
 
@@ -962,6 +979,7 @@ void VulkanShaderCache::MakeGraphicsPipelineInfo(VkGraphicsPipelineCreateInfo &p
   cb.attachmentCount = (uint32_t)pipeInfo.attachments.size();
   cb.pAttachments = atts;
 
+  bool anyWriteDisables = false;
   for(uint32_t i = 0; i < cb.attachmentCount; i++)
   {
     atts[i].blendEnable = pipeInfo.attachments[i].blendEnable;
@@ -972,6 +990,25 @@ void VulkanShaderCache::MakeGraphicsPipelineInfo(VkGraphicsPipelineCreateInfo &p
     atts[i].colorBlendOp = pipeInfo.attachments[i].blend.Operation;
     atts[i].srcColorBlendFactor = pipeInfo.attachments[i].blend.Source;
     atts[i].dstColorBlendFactor = pipeInfo.attachments[i].blend.Destination;
+
+    anyWriteDisables = anyWriteDisables || !pipeInfo.attachments[i].writeEnable;
+  }
+
+  static VkPipelineColorWriteCreateInfoEXT cw = {
+      VK_STRUCTURE_TYPE_PIPELINE_COLOR_WRITE_CREATE_INFO_EXT};
+
+  static VkBool32 writeEnables[32] = {};
+  cw.attachmentCount = cb.attachmentCount;
+  cw.pColorWriteEnables = writeEnables;
+
+  if(anyWriteDisables)
+  {
+    for(uint32_t i = 0; i < cb.attachmentCount; i++)
+    {
+      writeEnables[i] = pipeInfo.attachments[i].writeEnable;
+    }
+    cw.pNext = rs.pNext;
+    rs.pNext = &cw;
   }
 
   RDCASSERT(ARRAY_COUNT(atts) >= pipeInfo.attachments.size());
