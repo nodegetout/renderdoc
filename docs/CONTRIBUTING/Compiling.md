@@ -58,6 +58,22 @@ The check selects the three-vertex draw in the Event Browser, reads its render t
 the texture display against the expected triangle. It writes `metal-ui.json` and `metal-replay.png`
 to the validation directory.
 
+The Metal compute sample uses an explicit frame capture without a drawable. It clears an offscreen
+RGBA8 texture and runs the same kernel twice, first over the top half and then over the whole image.
+With the same `build` and `out` directories, run:
+
+```bash
+xcrun clang++ -std=c++17 -arch arm64 -fobjc-arc -Irenderdoc/api/app \
+  util/test/demos/apple/metal_compute.mm -framework Foundation -framework Metal \
+  -L"$build/lib" -lrenderdoc -Wl,-rpath,@loader_path/../lib -o "$out/metal_compute"
+capture=$("$out/metal_compute" "$out/metal_compute")
+RENDERDOC_COMPUTE_RESULTS="$out" "$build/bin/qrenderdoc.app/Contents/MacOS/qrenderdoc" \
+  --ui-script "$PWD/util/test/demos/apple/check_metal_compute.py" "$capture"
+```
+
+The script selects both dispatches in the Event Browser and checks the output texture at each
+event. The results are saved in `metal-compute-ui.json` and `metal-compute-replay.png`.
+
 For Vulkan on Apple Silicon, install `vulkan-loader` and `molten-vk` with Homebrew. Register the
 capture layer for this build with `build-macos-arm64/bin/renderdoccmd vulkanlayer --register --user`.
 With `glslangValidator` available, `util/test/demos/apple/check_vulkan_triangle.sh build-macos-arm64`

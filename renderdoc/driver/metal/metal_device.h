@@ -30,6 +30,7 @@
 
 class WrappedMTLDevice;
 class MetalReplay;
+struct MetalComputeDispatch;
 
 struct MetalDrawableInfo
 {
@@ -84,6 +85,11 @@ public:
                                           newRenderPipelineStateWithDescriptor,
                                           RDMTL::RenderPipelineDescriptor &descriptor,
                                           NS::Error **error);
+  DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLComputePipelineState *,
+                                          newComputePipelineStateWithFunction,
+                                          WrappedMTLFunction *function, NS::Error **error);
+  WrappedMTLComputePipelineState *RecordComputePipelineState(MTL::ComputePipelineState *pipeline,
+                                                             WrappedMTLFunction *function);
   WrappedMTLTexture *newTextureWithDescriptor(RDMTL::TextureDescriptor &descriptor,
                                               IOSurfaceRef iosurface, NS::UInteger plane);
   DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLTexture *, newTextureWithDescriptor,
@@ -158,6 +164,8 @@ public:
   void AddEvent();
   bool AllowReplayCommands() const;
   bool AllowReplayDraw() const;
+  void RecordComputeDispatch(MetalComputeDispatch dispatch);
+  void AddResourceUsage(ResourceId id, ResourceUsage usage);
   void TrackReplaySubmission(MTL::CommandBuffer *buffer);
   void AddAction(const ActionDescription &a);
 
@@ -218,6 +226,7 @@ private:
   WrappedMTLCommandBuffer *m_DummyReplayCommandBuffer = NULL;
   WrappedMTLCommandQueue *m_DummyReplayCommandQueue = NULL;
   WrappedMTLLibrary *m_DummyReplayLibrary = NULL;
+  WrappedMTLComputeCommandEncoder *m_DummyReplayComputeCommandEncoder = NULL;
   WrappedMTLRenderCommandEncoder *m_DummyReplayRenderCommandEncoder = NULL;
   WrappedMTLBlitCommandEncoder *m_DummyReplayBlitCommandEncoder = NULL;
 

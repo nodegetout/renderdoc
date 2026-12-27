@@ -26,6 +26,9 @@ set(sources
     metal_command_buffer.cpp
     metal_command_buffer.h
     metal_command_buffer_bridge.mm
+    metal_compute.cpp
+    metal_compute.h
+    metal_compute_bridge.mm
     metal_render_pipeline_state.cpp
     metal_render_pipeline_state.h
     metal_render_pipeline_state_bridge.mm
@@ -49,6 +52,7 @@ set(sources
     metal_helpers_bridge.mm
     metal_serialise.cpp
     metal_stringise.cpp
+    metal_compute_descriptors.cpp
     metal_output.h
     metal_output.mm
     metal_replay.h

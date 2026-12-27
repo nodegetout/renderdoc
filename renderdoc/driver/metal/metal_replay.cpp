@@ -125,7 +125,15 @@ RDResult MetalReplay::ReadLogInitialisation(RDCFile *rdc, bool storeStructuredBu
     RETURN_ERROR_RESULT(ResultCode::APIDataCorrupted, "Invalid captured Metal device");
   m_DeviceID = params.DeviceID;
 
-  return ReplayCapture(true, storeStructuredBuffers);
+  RDResult result = ReplayCapture(true, storeStructuredBuffers);
+  if(result == ResultCode::Succeeded && !m_ComputeDispatches.empty())
+  {
+    m_ComputeBindingStore = ResourceIDGen::GetNewUniqueID();
+    ResourceDescription &store = GetResourceDesc(m_ComputeBindingStore);
+    store.type = ResourceType::DescriptorStore;
+    store.SetCustomName("Compute Texture Bindings");
+  }
+  return result;
 }
 
 void MetalReplay::ReplayLog(uint32_t endEventID, ReplayLogType replayType)

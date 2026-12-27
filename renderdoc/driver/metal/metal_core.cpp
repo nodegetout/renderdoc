@@ -27,6 +27,7 @@
 #include "metal_blit_command_encoder.h"
 #include "metal_buffer.h"
 #include "metal_command_buffer.h"
+#include "metal_compute.h"
 #include "metal_device.h"
 #include "metal_library.h"
 #include "metal_render_command_encoder.h"
@@ -72,6 +73,16 @@ void WrappedMTLDevice::AddEvent()
 {
   if(IsLoading(m_State))
     m_Replay->AddEvent();
+}
+
+void WrappedMTLDevice::RecordComputeDispatch(MetalComputeDispatch dispatch)
+{
+  m_Replay->m_ComputeDispatches[m_Replay->m_EventID] = std::move(dispatch);
+}
+
+void WrappedMTLDevice::AddResourceUsage(ResourceId id, ResourceUsage usage)
+{
+  m_Replay->m_Usage[id].push_back(EventUsage(m_Replay->m_EventID, usage));
 }
 
 bool WrappedMTLDevice::AllowReplayCommands() const
@@ -135,7 +146,8 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
     }
     case MetalChunk::MTLDevice_newRenderPipelineStateWithDescriptor_options:
       METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLDevice_newComputePipelineStateWithFunction: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLDevice_newComputePipelineStateWithFunction:
+      return Serialise_newComputePipelineStateWithFunction(ser, NULL, NULL, NULL);
     case MetalChunk::MTLDevice_newComputePipelineStateWithFunction_options:
       METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLDevice_newComputePipelineStateWithDescriptor: METAL_CHUNK_NOT_HANDLED();
@@ -192,7 +204,8 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
     case MetalChunk::MTLCommandBuffer_computeCommandEncoderWithDescriptor:
       METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLCommandBuffer_blitCommandEncoderWithDescriptor: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLCommandBuffer_computeCommandEncoder: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLCommandBuffer_computeCommandEncoder:
+      return m_DummyReplayCommandBuffer->Serialise_computeCommandEncoder(ser, NULL);
     case MetalChunk::MTLCommandBuffer_computeCommandEncoderWithDispatchType:
       METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLCommandBuffer_encodeWaitForEvent: METAL_CHUNK_NOT_HANDLED();
@@ -431,6 +444,17 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
     case MetalChunk::MTLBlitCommandEncoder_resolveCounters: METAL_CHUNK_NOT_HANDLED();
 
     // no default to get compile error if a chunk is not handled
+    case MetalChunk::MTLComputeCommandEncoder_endEncoding:
+      return m_DummyReplayComputeCommandEncoder->Serialise_endEncoding(ser);
+    case MetalChunk::MTLComputeCommandEncoder_setComputePipelineState:
+      return m_DummyReplayComputeCommandEncoder->Serialise_setComputePipelineState(ser, NULL);
+    case MetalChunk::MTLComputeCommandEncoder_setTexture:
+      return m_DummyReplayComputeCommandEncoder->Serialise_setTexture(ser, NULL, 0);
+    case MetalChunk::MTLComputeCommandEncoder_dispatchThreadgroups:
+      return m_DummyReplayComputeCommandEncoder->Serialise_dispatchThreadgroups(ser, {}, {});
+    case MetalChunk::MTLCommandBuffer_UnsupportedComputeCall:
+      return m_DummyReplayCommandBuffer->Serialise_UnsupportedComputeCall(ser, {});
+
     case MetalChunk::Max: break;
   }
 
@@ -477,7 +501,7 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
 
         ActionDescription action;
         action.customName = "End of Capture";
-        action.flags |= ActionFlags::Present;
+        action.flags = m_LastPresentedImage != ResourceId() ? ActionFlags::Present : ActionFlags::SetMarker;
         action.copyDestination = m_LastPresentedImage;
         AddAction(action);
       }
@@ -613,13 +637,8 @@ bool WrappedMTLDevice::EndFrameCapture(DeviceOwnedWindow devWnd)
   if(backBuffer)
   {
     bbId = GetResID(backBuffer);
+    GetResourceManager()->MarkResourceFrameReferenced(bbId, eFrameRef_Read);
   }
-  if(bbId == ResourceId())
-  {
-    RDCERR("Invalid Capture backbuffer");
-    return false;
-  }
-  GetResourceManager()->MarkResourceFrameReferenced(bbId, eFrameRef_Read);
 
   // atomically transition to IDLE
   {
@@ -645,11 +664,11 @@ bool WrappedMTLDevice::EndFrameCapture(DeviceOwnedWindow devWnd)
 
   RenderDoc::FramePixels fp;
 
-  MTL::Texture *mtlBackBuffer = Unwrap(backBuffer);
+  MTL::Texture *mtlBackBuffer = backBuffer ? Unwrap(backBuffer) : NULL;
 
   // The backbuffer has to be a non-framebufferOnly texture
   // to be able to copy the pixels for the thumbnail
-  if(!mtlBackBuffer->framebufferOnly())
+  if(mtlBackBuffer && !mtlBackBuffer->framebufferOnly())
   {
     MTL::CommandBuffer *mtlCommandBuffer = m_mtlCommandQueue->commandBuffer();
     MTL::BlitCommandEncoder *mtlBlitEncoder = mtlCommandBuffer->blitCommandEncoder();

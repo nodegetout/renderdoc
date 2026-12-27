@@ -26,6 +26,7 @@
 #include "metal_buffer.h"
 #include "metal_blit_command_encoder.h"
 #include "metal_command_buffer.h"
+#include "metal_compute.h"
 #include "metal_command_queue.h"
 #include "metal_function.h"
 #include "metal_library.h"
@@ -89,6 +90,7 @@ WrappedMTLDevice::WrappedMTLDevice(MTL::Device *realMTLDevice, ResourceId objId)
     m_DummyReplayCommandQueue = new WrappedMTLCommandQueue(NULL, ResourceId(), this);
     m_DummyReplayLibrary = new WrappedMTLLibrary(NULL, ResourceId(), this);
     m_DummyReplayRenderCommandEncoder = new WrappedMTLRenderCommandEncoder(NULL, ResourceId(), this);
+    m_DummyReplayComputeCommandEncoder = new WrappedMTLComputeCommandEncoder(NULL, ResourceId(), this);
     m_DummyReplayBlitCommandEncoder = new WrappedMTLBlitCommandEncoder(NULL, ResourceId(), this);
   }
 
@@ -109,6 +111,7 @@ WrappedMTLDevice::~WrappedMTLDevice()
   delete m_DummyReplayCommandQueue;
   delete m_DummyReplayLibrary;
   delete m_DummyReplayRenderCommandEncoder;
+  delete m_DummyReplayComputeCommandEncoder;
   delete m_DummyReplayBlitCommandEncoder;
 
   m_ResourceManager->ReleaseResource(GetResID(this));

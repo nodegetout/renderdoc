@@ -45,6 +45,8 @@ enum MetalResourceType
   eResTexture,
   eResRenderCommandEncoder,
   eResBlitCommandEncoder,
+  eResComputeCommandEncoder,
+  eResComputePipelineState,
   eResMax
 };
 

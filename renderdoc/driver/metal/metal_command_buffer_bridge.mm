@@ -198,8 +198,10 @@
 - (nullable id<MTLComputeCommandEncoder>)computeCommandEncoderWithDescriptor:
     (MTLComputePassDescriptor *)computePassDescriptor API_AVAILABLE(macos(11.0), ios(14.0))
 {
-  METAL_NOT_HOOKED();
-  return [self.real computeCommandEncoderWithDescriptor:computePassDescriptor];
+  id<MTLComputeCommandEncoder> encoder =
+      [self.real computeCommandEncoderWithDescriptor:computePassDescriptor];
+  return (id<MTLComputeCommandEncoder>)GetWrapped(self)->RecordComputeCommandEncoder(
+      (MTL::ComputeCommandEncoder *)encoder, sel_getName(_cmd));
 }
 
 - (nullable id<MTLBlitCommandEncoder>)blitCommandEncoderWithDescriptor:
@@ -211,15 +213,16 @@
 
 - (nullable id<MTLComputeCommandEncoder>)computeCommandEncoder
 {
-  METAL_NOT_HOOKED();
-  return [self.real computeCommandEncoder];
+  return (id<MTLComputeCommandEncoder>)GetWrapped(self)->computeCommandEncoder();
 }
 
 - (nullable id<MTLComputeCommandEncoder>)computeCommandEncoderWithDispatchType:
     (MTLDispatchType)dispatchType API_AVAILABLE(macos(10.14), ios(12.0))
 {
-  METAL_NOT_HOOKED();
-  return [self.real computeCommandEncoderWithDispatchType:dispatchType];
+  id<MTLComputeCommandEncoder> encoder =
+      [self.real computeCommandEncoderWithDispatchType:dispatchType];
+  return (id<MTLComputeCommandEncoder>)GetWrapped(self)->RecordComputeCommandEncoder(
+      (MTL::ComputeCommandEncoder *)encoder, sel_getName(_cmd));
 }
 
 - (void)encodeWaitForEvent:(id<MTLEvent>)event

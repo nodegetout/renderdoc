@@ -175,7 +175,8 @@ void Following::GetActionContext(ICaptureContext &ctx, bool &copy, bool &clear, 
          (curAction->flags & (ActionFlags::Copy | ActionFlags::Resolve | ActionFlags::Present));
   clear = curAction != NULL && (curAction->flags & ActionFlags::Clear);
   compute = curAction != NULL && (curAction->flags & ActionFlags::Dispatch) &&
-            ctx.CurPipelineState().GetShader(ShaderStage::Compute) != ResourceId();
+            (ctx.APIProps().pipelineType == GraphicsAPI::Metal ||
+             ctx.CurPipelineState().GetShader(ShaderStage::Compute) != ResourceId());
 }
 
 int Following::GetHighestMip(ICaptureContext &ctx)

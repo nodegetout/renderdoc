@@ -31,7 +31,7 @@
 template <>
 rdcstr DoStringise(const MetalChunk &el)
 {
-  RDCCOMPILE_ASSERT((uint32_t)MetalChunk::Max == 1229, "Chunks changed without updating names");
+  RDCCOMPILE_ASSERT((uint32_t)MetalChunk::Max == 1234, "Chunks changed without updating names");
 
   BEGIN_ENUM_STRINGISE(MetalChunk)
   {
@@ -459,6 +459,16 @@ rdcstr DoStringise(const MetalChunk &el)
                                "MTLBlitCommandEncoder::sampleCountersInBuffer");
     STRINGISE_ENUM_CLASS_NAMED(MTLBlitCommandEncoder_resolveCounters,
                                "MTLBlitCommandEncoder::resolveCounters");
+    STRINGISE_ENUM_CLASS_NAMED(MTLComputeCommandEncoder_endEncoding,
+                               "MTLComputeCommandEncoder::endEncoding");
+    STRINGISE_ENUM_CLASS_NAMED(MTLComputeCommandEncoder_setComputePipelineState,
+                               "MTLComputeCommandEncoder::setComputePipelineState");
+    STRINGISE_ENUM_CLASS_NAMED(MTLComputeCommandEncoder_setTexture,
+                               "MTLComputeCommandEncoder::setTexture");
+    STRINGISE_ENUM_CLASS_NAMED(MTLComputeCommandEncoder_dispatchThreadgroups,
+                               "MTLComputeCommandEncoder::dispatchThreadgroups");
+    STRINGISE_ENUM_CLASS_NAMED(MTLCommandBuffer_UnsupportedComputeCall,
+                               "MTLCommandBuffer::UnsupportedComputeCall");
     STRINGISE_ENUM_CLASS_NAMED(Max, "Max Chunk");
   }
   END_ENUM_STRINGISE()
@@ -1232,7 +1242,7 @@ rdcstr DoStringise(const MTL::DispatchType &el)
 template <>
 rdcstr DoStringise(const MetalResourceType &el)
 {
-  RDCCOMPILE_ASSERT((uint32_t)MetalResourceType::eResMax == 11, "MetalResourceType changed");
+  RDCCOMPILE_ASSERT((uint32_t)MetalResourceType::eResMax == 13, "MetalResourceType changed");
   BEGIN_ENUM_STRINGISE(MetalResourceType);
   {
     STRINGISE_ENUM(eResUnknown);
@@ -1246,6 +1256,8 @@ rdcstr DoStringise(const MetalResourceType &el)
     STRINGISE_ENUM(eResTexture);
     STRINGISE_ENUM(eResRenderCommandEncoder);
     STRINGISE_ENUM(eResBlitCommandEncoder);
+    STRINGISE_ENUM(eResComputeCommandEncoder);
+    STRINGISE_ENUM(eResComputePipelineState);
   }
   END_ENUM_STRINGISE();
 }

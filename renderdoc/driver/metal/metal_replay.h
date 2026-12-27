@@ -27,6 +27,18 @@
 #include "metal_common.h"
 #include "metal_output.h"
 
+struct MetalComputeBinding
+{
+  ResourceId texture;
+  uint32_t index;
+  bool writable;
+};
+
+struct MetalComputeDispatch
+{
+  rdcarray<MetalComputeBinding> bindings;
+};
+
 class MetalReplay : public MetalOutputDriver
 {
 public:
@@ -42,6 +54,12 @@ public:
   rdcarray<BufferDescription> GetBuffers() override;
   BufferDescription GetBuffer(ResourceId id) override;
   rdcarray<EventUsage> GetUsage(ResourceId id) override;
+
+  void SavePipelineState(uint32_t eventId) override { m_BindingEvent = eventId; }
+  rdcarray<DescriptorAccess> GetDescriptorAccess(uint32_t eventId) override;
+  rdcarray<Descriptor> GetDescriptors(ResourceId store, const rdcarray<DescriptorRange> &ranges) override;
+  rdcarray<DescriptorLogicalLocation> GetDescriptorLocations(
+      ResourceId store, const rdcarray<DescriptorRange> &ranges) override;
 
   RDResult ReadLogInitialisation(RDCFile *rdc, bool storeStructuredBuffers) override;
   void ReplayLog(uint32_t endEventID, ReplayLogType replayType) override;
@@ -73,6 +91,7 @@ private:
   rdcarray<ResourceDescription> m_Resources;
   std::map<ResourceId, size_t> m_ResourceIdx;
   std::map<ResourceId, rdcarray<EventUsage>> m_Usage;
+  std::map<uint32_t, MetalComputeDispatch> m_ComputeDispatches;
 
   rdcarray<MTL::CommandBuffer *> m_Submitted;
   rdcarray<APIEvent> m_PendingEvents;
@@ -82,6 +101,9 @@ private:
   uint32_t m_EndEventID = ~0U;
   ReplayLogType m_ReplayType = eReplay_Full;
 
+  // Metal texture slots are fixed bindings, exposed as a logical descriptor store.
+  ResourceId m_ComputeBindingStore;
+  uint32_t m_BindingEvent = 0;
   ResourceId m_DeviceID;
   bytebuf m_CaptureData;
   uint64_t m_SectionVersion = 0;

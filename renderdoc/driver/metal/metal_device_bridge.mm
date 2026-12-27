@@ -26,9 +26,28 @@
 #include <Availability.h>
 #include "metal_buffer.h"
 #include "metal_command_queue.h"
+#include "metal_compute.h"
+#include "metal_function.h"
 #include "metal_library.h"
 #include "metal_texture.h"
 #include "metal_types_bridge.h"
+
+static id<MTLFunction> UnwrapComputeFunction(id<MTLFunction> function)
+{
+  if(object_getClass(function) != [ObjCBridgeMTLFunction class])
+    return function;
+  return (id<MTLFunction>)Unwrap(GetWrapped((ObjCBridgeMTLFunction *)function));
+}
+
+static MTLComputePipelineDescriptor *UnwrapComputeDescriptor(MTLComputePipelineDescriptor *descriptor)
+{
+  id<MTLFunction> function = UnwrapComputeFunction(descriptor.computeFunction);
+  if(function == descriptor.computeFunction)
+    return descriptor;
+  MTLComputePipelineDescriptor *copy = [[descriptor copy] autorelease];
+  copy.computeFunction = function;
+  return copy;
+}
 
 API_AVAILABLE(macos(15.0), ios(18.0))
 @interface ObjCBridgeMTLResidencySet : NSObject
@@ -502,8 +521,10 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
     newComputePipelineStateWithFunction:(id<MTLFunction>)computeFunction
                                   error:(__autoreleasing NSError **)error
 {
-  METAL_NOT_HOOKED();
-  return [self.real newComputePipelineStateWithFunction:computeFunction error:error];
+  if(object_getClass(computeFunction) != [ObjCBridgeMTLFunction class])
+    return [self.real newComputePipelineStateWithFunction:computeFunction error:error];
+  return (id<MTLComputePipelineState>)GetWrapped(self)->newComputePipelineStateWithFunction(
+      GetWrapped((ObjCBridgeMTLFunction *)computeFunction), (NS::Error **)error);
 }
 
 - (nullable id<MTLComputePipelineState>)
@@ -512,18 +533,26 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
                              reflection:(MTLAutoreleasedComputePipelineReflection *__nullable)reflection
                                   error:(__autoreleasing NSError **)error
 {
-  METAL_NOT_HOOKED();
-  return [self.real newComputePipelineStateWithFunction:computeFunction
-                                                options:options
-                                             reflection:reflection
-                                                  error:error];
+  if(object_getClass(computeFunction) != [ObjCBridgeMTLFunction class])
+    return [self.real newComputePipelineStateWithFunction:computeFunction
+                                                  options:options
+                                               reflection:reflection
+                                                    error:error];
+
+  WrappedMTLFunction *wrapped = GetWrapped((ObjCBridgeMTLFunction *)computeFunction);
+  id<MTLComputePipelineState> pipeline =
+      [self.real newComputePipelineStateWithFunction:(id<MTLFunction>)Unwrap(wrapped)
+                                              options:options
+                                           reflection:reflection
+                                                error:error];
+  return (id<MTLComputePipelineState>)GetWrapped(self)->RecordComputePipelineState(
+      (MTL::ComputePipelineState *)pipeline, wrapped);
 }
 
 - (void)newComputePipelineStateWithFunction:(id<MTLFunction>)computeFunction
                           completionHandler:(MTLNewComputePipelineStateCompletionHandler)completionHandler
 {
-  METAL_NOT_HOOKED();
-  return [self.real newComputePipelineStateWithFunction:computeFunction
+  return [self.real newComputePipelineStateWithFunction:UnwrapComputeFunction(computeFunction)
                                       completionHandler:completionHandler];
 }
 
@@ -532,10 +561,9 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
                           completionHandler:
                               (MTLNewComputePipelineStateWithReflectionCompletionHandler)completionHandler
 {
-  METAL_NOT_HOOKED();
-  return [self.real newComputePipelineStateWithFunction:computeFunction
-                                                options:options
-                                      completionHandler:completionHandler];
+  return [self.real newComputePipelineStateWithFunction:UnwrapComputeFunction(computeFunction)
+                                               options:options
+                                     completionHandler:completionHandler];
 }
 
 - (nullable id<MTLComputePipelineState>)
@@ -545,8 +573,7 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
                                     error:(__autoreleasing NSError **)error
     API_AVAILABLE(macos(10.11), ios(9.0))
 {
-  METAL_NOT_HOOKED();
-  return [self.real newComputePipelineStateWithDescriptor:descriptor
+  return [self.real newComputePipelineStateWithDescriptor:UnwrapComputeDescriptor(descriptor)
                                                   options:options
                                                reflection:reflection
                                                     error:error];
@@ -558,8 +585,7 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
                                 (MTLNewComputePipelineStateWithReflectionCompletionHandler)completionHandler
     API_AVAILABLE(macos(10.11), ios(9.0))
 {
-  METAL_NOT_HOOKED();
-  return [self.real newComputePipelineStateWithDescriptor:descriptor
+  return [self.real newComputePipelineStateWithDescriptor:UnwrapComputeDescriptor(descriptor)
                                                   options:options
                                         completionHandler:completionHandler];
 }

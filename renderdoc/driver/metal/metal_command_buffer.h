@@ -41,6 +41,11 @@ public:
   DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLRenderCommandEncoder *,
                                           renderCommandEncoderWithDescriptor,
                                           RDMTL::RenderPassDescriptor &descriptor);
+  DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLComputeCommandEncoder *,
+                                          computeCommandEncoder);
+  WrappedMTLComputeCommandEncoder *RecordComputeCommandEncoder(MTL::ComputeCommandEncoder *real,
+                                                                const char *unsupportedCall);
+  DECLARE_FUNCTION_SERIALISED(void, UnsupportedComputeCall, rdcstr selector);
   void presentDrawable(MTL::Drawable *drawable);
   template <typename SerialiserType>
   bool Serialise_presentDrawable(SerialiserType &ser, WrappedMTLTexture *presentedImage);
