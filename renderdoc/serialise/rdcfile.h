@@ -76,6 +76,7 @@ public:
 
   bool IsUntrusted() const { return m_Untrusted; }
   const RDResult &Error() const { return m_Error; }
+  const rdcstr &GetFilename() const { return m_Filename; }
   RDCDriver GetDriver() const { return m_Driver; }
   const rdcstr &GetDriverName() const { return m_DriverName; }
   uint64_t GetMachineIdent() const { return m_MachineIdent; }

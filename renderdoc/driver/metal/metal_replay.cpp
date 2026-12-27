@@ -23,6 +23,7 @@
  ******************************************************************************/
 
 #include "metal_replay.h"
+#include "metal_apple_trace.h"
 #include "maths/formatpacking.h"
 #include "metal_buffer.h"
 #include "metal_core.h"
@@ -45,7 +46,11 @@ RDResult CreateMetalReplayDevice(RDCFile *rdc, const ReplayOptions &, IReplayDri
   if(rdc && !RenderDoc::Inst().IsReplayApp())
     RETURN_ERROR_RESULT(ResultCode::APIInitFailed, "Metal replay requires a replay application marker");
 
-  *driver = new MetalReplay();
+  const int section = rdc ? rdc->SectionIndex(SectionType::FrameCapture) : -1;
+  if(section >= 0 && rdc->GetSectionProperties(section).version == MetalAppleTraceVersion)
+    *driver = CreateAppleTraceReplay();
+  else
+    *driver = new MetalReplay();
   return ResultCode::Succeeded;
 }
 

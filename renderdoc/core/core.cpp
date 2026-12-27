@@ -1139,11 +1139,8 @@ void RenderDoc::StartFrameCapture(DeviceOwnedWindow devWnd)
 {
   m_CaptureTitle.clear();
   IFrameCapturer *frameCap = MatchFrameCapturer(devWnd);
-  if(frameCap)
-  {
-    frameCap->StartFrameCapture(devWnd);
+  if(frameCap && frameCap->TryStartFrameCapture(devWnd))
     m_CapturesActive++;
-  }
 }
 
 void RenderDoc::SetActiveWindow(DeviceOwnedWindow devWnd)
@@ -1169,7 +1166,7 @@ void RenderDoc::SetCaptureTitle(const rdcstr &title)
 bool RenderDoc::EndFrameCapture(DeviceOwnedWindow devWnd)
 {
   IFrameCapturer *frameCap = MatchFrameCapturer(devWnd);
-  if(frameCap)
+  if(frameCap && frameCap->HasActiveFrameCapture(devWnd))
   {
     bool ret = frameCap->EndFrameCapture(devWnd);
     m_CapturesActive--;
@@ -1181,7 +1178,7 @@ bool RenderDoc::EndFrameCapture(DeviceOwnedWindow devWnd)
 bool RenderDoc::DiscardFrameCapture(DeviceOwnedWindow devWnd)
 {
   IFrameCapturer *frameCap = MatchFrameCapturer(devWnd);
-  if(frameCap)
+  if(frameCap && frameCap->HasActiveFrameCapture(devWnd))
   {
     bool ret = frameCap->DiscardFrameCapture(devWnd);
     m_CapturesActive--;
@@ -2317,24 +2314,27 @@ void RenderDoc::MarkCaptureRetrieved(uint32_t idx)
   }
 }
 
-void RenderDoc::AddDeviceFrameCapturer(void *dev, IFrameCapturer *cap)
+bool RenderDoc::AddDeviceFrameCapturer(void *dev, IFrameCapturer *cap, bool replaceExisting)
 {
   if(IsReplayApp())
-    return;
+    return false;
 
   if(dev == NULL || cap == NULL)
   {
     RDCERR("Invalid FrameCapturer %#p for device: %#p", cap, dev);
-    return;
+    return false;
   }
 
-  RDCLOG("Adding %s device frame capturer for %#p", ToStr(cap->GetFrameCaptureDriver()).c_str(), dev);
-
   SCOPED_LOCK(m_CapturerListLock);
+  if(!replaceExisting && m_DeviceFrameCapturers.find(dev) != m_DeviceFrameCapturers.end())
+    return false;
+
+  RDCLOG("Adding %s device frame capturer for %#p", ToStr(cap->GetFrameCaptureDriver()).c_str(), dev);
   m_DeviceFrameCapturers[dev] = cap;
+  return true;
 }
 
-void RenderDoc::RemoveDeviceFrameCapturer(void *dev)
+void RenderDoc::RemoveDeviceFrameCapturer(void *dev, IFrameCapturer *expected)
 {
   if(IsReplayApp())
     return;
@@ -2345,10 +2345,13 @@ void RenderDoc::RemoveDeviceFrameCapturer(void *dev)
     return;
   }
 
-  RDCLOG("Removing device frame capturer for %#p", dev);
-
   SCOPED_LOCK(m_CapturerListLock);
-  m_DeviceFrameCapturers.erase(dev);
+  auto registered = m_DeviceFrameCapturers.find(dev);
+  if(registered == m_DeviceFrameCapturers.end() || (expected && registered->second != expected))
+    return;
+
+  RDCLOG("Removing device frame capturer for %#p", dev);
+  m_DeviceFrameCapturers.erase(registered);
 }
 
 void RenderDoc::AddFrameCapturer(DeviceOwnedWindow devWnd, IFrameCapturer *cap)

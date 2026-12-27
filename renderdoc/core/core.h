@@ -116,6 +116,12 @@ struct IFrameCapturer
 {
   virtual RDCDriver GetFrameCaptureDriver() = 0;
   virtual void StartFrameCapture(DeviceOwnedWindow devWnd) = 0;
+  virtual bool TryStartFrameCapture(DeviceOwnedWindow devWnd)
+  {
+    StartFrameCapture(devWnd);
+    return true;
+  }
+  virtual bool HasActiveFrameCapture(DeviceOwnedWindow devWnd) { return true; }
   virtual bool EndFrameCapture(DeviceOwnedWindow devWnd) = 0;
   virtual bool DiscardFrameCapture(DeviceOwnedWindow devWnd) = 0;
 
@@ -590,8 +596,8 @@ public:
 
   // add window-less frame capturers for use via users capturing
   // manually through the renderdoc API with NULL device/window handles
-  void AddDeviceFrameCapturer(void *dev, IFrameCapturer *cap);
-  void RemoveDeviceFrameCapturer(void *dev);
+  bool AddDeviceFrameCapturer(void *dev, IFrameCapturer *cap, bool replaceExisting = true);
+  void RemoveDeviceFrameCapturer(void *dev, IFrameCapturer *expected = NULL);
 
   IFrameCapturer *MatchFrameCapturer(DeviceOwnedWindow devWnd);
 

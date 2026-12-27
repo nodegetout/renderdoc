@@ -870,6 +870,24 @@ typedef RENDERDOC_API_1_7_0 RENDERDOC_API_1_6_0;
 //
 typedef int(RENDERDOC_CC *pRENDERDOC_GetAPI)(RENDERDOC_Version version, void **outAPIPointers);
 
+#if defined(__APPLE__)
+// Optional macOS exports for registering an existing native Metal queue. Resolve the symbols
+// RENDERDOC_RegisterMetalCaptureQueue and RENDERDOC_UnregisterMetalCaptureQueue using dlsym.
+// Pass the MTLDevice and its MTLCommandQueue as opaque pointers. Successful registration retains
+// both objects until unregistration. An identical registration is idempotent, and a device
+// already registered to a different queue or capturer is rejected. The device and queue passed
+// to unregister must match the registration.
+// Use StartFrameCapture, EndFrameCapture, and DiscardFrameCapture with that device and a null
+// window. Apple GPU Trace capture covers command buffers created after start and committed before
+// end. The Apple Metal GPU trace document destination must be available. Enable Metal GPU capture
+// for the host before launch, for example with MTL_CAPTURE_ENABLED=1.
+// Both functions return 1 on success or 0 on failure. Pair registration and unregistration and
+// serialize these calls with capture operations on the registered device. Unregistration fails
+// while a capture is active.
+typedef int(RENDERDOC_CC *pRENDERDOC_RegisterMetalCaptureQueue)(void *device, void *queue);
+typedef int(RENDERDOC_CC *pRENDERDOC_UnregisterMetalCaptureQueue)(void *device, void *queue);
+#endif
+
 #ifdef __cplusplus
 }    // extern "C"
 #endif

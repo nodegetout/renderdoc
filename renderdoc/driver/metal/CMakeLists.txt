@@ -2,6 +2,7 @@ set(sources
     metal_dispatch_table_bridge.mm
     metal_dispatch_table_bridge.h
     metal_hook_bridge.mm
+    metal_capture_queue.mm
     metal_hook.cpp
     metal_hook.h
     metal_device.cpp
@@ -60,6 +61,9 @@ set(sources
     metal_output.h
     metal_output.mm
     metal_replay.h
+    metal_apple_trace.cpp
+    metal_apple_trace_replay.mm
+    metal_apple_trace.h
     metal_replay.cpp
     official/metal-cpp.h
     official/metal-cpp.cpp)
