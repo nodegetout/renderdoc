@@ -1,0 +1,5 @@
+Requested normal termination of test Unity PID 67163: true
+Test Unity PID 67163 exited.
+  PID COMM
+40049 /Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity
+67371 /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/bin/qrenderdoc.app/Contents/MacOS/qrenderdoc

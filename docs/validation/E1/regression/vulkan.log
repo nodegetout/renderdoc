@@ -1,0 +1,9 @@
+/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/util/test/demos/apple/vulkan_triangle.vert
+/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/util/test/demos/apple/vulkan_triangle.frag
+ld: warning: building for macOS-26.2, but linking with dylib '/opt/homebrew/opt/vulkan-loader/lib/libvulkan.1.dylib' which was built for newer version 27.0
+Launching '/var/folders/zn/4jv14h7949d383czrvgv5bb00000gn/T//renderdoc-vulkan-triangle.1ZKfWb/vulkan_triangle' with params: /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/lib/librenderdoc.dylib /var/folders/zn/4jv14h7949d383czrvgv5bb00000gn/T//renderdoc-vulkan-triangle.1ZKfWb/triangle.vert.spv /var/folders/zn/4jv14h7949d383czrvgv5bb00000gn/T//renderdoc-vulkan-triangle.1ZKfWb/triangle.frag.spv
+Vulkan physical device: Apple M4 Pro
+Live Vulkan readback matched the green triangle and blue background
+'/var/folders/zn/4jv14h7949d383czrvgv5bb00000gn/T//renderdoc-vulkan-triangle.1ZKfWb/vulkan_triangle' finished executing.
+Vulkan draw event 5 matched all four RGBA8 samples in readback and PickPixel
+Saved verified capture to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E1-next/final/vulkan.rdc

@@ -1,0 +1,21 @@
+A2_EVIDENCE player unity=6000.7.1f1 debug=True package=com.RenderDoc.RenderDoc-A2-gles3 frame=12 os=Mac OS X 27.2.1 model=Mac16,11
+A2_EVIDENCE graphics api=Metal device=Apple M4 Pro version=Metal uvStartsAtTop=True colorSpace=Gamma
+A2_EVIDENCE resources mesh=A2_IndexedQuad_2_0_3_3_0_1 indexFormat=UInt16 indices=2,0,3,3,0,1 texture=A2_Quadrants_RGBA8/R8G8B8A8_UNorm material=A2_QuadrantMaterial target=A2_Offscreen_RGBA8_128/R8G8B8A8_UNorm
+A2_EVIDENCE texture (0,0) rgba=224,48,32,255 expected=224,48,32,255 match=True
+A2_EVIDENCE target (44,44) rgba=224,48,32,255 expected=224,48,32,255 match=True
+A2_EVIDENCE texture (1,0) rgba=40,200,72,255 expected=40,200,72,255 match=True
+A2_EVIDENCE target (84,44) rgba=40,200,72,255 expected=40,200,72,255 match=True
+A2_EVIDENCE texture (0,1) rgba=40,88,232,255 expected=40,88,232,255 match=True
+A2_EVIDENCE target (44,84) rgba=40,88,232,255 expected=40,88,232,255 match=True
+A2_EVIDENCE texture (1,1) rgba=240,192,56,255 expected=240,192,56,255 match=True
+A2_EVIDENCE target (84,84) rgba=240,192,56,255 expected=240,192,56,255 match=True
+A2_EVIDENCE target (8,8) rgba=16,32,48,255 expected=16,32,48,255 match=True
+A2_EVIDENCE backgroundTriangle (7,64) rgba=224,48,32,255 expected=224,48,32,255 match=True
+A2_EVIDENCE result=PASS coordinateOrigin=bottom-left
+2026-12-28 00:52:02.379 Unity[67163:4001639] E1_TRACE boundary=1 queue=0x7908b78de0 label=UnityEditor.Build.Profile.BuildProfileWindow device=0x7908317d80 buffer=0x790ae7e340 bufferQueue=0x7908b78de0 queueOwnerMatches=1 bufferQueueMatches=1 bufferOwnerMatches=1
+2026-12-28 00:52:02.383 Unity[67163:4001639] E1_TRACE RenderDoc begin queue=0x7908b78de0 captureActive=1
+2026-12-28 00:52:02.384 Unity[67163:4001639] E1_TRACE boundary=2 queue=0x7908b78de0 label=UnityEditor.Build.Profile.BuildProfileWindow device=0x7908317d80 buffer=0x790ae7e340 bufferQueue=0x7908b78de0 queueOwnerMatches=1 bufferQueueMatches=1 bufferOwnerMatches=1
+E1_TRACE requested camera=A2 Fixed Camera frame=55 path=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E1-next/game-view-20261227-165201570
+2026-12-28 00:52:03.355 Unity[67163:4001639] E1_TRACE RenderDoc end queue=0x7908b78de0 current=0x790ae7e340 committed=0x790ae7e340 saved=1
+E1_TRACE saved path=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E1-next/game-view-20261227-165201570_capture.rdc
+E1_TRACE launched qrenderdoc pid=67371 capture=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E1-next/game-view-20261227-165201570_capture.rdc

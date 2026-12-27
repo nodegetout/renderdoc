@@ -1,0 +1,282 @@
+/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity: Mach-O 64-bit executable arm64
+24e3ae12d103d454357554f190a2cfabcd89d0dab93c1e08300f02c9c2d51dd3  /Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity
+                 (undefined) external _MTLCopyAllDevices (from Metal)
+                 (undefined) external _MTLCreateSystemDefaultDevice (from Metal)
+0000000102af5d88 (__TEXT,__text) non-external (was a private external) __Z18TryGetMetalDevicesv
+0000000102af5de0 (__TEXT,__text) non-external ____Z18TryGetMetalDevicesv_block_invoke
+0000000102af5ee8 (__TEXT,__text) non-external (was a private external) _GetMetalDevice
+0000000102af6a78 (__TEXT,__text) non-external (was a private external) _UnityGetMetalDevice
+0000000102af6b14 (__TEXT,__text) non-external (was a private external) _UnityGetMetalCommandQueue
+0000000102b20d3c (__TEXT,__text) non-external (was a private external) __Z20CreateMetalGfxDevicev
+0000000102b5da88 (__TEXT,__text) non-external (was a private external) __Z35StaticInitializeIUnityGraphicsMetalPv
+000000010330eef4 (__TEXT,__text) non-external (was a private external) __Z31UnityRenderingExtRegisterPluginPvPFv26UnityRenderingExtEventTypeS_EPFb26UnityRenderingExtQueryTypeE
+000000010330f040 (__TEXT,__text) non-external (was a private external) __Z29PluginsIssueRenderingExtQuery26UnityRenderingExtQueryType32GfxDeviceRenderingExtQueryMethod
+0000000105122ae8 (__DATA,__bss) non-external __ZL19g_MetalCommandQueue
+        __DATA_CONST    __got            0x104F0DB00           bind  Metal/_MTLCopyAllDevices
+        __DATA_CONST    __got            0x104F0DB08           bind  Metal/_MTLCreateSystemDefaultDevice
+
+/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity:	file format mach-o arm64
+
+Disassembly of section __TEXT,__stubs:
+
+000000010422b478 <__stubs>:
+10422c348: b0006710    	adrp	x16, 0x104f0d000 <_writev+0x104f0d000>
+10422c34c: f9458210    	ldr	x16, [x16, #0xb00]
+10422c350: d61f0200    	br	x16
+10422c354: b0006710    	adrp	x16, 0x104f0d000 <_writev+0x104f0d000>
+10422c358: f9458610    	ldr	x16, [x16, #0xb08]
+10422c35c: d61f0200    	br	x16
+
+/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity:	file format mach-o arm64
+
+Disassembly of section __TEXT,__text:
+
+0000000102af5ee8 <_GetMetalDevice>:
+102af5f6c: 945cd8f7    	bl	0x10422c348 <_writev+0x10422c348>
+102af5f70: aa0003f5    	mov	x21, x0
+102af5f74: b0012622    	adrp	x2, 0x104fba000 <__ZL17kUICommonFuncPtrs+0x20>
+102af5f78: 91356042    	add	x2, x2, #0xd58
+102af5f7c: 945d0689    	bl	0x1042379a0 <_objc_msgSend$sortedArrayUsingComparator:>
+102af5f80: aa1d03fd    	mov	x29, x29
+102af5f84: 945ce33e    	bl	0x10422ec7c <_writev+0x10422ec7c>
+102af5f88: aa0003f3    	mov	x19, x0
+102af5f8c: aa1503e0    	mov	x0, x21
+102af5f90: 945ce32f    	bl	0x10422ec4c <_writev+0x10422ec4c>
+102af5f94: b40002f3    	cbz	x19, 0x102af5ff0 <_GetMetalDevice+0x108>
+102af5f98: aa1303e0    	mov	x0, x19
+102af5f9c: 945cebf1    	bl	0x104230f60 <_objc_msgSend$count>
+102af5fa0: aa0003f6    	mov	x22, x0
+
+/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity:	file format mach-o arm64
+
+Disassembly of section __TEXT,__text:
+
+0000000102b20d3c <__Z20CreateMetalGfxDevicev>:
+102b20d3c: d100c3ff    	sub	sp, sp, #0x30
+102b20d40: a9014ff4    	stp	x20, x19, [sp, #0x10]
+102b20d44: a9027bfd    	stp	x29, x30, [sp, #0x20]
+102b20d48: 910083fd    	add	x29, sp, #0x20
+102b20d4c: 97540648    	bl	0x10002266c <_vp8_end_second_pass>
+102b20d50: 97ff574a    	bl	0x102af6a78 <_UnityGetMetalDevice>
+102b20d54: aa1d03fd    	mov	x29, x29
+102b20d58: 945c37c9    	bl	0x10422ec7c <_writev+0x10422ec7c>
+102b20d5c: b001e5b3    	adrp	x19, 0x1067d5000 <_keymapCommandKeyModifier+0x2c0>
+102b20d60: 9105a273    	add	x19, x19, #0x168
+102b20d64: f9400268    	ldr	x8, [x19]
+102b20d68: f9000260    	str	x0, [x19]
+102b20d6c: aa0803e0    	mov	x0, x8
+102b20d70: 945c37b7    	bl	0x10422ec4c <_writev+0x10422ec4c>
+102b20d74: f9400268    	ldr	x8, [x19]
+102b20d78: b40002a8    	cbz	x8, 0x102b20dcc <__Z20CreateMetalGfxDevicev+0x90>
+102b20d7c: 9417e173    	bl	0x103119348 <__Z15GetGraphicsCapsv>
+102b20d80: 94000019    	bl	0x102b20de4 <__ZN12GraphicsCaps9InitMetalEv>
+
+/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity:	file format mach-o arm64
+
+Disassembly of section __TEXT,__text:
+
+0000000102af6a78 <_UnityGetMetalDevice>:
+102af6a78: a9be4ff4    	stp	x20, x19, [sp, #-0x20]!
+102af6a7c: a9017bfd    	stp	x29, x30, [sp, #0x10]
+102af6a80: 910043fd    	add	x29, sp, #0x10
+102af6a84: 90013173    	adrp	x19, 0x105122000 <__ZL42s_UnityAnalyticsCommonScriptingClassesLock+0x68>
+102af6a88: f9457260    	ldr	x0, [x19, #0xae0]
+102af6a8c: b5000120    	cbnz	x0, 0x102af6ab0 <_UnityGetMetalDevice+0x38>
+102af6a90: 97fffd16    	bl	0x102af5ee8 <_GetMetalDevice>
+102af6a94: aa1d03fd    	mov	x29, x29
+102af6a98: 945ce079    	bl	0x10422ec7c <_writev+0x10422ec7c>
+102af6a9c: f9457268    	ldr	x8, [x19, #0xae0]
+102af6aa0: f9057260    	str	x0, [x19, #0xae0]
+102af6aa4: aa0803e0    	mov	x0, x8
+102af6aa8: 945ce069    	bl	0x10422ec4c <_writev+0x10422ec4c>
+102af6aac: f9457260    	ldr	x0, [x19, #0xae0]
+102af6ab0: a9417bfd    	ldp	x29, x30, [sp, #0x10]
+102af6ab4: a8c24ff4    	ldp	x20, x19, [sp], #0x20
+102af6ab8: 145ce06e    	b	0x10422ec70 <_writev+0x10422ec70>
+
+/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity:	file format mach-o arm64
+
+Disassembly of section __TEXT,__text:
+
+0000000102af6b14 <_UnityGetMetalCommandQueue>:
+102af6b14: a9be4ff4    	stp	x20, x19, [sp, #-0x20]!
+102af6b18: a9017bfd    	stp	x29, x30, [sp, #0x10]
+102af6b1c: 910043fd    	add	x29, sp, #0x10
+102af6b20: 90013174    	adrp	x20, 0x105122000 <__ZL42s_UnityAnalyticsCommonScriptingClassesLock+0x68>
+102af6b24: f9457680    	ldr	x0, [x20, #0xae8]
+102af6b28: b50003a0    	cbnz	x0, 0x102af6b9c <_UnityGetMetalCommandQueue+0x88>
+102af6b2c: 90013173    	adrp	x19, 0x105122000 <__ZL42s_UnityAnalyticsCommonScriptingClassesLock+0x68>
+102af6b30: f9457260    	ldr	x0, [x19, #0xae0]
+102af6b34: b5000120    	cbnz	x0, 0x102af6b58 <_UnityGetMetalCommandQueue+0x44>
+102af6b38: 97fffcec    	bl	0x102af5ee8 <_GetMetalDevice>
+102af6b3c: aa1d03fd    	mov	x29, x29
+102af6b40: 945ce04f    	bl	0x10422ec7c <_writev+0x10422ec7c>
+102af6b44: f9457268    	ldr	x8, [x19, #0xae0]
+102af6b48: f9057260    	str	x0, [x19, #0xae0]
+102af6b4c: aa0803e0    	mov	x0, x8
+102af6b50: 945ce03f    	bl	0x10422ec4c <_writev+0x10422ec4c>
+102af6b54: f9457260    	ldr	x0, [x19, #0xae0]
+102af6b58: 945ce040    	bl	0x10422ec58 <_writev+0x10422ec58>
+102af6b5c: aa0003f3    	mov	x19, x0
+102af6b60: 97fff933    	bl	0x102af502c <_UnityCommandQueueMaxCommandBufferCountMTL>
+102af6b64: 93407c02    	sxtw	x2, w0
+102af6b68: aa1303e0    	mov	x0, x19
+102af6b6c: 945cf365    	bl	0x104233900 <_objc_msgSend$newCommandQueueWithMaxCommandBufferCount:>
+102af6b70: f9457688    	ldr	x8, [x20, #0xae8]
+102af6b74: f9057680    	str	x0, [x20, #0xae8]
+102af6b78: aa0803e0    	mov	x0, x8
+102af6b7c: 945ce034    	bl	0x10422ec4c <_writev+0x10422ec4c>
+102af6b80: aa1303e0    	mov	x0, x19
+102af6b84: 945ce032    	bl	0x10422ec4c <_writev+0x10422ec4c>
+102af6b88: f9457680    	ldr	x0, [x20, #0xae8]
+102af6b8c: f0012ae2    	adrp	x2, 0x105055000 <_writev+0x105055000>
+102af6b90: 9115c042    	add	x2, x2, #0x570
+102af6b94: 945cfe03    	bl	0x1042363a0 <_objc_msgSend$setLabel:>
+102af6b98: f9457680    	ldr	x0, [x20, #0xae8]
+102af6b9c: a9417bfd    	ldp	x29, x30, [sp, #0x10]
+102af6ba0: a8c24ff4    	ldp	x20, x19, [sp], #0x20
+No matching public exports in dyld_info -exports.
+compatibility version 1.0.0
+Load command 53
+          cmd LC_LOAD_DYLIB
+      cmdsize 88
+         name /System/Library/Frameworks/Metal.framework/Versions/A/Metal (offset 24)
+        __DATA_CONST    __got            0x104F0DB28           bind  CoreGraphics/_CGDirectDisplayCopyCurrentMetalDevice
+
+/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity:	file format mach-o arm64
+
+Disassembly of section __TEXT,__stubs:
+
+000000010422b478 <__stubs>:
+10422b958: d0006710    	adrp	x16, 0x104f0d000 <_writev+0x104f0d000>
+10422b95c: f9459610    	ldr	x16, [x16, #0xb28]
+10422b960: d61f0200    	br	x16
+
+/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity:	file format mach-o arm64
+
+Disassembly of section __TEXT,__text:
+
+0000000102af5ee8 <_GetMetalDevice>:
+102af5fcc: 340000db    	cbz	w27, 0x102af5fe4 <_GetMetalDevice+0xfc>
+102af5fd0: 940a39b0    	bl	0x102d84690 <__Z19GetScreenManagerPtrv>
+102af5fd4: b4000120    	cbz	x0, 0x102af5ff8 <_GetMetalDevice+0x110>
+102af5fd8: 940a39b1    	bl	0x102d8469c <__Z16GetScreenManagerv>
+102af5fdc: 94282141    	bl	0x1034fe4e0 <__ZNK16ScreenManagerOSX12GetDisplayIDEv>
+102af5fe0: 14000007    	b	0x102af5ffc <_GetMetalDevice+0x114>
+102af5fe4: d0010ea0    	adrp	x0, 0x104ccb000 <__ZL36_myanmar_syllable_machine_trans_keys+0x5c59>
+102af5fe8: 91061800    	add	x0, x0, #0x186
+102af5fec: 9436886e    	bl	0x1038981a4 <_printf_console>
+102af5ff0: d2800016    	mov	x22, #0x0               ; =0
+102af5ff4: 140000dc    	b	0x102af6364 <_GetMetalDevice+0x47c>
+102af5ff8: 94002f18    	bl	0x102b01c58 <__Z28ScreenManagerOSXGetDisplayIDj>
+102af5ffc: aa0003f7    	mov	x23, x0
+102af6000: 945cd656    	bl	0x10422b958 <_writev+0x10422b958>
+102af6004: aa0003f4    	mov	x20, x0
+102af6008: 9412bdc6    	bl	0x102fa5720 <__Z12GetIVRDevicev>
+102af600c: b40000c0    	cbz	x0, 0x102af6024 <_GetMetalDevice+0x13c>
+102af6010: 9412bdc4    	bl	0x102fa5720 <__Z12GetIVRDevicev>
+102af6014: f9400008    	ldr	x8, [x0]
+102af6018: f9408108    	ldr	x8, [x8, #0x100]
+102af601c: 52800201    	mov	w1, #0x10               ; =16
+102af6020: d63f0100    	blr	x8
+102af6024: 945ce30d    	bl	0x10422ec58 <_writev+0x10422ec58>
+102af6028: aa0003f5    	mov	x21, x0
+102af602c: aa1703e0    	mov	x0, x23
+102af6030: 94003300    	bl	0x102b02c30 <__Z20ScreenNameForDisplayj>
+102af6034: aa1d03fd    	mov	x29, x29
+102af6038: 945ce311    	bl	0x10422ec7c <_writev+0x10422ec7c>
+102af603c: aa0003f8    	mov	x24, x0
+102af6040: 945ce309    	bl	0x10422ec64 <_writev+0x10422ec64>
+102af6044: 945ce6cf    	bl	0x10422fb80 <_objc_msgSend$UTF8String>
+102af6048: aa0003f7    	mov	x23, x0
+102af604c: aa1403e0    	mov	x0, x20
+102af6050: 9400012b    	bl	0x102af64fc <__ZL27MetalDevicePrintDescriptionPU19objcproto9MTLDevice11objc_object>
+102af6054: aa1d03fd    	mov	x29, x29
+102af6058: 945ce309    	bl	0x10422ec7c <_writev+0x10422ec7c>
+102af605c: aa0003f9    	mov	x25, x0
+102af6060: 945ce301    	bl	0x10422ec64 <_writev+0x10422ec64>
+102af6064: 945ce6c7    	bl	0x10422fb80 <_objc_msgSend$UTF8String>
+102af6068: a90003f7    	stp	x23, x0, [sp]
+102af606c: b0010ea0    	adrp	x0, 0x104ccb000 <__ZL36_myanmar_syllable_machine_trans_keys+0x5c59>
+102af6070: 91068c00    	add	x0, x0, #0x1a3
+102af6074: 9436884c    	bl	0x1038981a4 <_printf_console>
+102af6078: aa1903e0    	mov	x0, x25
+102af607c: 945ce2f4    	bl	0x10422ec4c <_writev+0x10422ec4c>
+102af6080: aa1803e0    	mov	x0, x24
+102af6084: 945ce2f2    	bl	0x10422ec4c <_writev+0x10422ec4c>
+102af6088: b40001d5    	cbz	x21, 0x102af60c0 <_GetMetalDevice+0x1d8>
+102af608c: aa1503e0    	mov	x0, x21
+102af6090: 9400011b    	bl	0x102af64fc <__ZL27MetalDevicePrintDescriptionPU19objcproto9MTLDevice11objc_object>
+102af6094: aa1d03fd    	mov	x29, x29
+102af6098: 945ce2f9    	bl	0x10422ec7c <_writev+0x10422ec7c>
+102af609c: aa0003f8    	mov	x24, x0
+102af60a0: 945ce2f1    	bl	0x10422ec64 <_writev+0x10422ec64>
+102af60a4: 945ce6b7    	bl	0x10422fb80 <_objc_msgSend$UTF8String>
+102af60a8: f90003e0    	str	x0, [sp]
+102af60ac: b0010ea0    	adrp	x0, 0x104ccb000 <__ZL36_myanmar_syllable_machine_trans_keys+0x5c59>
+102af60b0: 9106f000    	add	x0, x0, #0x1bc
+102af60b4: 9436883c    	bl	0x1038981a4 <_printf_console>
+102af60b8: aa1803e0    	mov	x0, x24
+102af60bc: 945ce2e4    	bl	0x10422ec4c <_writev+0x10422ec4c>
+102af60c0: f90003fb    	str	x27, [sp]
+102af60c4: b0010ea0    	adrp	x0, 0x104ccb000 <__ZL36_myanmar_syllable_machine_trans_keys+0x5c59>
+102af60c8: 91075400    	add	x0, x0, #0x1d5
+
+/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity:	file format mach-o arm64
+
+Disassembly of section __TEXT,__text:
+
+0000000102af5ee8 <_GetMetalDevice>:
+102af624c: b0010eb7    	adrp	x23, 0x104ccb000 <__ZL36_myanmar_syllable_machine_trans_keys+0x5c59>
+102af6250: 9108bef7    	add	x23, x23, #0x22f
+102af6254: aa1703e0    	mov	x0, x23
+102af6258: 9754fe23    	bl	0x100035ae4 <__ZN13string_traitsIA23_cE8get_sizeERA23_Kc>
+102af625c: a90103f7    	stp	x23, x0, [sp, #0x10]
+102af6260: 910043e0    	add	x0, sp, #0x10
+102af6264: 941d72a1    	bl	0x103252ce8 <__Z7HasARGVN4core16basic_string_refIcEE>
+102af6268: 7100077f    	cmp	w27, #0x1
+102af626c: 52000008    	eor	w8, w0, #0x1
+102af6270: 1a9fa508    	csinc	w8, w8, wzr, ge
+102af6274: 37000208    	tbnz	w8, #0x0, 0x102af62b4 <_GetMetalDevice+0x3cc>
+102af6278: d2800017    	mov	x23, #0x0               ; =0
+102af627c: 92407ad8    	and	x24, x22, #0x7fffffff
+102af6280: aa1303e0    	mov	x0, x19
+102af6284: aa1703e2    	mov	x2, x23
+102af6288: 945cf6b6    	bl	0x104233d60 <_objc_msgSend$objectAtIndex:>
+102af628c: aa1d03fd    	mov	x29, x29
+102af6290: 945ce27b    	bl	0x10422ec7c <_writev+0x10422ec7c>
+102af6294: aa0003f6    	mov	x22, x0
+102af6298: 945cf282    	bl	0x104232ca0 <_objc_msgSend$isLowPower>
+102af629c: 35000400    	cbnz	w0, 0x102af631c <_GetMetalDevice+0x434>
+102af62a0: aa1603e0    	mov	x0, x22
+102af62a4: 945ce26a    	bl	0x10422ec4c <_writev+0x10422ec4c>
+102af62a8: 910006f7    	add	x23, x23, #0x1
+102af62ac: eb17031f    	cmp	x24, x23
+102af62b0: 54fffe81    	b.ne	0x102af6280 <_GetMetalDevice+0x398>
+102af62b4: b4000095    	cbz	x21, 0x102af62c4 <_GetMetalDevice+0x3dc>
+102af62b8: aa1503e0    	mov	x0, x21
+102af62bc: 945ce267    	bl	0x10422ec58 <_writev+0x10422ec58>
+102af62c0: 1400000a    	b	0x102af62e8 <_GetMetalDevice+0x400>
+102af62c4: d2800016    	mov	x22, #0x0               ; =0
+102af62c8: aa1403e0    	mov	x0, x20
+102af62cc: 945cf2c5    	bl	0x104232de0 <_objc_msgSend$isRemovable>
+102af62d0: 36000080    	tbz	w0, #0x0, 0x102af62e0 <_GetMetalDevice+0x3f8>
+102af62d4: aa1403e0    	mov	x0, x20
+102af62d8: 945ce260    	bl	0x10422ec58 <_writev+0x10422ec58>
+102af62dc: b5000060    	cbnz	x0, 0x102af62e8 <_GetMetalDevice+0x400>
+102af62e0: d2800016    	mov	x22, #0x0               ; =0
+102af62e4: 945cd81c    	bl	0x10422c354 <_writev+0x10422c354>
+102af62e8: aa0003f6    	mov	x22, x0
+102af62ec: 94000084    	bl	0x102af64fc <__ZL27MetalDevicePrintDescriptionPU19objcproto9MTLDevice11objc_object>
+102af62f0: aa1d03fd    	mov	x29, x29
+102af62f4: 945ce262    	bl	0x10422ec7c <_writev+0x10422ec7c>
+102af62f8: aa0003f7    	mov	x23, x0
+102af62fc: 945ce25a    	bl	0x10422ec64 <_writev+0x10422ec64>
+102af6300: aa1703e0    	mov	x0, x23
+102af6304: 945ce61f    	bl	0x10422fb80 <_objc_msgSend$UTF8String>
+102af6308: f90003e0    	str	x0, [sp]
+102af630c: b0010ea0    	adrp	x0, 0x104ccb000 <__ZL36_myanmar_syllable_machine_trans_keys+0x5c59>
+102af6310: 91098c00    	add	x0, x0, #0x263
+102af6314: 943687a4    	bl	0x1038981a4 <_printf_console>
+102af6318: 1400000d    	b	0x102af634c <_GetMetalDevice+0x464>
+102af631c: aa1603e0    	mov	x0, x22

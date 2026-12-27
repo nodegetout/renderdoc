@@ -26,7 +26,7 @@
 | ☐ | A3 · Unreal Android 游戏 | 工具链就绪后，以 Mobile Forward 和简单材质构建可调试的 Development 包，记录运行时 Vulkan RHI。在同一手机抓帧并重开，在对应 pass 中找到目标网格 draw，核对输入纹理及输出像素。 | 3–6 人日 |
 | ☑ | M1 · Unity macOS Metal Player | 从最小独立 Player 验证库加载、窗口帧边界和呈现。对首个阻断点制作最小复现，补齐后用带深度测试的纹理索引网格复验。保存并重开捕获，确认目标 draw 及像素。 | 已通过 |
 | ☐ | M2 · Unreal macOS Metal 游戏 | 用独立游戏复用 M1 的场景特征及像素检查。记录 UE 实际使用的 Metal 调用，补齐可复现的缺口，验收 UE 自身的捕获与回放产物。 | 随摸底结果更新 |
-| ☐ | E1 · Unity Editor | M1 通过后验证 Game View 内触发单帧捕获，自动打开 qrenderdoc，并在新捕获中定位该视图的预期 draw。若入口不可用，记录平台判断及所需的项目侧改动。 | 1–2 人日验证入口，插件开发另估 |
+| ☑ | E1 · Unity Editor | 从项目菜单抓取 Play Mode 的 Game View，自动打开 qrenderdoc。退出编辑器后重新打开同一文件，定位目标索引 draw，核对输入纹理与绘制前后的回放像素。 | 已通过 |
 | ☐ | E2 · Unreal Editor | M2 通过后检查目标 UE 版本的 RenderDoc 插件，在 Level Viewport 内触发单帧捕获，自动打开 qrenderdoc，定位该视口的预期 draw。 | 1–2 人日验证入口，插件开发另估 |
 
 **可选的脱机验收 X1**：如果需要拔掉手机后继续分析，将 A2、A3 的同一份文件分别切换到 Mac 本地 MoltenVK 回放。逐份记录所需 Vulkan 特性、扩展和纹理格式，并复用原验收的事件与像素坐标。按捕获文件分别登记兼容结果，待拿到真机文件后估算工期。
@@ -38,7 +38,7 @@
 3. Android 阶段退出原应用，从 Mac 保存的文件重新打开；报告写明实际执行回放的手机。逐个检查目标 draw 前后的像素，并记录 qrenderdoc 选中该事件时的视图。截图用于定位，像素读数用于判定。
 4. 修改驱动后重跑已有 Metal 三角形、Metal compute、Vulkan 三角形及现有单测，在同一条记录中附结果。遇到阻塞时记录首个失败步骤、日志及最小复现，保留里程碑的待验收状态。
 
-验收产物已按里程碑发布到 [GitHub Release][release]。下文给出包内相对路径，五份引擎与真机验收捕获也可单独下载。每个 ZIP 内的 `ARCHIVE-SHA256SUMS` 可逐文件校验；发布附件的摘要见 [SHA256SUMS.txt][checksums]。
+2026-12-27 的验收产物已按里程碑发布到 [GitHub Release][release]。下文给出包内相对路径，五份引擎与真机验收捕获也可单独下载。每个 ZIP 内的 `ARCHIVE-SHA256SUMS` 可逐文件校验；发布附件的摘要见 [SHA256SUMS.txt][checksums]。
 
 | 日期 | 编号 | 提交与运行环境 | 结果 | 捕获、日志与像素报告位置 | 阻塞或后续工作 |
 | --- | --- | --- | --- | --- | --- |
@@ -46,7 +46,8 @@
 | 2026-12-27 | A1-GLES | `96ad080d5`，arm64 Mac，PLC110 / Android 16，ARM Mali-G925-Immortalis MC12，OpenGL ES 3.2 | **通过**。第 29 帧，EID 3，四次 RGBA8 读数均与真机参考完全一致。 | [下载 RDC](https://github.com/nodegetout/renderdoc/releases/download/renderdoc-mac-validation-db63acfed/A1-GLES-android-gles-triangle.rdc) · [A1-GLES 证据包][zip-A1-GLES]（回放报告 `gui-validation.json`、qrenderdoc 远程日志 `qrenderdoc-capture-replay.log`） | 此条覆盖 GLES 3.0 接口和 GLSL ES 3.00 的三角形路径。 |
 | 2026-12-27 | A2 | Unity 6000.7.1f1，构建主机与 arm64 服务均为 `96ad080d5`，PLC110 / Android 16 | **Vulkan 和 OpenGL ES 3 均通过**。两次独立抓帧、退出 Player 后远程回放，核对索引、片元输入纹理与 128×128 输出像素。 | [Vulkan 捕获](https://github.com/nodegetout/renderdoc/releases/download/renderdoc-mac-validation-db63acfed/A2-unity-android-vulkan.rdc) · [GLES 捕获](https://github.com/nodegetout/renderdoc/releases/download/renderdoc-mac-validation-db63acfed/A2-unity-android-opengles.rdc) · [A2 证据包][zip-A2]（双后端独立核验 `independent-verification.json`） | 后续 A3 验证 Unreal Android。 |
 | 2026-12-27 | M1 | `ba21c7c92` 的源码（构建时基线 `96ad080d5`），Unity 6000.7.1f1，arm64 / Apple M4 Pro | **通过**。第 180 帧，目标索引 draw 为 EID 36，绘制前后各 16,384 个像素全部匹配。 | [捕获](https://github.com/nodegetout/renderdoc/releases/download/renderdoc-mac-validation-db63acfed/M1-m1-narrow_frame180.rdc) · [M1 证据包][zip-M1]（qrenderdoc 报告 `qrenderdoc-narrow/qrenderdoc-report.json`） | 验收覆盖当前样例的 Metal 路径。 |
-| 2026-12-27 | E1 | Unity 6000.7.1f1，原签名 arm64 编辑器 / Metal | **阻塞**。内置入口和项目插件两条路径都经过实测；启动预加载后，Game View 的设备仍有 0 个捕获器。 | [E1 证据包][zip-E1]（Game View 证据 `preload/README.md`） | 无编辑器 .rdc，自动打开和 draw 定位待验收。 |
+| 2026-12-27 | E1 初测 | Unity 6000.7.1f1，原签名 arm64 编辑器 / Metal | **阻塞**。内置入口和项目插件两条路径都经过实测；启动预加载后，Game View 的设备仍有 0 个捕获器。 | [E1 证据包][zip-E1]（Game View 证据 `preload/README.md`） | 次日复验见下行。 |
+| 2026-12-28 | E1 | `88fb3501a`，Unity 6000.7.1f1 原签名 arm64 Editor，macOS 27.2.1 / Apple M4 Pro | **通过**。Game View 抓一帧后自动打开 qrenderdoc。退出 Editor 后再次打开文件，EID 11 的索引、输入纹理和绘制前后各 16,384 个 RGB 像素均匹配。 | [Game View 捕获](docs/validation/E1/game-view.rdc) · [自动打开及事件选择](docs/validation/E1/auto-open.json) · [退出后回放](docs/validation/E1/replay-after-exit.json) | 入口为 Unity 项目菜单；回放使用本分支的 qrenderdoc 和 Apple `gpudebug`。 |
 
 ### M1 · Unity macOS Metal Player
 
@@ -74,11 +75,24 @@ arm64 Development Player 在 Apple M4 Pro 上以 Metal 运行。首个阻塞来�
 
 ### E1 · Unity Editor Game View
 
-使用 Unity 6000.7.1f1 自带签名的 arm64 编辑器，在 Apple M4 Pro 上打开场景并进入 Play Mode。Game View 显示了带纹理的索引网格，Unity GPU 回读的四个前景色和背景色均符合预期。[E1 证据包][zip-E1]（画面 `game-view.png`、项目插件日志 `editor-plugin-evidence.txt`）
+**2026-12-28 通过。** Unity 6000.7.1f1 在 Apple M4 Pro 上以 Metal 运行带纹理的索引网格。Play Mode 中，项目菜单 `Tools → RenderDoc → Capture Game View (E1)` 从相机渲染回调抓取一帧。编辑器保存了 10,540,645 字节的 `.rdc`，并自动打开 qrenderdoc。验收脚本在事件浏览器中选中 EID 11。该测试 Editor 正常退出后，另一个 qrenderdoc 进程从磁盘重开同一文件，再次选中 EID 11。捕获 SHA-256 为 `5a62316d630cee1b873fbeb26865e34639613716ded80872d81be8b8b6b2d6c5`。[捕获文件](docs/validation/E1/game-view.rdc) · [编辑器捕获及启动日志](docs/validation/E1/editor-capture.txt) · [退出记录](docs/validation/E1/editor-exit.txt) · [重开后的 GUI 报告](docs/validation/E1/reopened-gui.json)
 
-用 `-load-renderdoc` 启动时，编辑器内置入口报告 `IsInstalled=False`、`IsSupported=False`、`IsLoaded=False`。另从项目菜单触发渲染线程回调，经 `IUnityGraphicsMetalV2` 取得 Unity 当前的 Metal 设备、队列及命令缓冲区，并取得 RenderDoc 应用 API。此时设备已由编辑器创建，RenderDoc 报告 0 个帧捕获器，`StartFrameCapture` 后捕获状态仍为假。E1 保持待验收；本轮未生成编辑器 .rdc，无法验证自动打开或选择 Game View draw。后续集成需在 Unity 创建设备和队列时取得可捕获的对象，或实现对已创建 Metal 对象及资源初态的跟踪。[E1 证据包][zip-E1]（原生入口检测 `editor-stock-evidence.txt`、捕获器日志 `renderdoc-plugin.log`、可重建项目 `e1-project.zip`）
+**捕获器为 0 的原因。** 初测中，Unity 内置的 RenderDoc 入口报告 `IsSupported=False`。即使项目原生插件已在图形初始化前加载 RenderDoc，编辑器最终选用的原生 Metal 设备仍未注册帧捕获器。检查此版本的编辑器二进制可见，`CreateMetalGfxDevice → UnityGetMetalDevice → GetMetalDevice` 会通过 `MTLCopyAllDevices` 枚举设备，另有显示器偏好及系统默认设备等选择路径。运行记录确认选中了 Apple M4 Pro，具体返回设备的分支无法仅凭日志判定。`UnityGetMetalCommandQueue` 在所选设备上调用 `newCommandQueueWithMaxCommandBufferCount:` 并缓存队列。[原始初测证据包][zip-E1] · [设备与队列调用记录](docs/validation/E1/device-path.txt)
 
-另测了 Unity 官方原生插件启动预加载。插件在 `UnityPluginLoad` 时已加载同一个固定版本的 RenderDoc，此时 Unity 的渲染器为 Null。20 ms 后，图形初始化回调报告 Metal；第 63 帧从 Game View 再次看到同一个设备。此时捕获器仍为 0。仅将插件提前加载不足以完成 E1，后续需跟踪编辑器实际的设备获取路径，并在资源创建和命令提交前建立捕获跟踪。[E1 证据包][zip-E1]（预加载实测及复现项目 `preload/README.md`） · [Unity 预加载接口说明](https://docs.unity3d.com/cn/6000.0/ScriptReference/PluginImporter-isPreloaded.html)
+**项目侧接入。** 在 Game View 渲染线程上通过 Unity 的公开接口 `IUnityGraphicsMetalV2` 取得当前设备、队列及命令缓冲区，用新增的 `RENDERDOC_RegisterMetalCaptureQueue` 注册该队列。捕获开始、结束两处均核对了队列所属设备、命令缓冲区所属队列和设备。日志记录捕获状态为 1，Unity 提交了同一命令缓冲区，随后 RenderDoc 成功保存。该路径使用 `MTLCaptureManager` 录制队列，并将 Apple GPU trace 嵌入 RDC；在配有 `gpudebug` 的 Mac 上用本分支构建回放。验收覆盖示例相机的 Built-in Render Pipeline 和二维 RGBA8 颜色附件。旧版 Release 早于该捕获格式。[项目源码与构建脚本](docs/validation/E1/unity-project-source.zip) · [Unity Game View 截图](docs/validation/E1/unity-game-view.png) · [qrenderdoc 选中 EID 11](docs/validation/E1/qrenderdoc-event11.png)
+
+**事件和像素。** EID 10 的三个索引绘制红色背景小三角。EID 11 在同一张 128 × 128 的 `A2_Offscreen_RGBA8_128` 上绘制带纹理的四边形。回放读回六个 UInt16 索引 `2, 0, 3, 3, 0, 1`，片元槽 0 的 2 × 2 纹理 `A2_Quadrants_RGBA8` 与原始 16 字节一致。EID 15 将结果绘入最终 Game View。下表使用验收脚本的附件坐标，各通道以十六进制 RGB8 表示。两个事件的完整 RGB 图像分别与独立录制的 Apple GPU 回放逐像素一致，容差为零。[索引、纹理与完整图像校验](docs/validation/E1/replay-after-exit.json) · [EID 10 图像](docs/validation/E1/event10.png) · [EID 11 图像](docs/validation/E1/event11.png) · [最终 Game View 颜色附件](docs/validation/E1/game-view-blit.png)
+
+| 附件坐标 | EID 10 后 | EID 11 后 |
+| --- | --- | --- |
+| (44, 44) | `10 20 30` | `E0 30 20` |
+| (84, 44) | `10 20 30` | `28 C8 48` |
+| (44, 84) | `10 20 30` | `28 58 E8` |
+| (84, 84) | `10 20 30` | `F0 C0 38` |
+| (7, 64)，小三角内 | `E0 30 20` | `E0 30 20` |
+| (8, 8)，背景 | `10 20 30` | `10 20 30` |
+
+核心单测通过 58 个用例，qrenderdoc 单测通过 6 个用例，Python 绑定一致性检查通过。原有 Metal 三角形、Metal compute 和 MoltenVK 三角形均已重新抓取并通过回放校验。[回归日志与报告](docs/validation/E1/regression) · [复现步骤与校验和](docs/validation/E1/README.md)
 
 ### A1 真机复核记录
 

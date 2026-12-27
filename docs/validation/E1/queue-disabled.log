@@ -1,0 +1,13 @@
+PASS: library and capture template supplied
+PASS: create raw Metal queues before loading RenderDoc
+PASS: load RenderDoc
+PASS: resolve capture API and both queue exports
+PASS: reject missing device
+PASS: register raw device and queue
+PASS: reject a second queue for the same device
+PASS: reject unregistering a different queue
+PASS: end without start reports inactive
+PASS: inactive end leaves capture count unchanged
+PASS: Apple start failure leaves capture count unchanged
+PASS: unregister raw device and queue
+PASS: unregister is harmless when already detached

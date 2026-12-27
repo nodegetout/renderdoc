@@ -1,0 +1,16 @@
+gpudebug> Name         Label               Summary                                Actions
+───────────  ──────────────────  ─────────────────────────────────────  ───────────
+pipeline     "Hidden/BlitCopy"   @rps0                                         info
+vertex       "xlatMtlMain"       4 buffers, 1 texture, 1 sampler                 go
+fragment     "xlatMtlMain"       2 buffers, 10 textures, 8 samplers              go
+color0       "GameView RT"       @tex6 2491x1557 BGRA8Unorm             info, fetch
+depth        "GameView RT (2)"   @tex7 2491x1557 Depth32Float_Stencil8  info, fetch
+stencil      "GameView RT (2)"   @tex7 2491x1557 Depth32Float_Stencil8  info, fetch
+indexBuffer  "ScratchBuffer0_4"  @buf6                                  info, fetch
+(7 items)
+
+Links:
+  :a   /api_calls/api73
+gpudebug commands/cb0/grp0/grp0/grp0/grp0/grp0/grp1/re0/draw0> Fetched /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E1-next/apple-replay/game-view-color.png (56.0 KiB)
+gpudebug commands/cb0/grp0/grp0/grp0/grp0/grp0/grp1/re0/draw0> Replayer ready.
+Session 75 terminated.

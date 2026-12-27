@@ -1,0 +1,103 @@
+{
+  "qrenderdoc_pid": 67371,
+  "passed": true,
+  "capture": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E1-next/game-view-20261227-165201570_capture.rdc",
+  "draws": [
+    {
+      "eid": 10,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:] (xlatMtlMain / xlatMtlMain)",
+      "indices": 3,
+      "indexed": true
+    },
+    {
+      "eid": 11,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:] (xlatMtlMain / xlatMtlMain)",
+      "indices": 6,
+      "indexed": true
+    },
+    {
+      "eid": 15,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:] (xlatMtlMain / xlatMtlMain)",
+      "indices": 6,
+      "indexed": true
+    }
+  ],
+  "target_eid": 11,
+  "target_texture": "ResourceId::1000000000000000022",
+  "previous_draw_eid": 10,
+  "before": {
+    "eid": 10,
+    "pixels": {
+      "(44, 44)": [
+        16,
+        32,
+        48
+      ],
+      "(84, 44)": [
+        16,
+        32,
+        48
+      ],
+      "(44, 84)": [
+        16,
+        32,
+        48
+      ],
+      "(84, 84)": [
+        16,
+        32,
+        48
+      ],
+      "(7, 64)": [
+        224,
+        48,
+        32
+      ],
+      "(8, 8)": [
+        16,
+        32,
+        48
+      ]
+    },
+    "rgb_sha256": "da06606d10650e781998a627917f4e9008a7bbff7caa22a6b8ed861c6fe5213f",
+    "reference_rgb_sha256": "da06606d10650e781998a627917f4e9008a7bbff7caa22a6b8ed861c6fe5213f"
+  },
+  "after": {
+    "eid": 11,
+    "pixels": {
+      "(44, 44)": [
+        224,
+        48,
+        32
+      ],
+      "(84, 44)": [
+        40,
+        200,
+        72
+      ],
+      "(44, 84)": [
+        40,
+        88,
+        232
+      ],
+      "(84, 84)": [
+        240,
+        192,
+        56
+      ],
+      "(7, 64)": [
+        224,
+        48,
+        32
+      ],
+      "(8, 8)": [
+        16,
+        32,
+        48
+      ]
+    },
+    "rgb_sha256": "7f252ac66f801bb2ad2d80431f88ad74484da3fb117aa142f89405d366c807d9",
+    "reference_rgb_sha256": "7f252ac66f801bb2ad2d80431f88ad74484da3fb117aa142f89405d366c807d9"
+  },
+  "selected_event_name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:] (xlatMtlMain / xlatMtlMain)"
+}
