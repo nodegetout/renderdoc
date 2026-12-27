@@ -27,6 +27,8 @@
 
 static MetalHook metalhook;
 
+void InstallMetalFunctionConstantTracking();
+
 static void MetalHooked(void *handle, const char *)
 {
   RDCDEBUG("Metal library hooked");
@@ -39,6 +41,7 @@ static void MetalHooked(void *handle, const char *)
   RDCASSERT(!RenderDoc::Inst().IsReplayApp());
 
   MetalHook::RegisterGlobalNonHookedMetalFunctions();
+  InstallMetalFunctionConstantTracking();
 }
 
 void MetalHook::RegisterHooks()

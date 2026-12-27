@@ -132,8 +132,11 @@
 
 - (void)addScheduledHandler:(MTLCommandBufferHandler)block
 {
-  METAL_NOT_HOOKED();
-  return [self.real addScheduledHandler:block];
+  // The real command buffer holds the lifetime sentinel until the callback returns.
+  __unsafe_unretained ObjCBridgeMTLCommandBuffer *wrapped = self;
+  [self.real addScheduledHandler:^(id<MTLCommandBuffer> buffer) {
+    block(wrapped);
+  }];
 }
 
 - (void)presentDrawable:(id<MTLDrawable>)drawable
@@ -143,28 +146,28 @@
 
 - (void)presentDrawable:(id<MTLDrawable>)drawable atTime:(CFTimeInterval)presentationTime
 {
-  METAL_NOT_HOOKED();
-  return [self.real presentDrawable:drawable atTime:presentationTime];
+  GetWrapped(self)->presentDrawableAtTime((MTL::Drawable *)drawable, presentationTime);
 }
 
 - (void)presentDrawable:(id<MTLDrawable>)drawable
     afterMinimumDuration:(CFTimeInterval)duration
     API_AVAILABLE(macos(10.15.4), ios(10.3), macCatalyst(13.4))
 {
-  METAL_NOT_HOOKED();
-  return [self.real presentDrawable:drawable afterMinimumDuration:duration];
+  GetWrapped(self)->presentDrawableAfterMinimumDuration((MTL::Drawable *)drawable, duration);
 }
 
 - (void)waitUntilScheduled
 {
-  METAL_NOT_HOOKED();
-  return [self.real waitUntilScheduled];
+  [self.real waitUntilScheduled];
 }
 
 - (void)addCompletedHandler:(MTLCommandBufferHandler)block
 {
-  METAL_NOT_HOOKED();
-  return [self.real addCompletedHandler:block];
+  // The real command buffer holds the lifetime sentinel until the callback returns.
+  __unsafe_unretained ObjCBridgeMTLCommandBuffer *wrapped = self;
+  [self.real addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
+    block(wrapped);
+  }];
 }
 
 - (void)waitUntilCompleted
@@ -279,14 +282,12 @@
 
 - (void)pushDebugGroup:(NSString *)string API_AVAILABLE(macos(10.13), ios(11.0))
 {
-  METAL_NOT_HOOKED();
-  return [self.real pushDebugGroup:string];
+  [self.real pushDebugGroup:string];
 }
 
 - (void)popDebugGroup API_AVAILABLE(macos(10.13), ios(11.0))
 {
-  METAL_NOT_HOOKED();
-  return [self.real popDebugGroup];
+  [self.real popDebugGroup];
 }
 
 - (void)useResidencySet:(id<MTLResidencySet>)residencySet API_AVAILABLE(macos(15.0), ios(18.0))

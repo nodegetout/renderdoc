@@ -26,6 +26,10 @@ set(sources
     metal_command_buffer.cpp
     metal_command_buffer.h
     metal_command_buffer_bridge.mm
+    metal_depth_stencil.h
+    metal_depth_stencil.cpp
+    metal_depth_stencil_bridge.mm
+    metal_sampler_bridge.mm
     metal_compute.cpp
     metal_compute.h
     metal_compute_bridge.mm

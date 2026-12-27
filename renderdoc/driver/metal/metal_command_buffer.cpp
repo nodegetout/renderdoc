@@ -48,9 +48,17 @@ bool WrappedMTLCommandBuffer::Serialise_blitCommandEncoder(SerialiserType &ser,
 
   SERIALISE_CHECK_READ_ERRORS();
 
-  if(IsReplayingAndReading())
+  if(IsReplayingAndReading() && m_Device->AllowReplayCommands())
   {
-    // TODO: implement RD MTL replay
+    if(!CommandBuffer)
+      return false;
+    MTL::BlitCommandEncoder *realEncoder = Unwrap(CommandBuffer)->blitCommandEncoder();
+    if(!realEncoder)
+      return false;
+    realEncoder->retain();
+    WrappedMTLBlitCommandEncoder *wrappedEncoder;
+    GetResourceManager()->WrapResource(BlitCommandEncoder, realEncoder, wrappedEncoder);
+    wrappedEncoder->SetCommandBuffer(CommandBuffer);
   }
   return true;
 }
@@ -59,6 +67,9 @@ WrappedMTLBlitCommandEncoder *WrappedMTLCommandBuffer::blitCommandEncoder()
 {
   MTL::BlitCommandEncoder *realMTLBlitCommandEncoder;
   SERIALISE_TIME_CALL(realMTLBlitCommandEncoder = Unwrap(this)->blitCommandEncoder());
+  if(!realMTLBlitCommandEncoder)
+    return NULL;
+
   WrappedMTLBlitCommandEncoder *wrappedMTLBlitCommandEncoder;
   ResourceId id = GetResourceManager()->WrapResource(ResourceId(), realMTLBlitCommandEncoder,
                                                      wrappedMTLBlitCommandEncoder);
@@ -86,6 +97,23 @@ WrappedMTLBlitCommandEncoder *WrappedMTLCommandBuffer::blitCommandEncoder()
   return wrappedMTLBlitCommandEncoder;
 }
 
+static void PreservePartialReplayAttachment(RDMTL::RenderPassAttachmentDescriptor &attachment)
+{
+  if(!attachment.texture)
+    return;
+
+  const bool memoryless = Unwrap(attachment.texture)->storageMode() == MTL::StorageModeMemoryless;
+  if(attachment.resolveTexture)
+  {
+    attachment.storeAction = memoryless ? MTL::StoreActionMultisampleResolve
+                                        : MTL::StoreActionStoreAndMultisampleResolve;
+  }
+  else
+  {
+    attachment.storeAction = memoryless ? MTL::StoreActionDontCare : MTL::StoreActionStore;
+  }
+}
+
 template <typename SerialiserType>
 bool WrappedMTLCommandBuffer::Serialise_renderCommandEncoderWithDescriptor(
     SerialiserType &ser, WrappedMTLRenderCommandEncoder *encoder,
@@ -105,6 +133,17 @@ bool WrappedMTLCommandBuffer::Serialise_renderCommandEncoderWithDescriptor(
     if(!CommandBuffer)
       return false;
 
+    const bool partialPass = m_Device->IsPartialReplayRenderPass(RenderCommandEncoder);
+    if(partialPass)
+    {
+      // The capture can choose the store action after the selected event. A shortened pass
+      // still needs to preserve its outputs so the texture viewer can inspect that event.
+      for(auto &attachment : descriptor.colorAttachments)
+        PreservePartialReplayAttachment(attachment);
+      PreservePartialReplayAttachment(descriptor.depthAttachment);
+      PreservePartialReplayAttachment(descriptor.stencilAttachment);
+    }
+
     MTL::RenderPassDescriptor *mtlDescriptor(descriptor);
     MTL::RenderCommandEncoder *realEncoder = Unwrap(CommandBuffer)->renderCommandEncoder(mtlDescriptor);
     mtlDescriptor->release();
@@ -115,6 +154,7 @@ bool WrappedMTLCommandBuffer::Serialise_renderCommandEncoderWithDescriptor(
     WrappedMTLRenderCommandEncoder *wrappedEncoder;
     GetResourceManager()->WrapResource(RenderCommandEncoder, realEncoder, wrappedEncoder);
     wrappedEncoder->SetCommandBuffer(CommandBuffer);
+    wrappedEncoder->m_ReplayPartialPass = partialPass;
 
     ActionDescription action;
     action.customName = "Begin Render Pass";
@@ -165,14 +205,17 @@ WrappedMTLRenderCommandEncoder *WrappedMTLCommandBuffer::renderCommandEncoderWit
     MetalResourceRecord *encoderRecord =
         GetResourceManager()->AddResourceRecord(wrappedMTLRenderCommandEncoder);
 
-    for(int i = 0; i < descriptor.colorAttachments.count(); ++i)
-    {
-      WrappedMTLTexture *texture = descriptor.colorAttachments[i].texture;
-      if(texture != NULL)
-      {
-        bufferRecord->MarkResourceFrameReferenced(GetResID(texture), eFrameRef_Read);
-      }
-    }
+    auto markAttachment = [bufferRecord](const RDMTL::RenderPassAttachmentDescriptor &attachment) {
+      if(attachment.texture)
+        bufferRecord->MarkResourceFrameReferenced(GetResID(attachment.texture), eFrameRef_Read);
+      if(attachment.resolveTexture)
+        bufferRecord->MarkResourceFrameReferenced(GetResID(attachment.resolveTexture),
+                                                  eFrameRef_Read);
+    };
+    for(const auto &attachment : descriptor.colorAttachments)
+      markAttachment(attachment);
+    markAttachment(descriptor.depthAttachment);
+    markAttachment(descriptor.stencilAttachment);
   }
   else
   {
@@ -210,6 +253,24 @@ bool WrappedMTLCommandBuffer::Serialise_presentDrawable(SerialiserType &ser,
 void WrappedMTLCommandBuffer::presentDrawable(MTL::Drawable *drawable)
 {
   SERIALISE_TIME_CALL(Unwrap(this)->presentDrawable(drawable));
+  RecordPresent(drawable);
+}
+
+void WrappedMTLCommandBuffer::presentDrawableAtTime(MTL::Drawable *drawable, double presentationTime)
+{
+  SERIALISE_TIME_CALL(Unwrap(this)->presentDrawableAtTime(drawable, presentationTime));
+  RecordPresent(drawable);
+}
+
+void WrappedMTLCommandBuffer::presentDrawableAfterMinimumDuration(MTL::Drawable *drawable,
+                                                                  double duration)
+{
+  SERIALISE_TIME_CALL(Unwrap(this)->presentDrawableAfterMinimumDuration(drawable, duration));
+  RecordPresent(drawable);
+}
+
+void WrappedMTLCommandBuffer::RecordPresent(MTL::Drawable *drawable)
+{
   if(IsCaptureMode(m_State))
   {
     MetalDrawableInfo info = m_Device->UnregisterDrawableInfo(drawable);
@@ -258,6 +319,8 @@ bool WrappedMTLCommandBuffer::Serialise_commit(SerialiserType &ser)
 
 void WrappedMTLCommandBuffer::commit()
 {
+  if(IsCaptureMode(m_State))
+    m_Device->FlushDrawablePresents();
   MTL::CommandBuffer *mtlCommandBuffer = Unwrap(this);
   bool isCapture = IsCaptureMode(m_State);
   // During capture keep the real resource alive

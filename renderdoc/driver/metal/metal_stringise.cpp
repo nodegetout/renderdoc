@@ -101,7 +101,7 @@ rdcstr DoStringise(const MetalChunk &el)
                                "MTLDevice::newBinaryArchiveWithDescriptor");
     STRINGISE_ENUM_CLASS_NAMED(MTLLibrary_newFunctionWithName, "MTLLibrary::newFunctionWithName");
     STRINGISE_ENUM_CLASS_NAMED(MTLLibrary_newFunctionWithName_constantValues,
-                               "MTLLibrary::newFunctionWithName");
+                               "MTLLibrary::newFunctionWithName:constantValues:error:");
     STRINGISE_ENUM_CLASS_NAMED(MTLLibrary_newFunctionWithDescriptor,
                                "MTLLibrary::newFunctionWithDescriptor");
     STRINGISE_ENUM_CLASS_NAMED(MTLLibrary_newIntersectionFunctionWithDescriptor,
@@ -1242,7 +1242,7 @@ rdcstr DoStringise(const MTL::DispatchType &el)
 template <>
 rdcstr DoStringise(const MetalResourceType &el)
 {
-  RDCCOMPILE_ASSERT((uint32_t)MetalResourceType::eResMax == 13, "MetalResourceType changed");
+  RDCCOMPILE_ASSERT((uint32_t)MetalResourceType::eResMax == 14, "MetalResourceType changed");
   BEGIN_ENUM_STRINGISE(MetalResourceType);
   {
     STRINGISE_ENUM(eResUnknown);
@@ -1258,6 +1258,7 @@ rdcstr DoStringise(const MetalResourceType &el)
     STRINGISE_ENUM(eResBlitCommandEncoder);
     STRINGISE_ENUM(eResComputeCommandEncoder);
     STRINGISE_ENUM(eResComputePipelineState);
+    STRINGISE_ENUM(eResDepthStencilState);
   }
   END_ENUM_STRINGISE();
 }

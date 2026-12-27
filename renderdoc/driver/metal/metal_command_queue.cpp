@@ -66,6 +66,15 @@ WrappedMTLCommandBuffer *WrappedMTLCommandQueue::commandBuffer()
 {
   MTL::CommandBuffer *realMTLCommandBuffer;
   SERIALISE_TIME_CALL(realMTLCommandBuffer = Unwrap(this)->commandBuffer());
+  return RecordCommandBuffer(realMTLCommandBuffer);
+}
+
+WrappedMTLCommandBuffer *WrappedMTLCommandQueue::RecordCommandBuffer(
+    MTL::CommandBuffer *realMTLCommandBuffer)
+{
+  if(!realMTLCommandBuffer)
+    return NULL;
+
   WrappedMTLCommandBuffer *wrappedMTLCommandBuffer;
   ResourceId id = GetResourceManager()->WrapResource(ResourceId(), realMTLCommandBuffer,
                                                      wrappedMTLCommandBuffer);

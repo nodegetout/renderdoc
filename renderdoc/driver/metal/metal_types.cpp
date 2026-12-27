@@ -22,6 +22,7 @@
  * THE SOFTWARE.
  ******************************************************************************/
 
+#include "metal_depth_stencil.h"
 #include "metal_types.h"
 #include "metal_blit_command_encoder.h"
 #include "metal_buffer.h"
@@ -40,6 +41,8 @@
 RDCCOMPILE_ASSERT(sizeof(NS::Integer) == sizeof(std::intptr_t), "NS::Integer size does not match");
 RDCCOMPILE_ASSERT(sizeof(NS::UInteger) == sizeof(std::uintptr_t),
                   "NS::UInteger size does not match");
+
+void AttachObjCBridgeLifetime(id real, id bridge);
 
 #define calcoffset(TYPE, ELEMENT) ((size_t) & (((TYPE *)0)->ELEMENT))
 
@@ -67,15 +70,11 @@ RDCCOMPILE_ASSERT(sizeof(NS::UInteger) == sizeof(std::uintptr_t),
     {                                                                                             \
       RDCFATAL("'%s' objc != m_ObjcBridge %p != %p", className, objc, &wrappedCPP->m_ObjcBridge); \
     }                                                                                             \
-    MTL::CPPTYPE *real = (MTL::CPPTYPE *)wrappedCPP->m_Real;                                      \
-    if(real)                                                                                      \
-    {                                                                                             \
-      objc_setAssociatedObject((id)real, objc, objc, OBJC_ASSOCIATION_RETAIN);                    \
-      ((MTL::CPPTYPE *)objc)->release();                                                          \
-    }                                                                                             \
+    AttachObjCBridgeLifetime((id)wrappedCPP->m_Real, objc);                                        \
   }                                                                                               \
   void DeallocateObjCBridge(WrappedMTL##CPPTYPE *wrappedCPP)                                      \
   {                                                                                               \
+    objc_destructInstance((id)wrappedCPP);                                                       \
     wrappedCPP->m_ObjcBridge = NULL;                                                              \
     wrappedCPP->m_Real = NULL;                                                                    \
     wrappedCPP->GetResourceManager()->ReleaseWrappedResource(wrappedCPP);                         \
@@ -447,9 +446,16 @@ void LinkedFunctions::CopyTo(MTL::LinkedFunctions *objc)
   objc->setPrivateFunctions(CreateUnwrappedNSArray<MTL::Function *>(privateFunctions));
 }
 
+static WrappedMTLFunction *GetTrackedFunction(MTL::Function *function)
+{
+  if(object_getClass((id)function) == objc_lookUpClass("ObjCBridgeMTLFunction"))
+    return GetWrapped(function);
+  return NULL;
+}
+
 RenderPipelineDescriptor::RenderPipelineDescriptor(MTL::RenderPipelineDescriptor *objc)
-    : vertexFunction(GetWrapped(objc->vertexFunction())),
-      fragmentFunction(GetWrapped(objc->fragmentFunction())),
+    : vertexFunction(GetTrackedFunction(objc->vertexFunction())),
+      fragmentFunction(GetTrackedFunction(objc->fragmentFunction())),
       vertexDescriptor(objc->vertexDescriptor()),
       sampleCount(objc->sampleCount()),
       rasterSampleCount(objc->rasterSampleCount()),

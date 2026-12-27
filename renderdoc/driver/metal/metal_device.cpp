@@ -114,6 +114,9 @@ WrappedMTLDevice::~WrappedMTLDevice()
   delete m_DummyReplayComputeCommandEncoder;
   delete m_DummyReplayBlitCommandEncoder;
 
+  for(const auto &sampler : m_ReplaySamplers)
+    sampler.second->release();
+
   m_ResourceManager->ReleaseResource(GetResID(this));
   m_ResourceManager->Shutdown();
   delete m_ResourceManager;
@@ -125,22 +128,101 @@ WrappedMTLDevice::~WrappedMTLDevice()
 IMP WrappedMTLDevice::g_real_CAMetalLayer_nextDrawable;
 uint64_t WrappedMTLDevice::g_nextDrawableTLSSlot;
 
+namespace
+{
+Threading::CriticalSection drawableHookLock;
+rdcflatmap<rdcpair<Class, SEL>, IMP> drawablePresentImplementations;
+
+IMP GetDrawablePresentImplementation(id drawable, SEL selector)
+{
+  SCOPED_LOCK(drawableHookLock);
+  for(Class cls = object_getClass(drawable); cls; cls = class_getSuperclass(cls))
+  {
+    auto it = drawablePresentImplementations.find(make_rdcpair(cls, selector));
+    if(it != drawablePresentImplementations.end())
+      return it->second;
+  }
+  return NULL;
+}
+
+void TrackDirectDrawablePresent(id drawable)
+{
+  CA::MetalDrawable *metalDrawable = (CA::MetalDrawable *)drawable;
+  CA::MetalLayer *layer = metalDrawable->layer();
+  if(!layer)
+    return;
+
+  MTL::Device *device = layer->device();
+  if(object_getClass(device) == objc_getClass("ObjCBridgeMTLDevice"))
+    GetWrapped(device)->QueueDrawablePresent(metalDrawable);
+}
+
+void HookedDrawablePresent(id drawable, SEL selector)
+{
+  TrackDirectDrawablePresent(drawable);
+  auto present = (void (*)(id, SEL))GetDrawablePresentImplementation(drawable, selector);
+  present(drawable, selector);
+}
+
+void HookedDrawablePresentTimed(id drawable, SEL selector, double interval)
+{
+  TrackDirectDrawablePresent(drawable);
+  auto present = (void (*)(id, SEL, double))GetDrawablePresentImplementation(drawable, selector);
+  present(drawable, selector, interval);
+}
+
+void HookDirectDrawablePresent(CA::MetalDrawable *drawable)
+{
+  const struct
+  {
+    const char *name;
+    IMP hook;
+  } selectors[] = {
+      {"present", (IMP)HookedDrawablePresent},
+      {"presentAtTime:", (IMP)HookedDrawablePresentTimed},
+      {"presentAfterMinimumDuration:", (IMP)HookedDrawablePresentTimed},
+  };
+
+  Class cls = object_getClass((id)drawable);
+  SCOPED_LOCK(drawableHookLock);
+  for(const auto &selector : selectors)
+  {
+    SEL sel = sel_registerName(selector.name);
+    Method method = class_getInstanceMethod(cls, sel);
+    if(!method)
+      continue;
+    IMP original = method_getImplementation(method);
+    if(original == selector.hook)
+      continue;
+    drawablePresentImplementations[make_rdcpair(cls, sel)] = original;
+    class_replaceMethod(cls, sel, selector.hook, method_getTypeEncoding(method));
+  }
+}
+}    // namespace
+
 CA::MetalDrawable *hooked_CAMetalLayer_nextDrawable(id self, SEL _cmd)
 {
   CA::MetalLayer *mtlLayer = (CA::MetalLayer *)self;
   MTL::Device *mtlDevice = mtlLayer->device();
+  using NextDrawable = CA::MetalDrawable *(*)(id, SEL);
+  auto nextDrawable = (NextDrawable)WrappedMTLDevice::g_real_CAMetalLayer_nextDrawable;
+  if(object_getClass(mtlDevice) != objc_getClass("ObjCBridgeMTLDevice"))
+    return nextDrawable(self, _cmd);
+
   WrappedMTLDevice *device = GetWrapped(mtlDevice);
-  RDCASSERT(object_getClass(mtlDevice) == objc_getClass("ObjCBridgeMTLDevice"));
+  device->FlushDrawablePresents();
   device->RegisterMetalLayer(mtlLayer);
   mtlLayer->setFramebufferOnly(false);
 
   RDCASSERTEQUAL(Threading::GetTLSValue(WrappedMTLDevice::g_nextDrawableTLSSlot), 0);
   Threading::SetTLSValue(WrappedMTLDevice::g_nextDrawableTLSSlot, (void *)(uintptr_t) true);
-  CA::MetalDrawable *caMtlDrawable =
-      ((CA::MetalDrawable * (*)(id, SEL)) WrappedMTLDevice::g_real_CAMetalLayer_nextDrawable)(self,
-                                                                                              _cmd);
-  device->RegisterDrawableInfo(caMtlDrawable);
-  Threading::SetTLSValue(WrappedMTLDevice::g_nextDrawableTLSSlot, (void *)(uintptr_t) false);
+  CA::MetalDrawable *caMtlDrawable = nextDrawable(self, _cmd);
+  Threading::SetTLSValue(WrappedMTLDevice::g_nextDrawableTLSSlot, NULL);
+  if(caMtlDrawable)
+  {
+    HookDirectDrawablePresent(caMtlDrawable);
+    device->RegisterDrawableInfo(caMtlDrawable);
+  }
   return caMtlDrawable;
 }
 
@@ -228,6 +310,14 @@ WrappedMTLCommandQueue *WrappedMTLDevice::newCommandQueue()
 {
   MTL::CommandQueue *realMTLCommandQueue;
   SERIALISE_TIME_CALL(realMTLCommandQueue = Unwrap(this)->newCommandQueue());
+  return RecordCommandQueue(realMTLCommandQueue);
+}
+
+WrappedMTLCommandQueue *WrappedMTLDevice::RecordCommandQueue(MTL::CommandQueue *realMTLCommandQueue)
+{
+  if(!realMTLCommandQueue)
+    return NULL;
+
   WrappedMTLCommandQueue *wrappedMTLCommandQueue;
   ResourceId id =
       GetResourceManager()->WrapResource(ResourceId(), realMTLCommandQueue, wrappedMTLCommandQueue);
@@ -263,16 +353,35 @@ bool WrappedMTLDevice::Serialise_newDefaultLibrary(SerialiserType &ser, WrappedM
     NS::Bundle *mainAppBundle = NS::Bundle::mainBundle();
     NS::String *defaultLibaryPath = mainAppBundle->pathForResource(defaultType, metallibExt);
     NS::Data *fileData = NS::Data::dataWithContentsOfFile(defaultLibaryPath);
-    dispatch_data_t dispatchData =
-        dispatch_data_create(fileData->bytes(), fileData->length(), dispatch_get_main_queue(),
-                             DISPATCH_DATA_DESTRUCTOR_DEFAULT);
-    NS::Data *nsData = (NS::Data *)dispatchData;
-    data.assign((byte *)nsData->bytes(), nsData->length());
-    dispatch_release(dispatchData);
-    defaultType->release();
-    metallibExt->release();
+    if(fileData)
+      data.assign((const byte *)fileData->bytes(), fileData->length());
   }
+  return Serialise_LibraryBytes(ser, library, data);
+}
 
+template <typename SerialiserType>
+bool WrappedMTLDevice::Serialise_newLibraryWithData(SerialiserType &ser, WrappedMTLLibrary *library,
+                                                    void *libraryData, NS::Error **error)
+{
+  bytebuf data;
+  if(ser.IsWriting())
+  {
+    const void *bytes = NULL;
+    size_t length = 0;
+    dispatch_data_t mapping = dispatch_data_create_map((dispatch_data_t)libraryData, &bytes, &length);
+    if(mapping)
+    {
+      data.assign((const byte *)bytes, length);
+      dispatch_release(mapping);
+    }
+  }
+  return Serialise_LibraryBytes(ser, library, data);
+}
+
+template <typename SerialiserType>
+bool WrappedMTLDevice::Serialise_LibraryBytes(SerialiserType &ser, WrappedMTLLibrary *library,
+                                              bytebuf &data)
+{
   SERIALISE_ELEMENT_LOCAL(Device, this);
   SERIALISE_ELEMENT_LOCAL(Library, GetResID(library)).TypedAs("MTLLibrary"_lit);
   SERIALISE_ELEMENT(data);
@@ -302,6 +411,8 @@ WrappedMTLLibrary *WrappedMTLDevice::newDefaultLibrary()
   MTL::Library *realMTLLibrary;
 
   SERIALISE_TIME_CALL(realMTLLibrary = Unwrap(this)->newDefaultLibrary());
+  if(!realMTLLibrary)
+    return NULL;
   WrappedMTLLibrary *wrappedMTLLibrary;
   ResourceId id = GetResourceManager()->WrapResource(ResourceId(), realMTLLibrary, wrappedMTLLibrary);
   if(IsCaptureMode(m_State))
@@ -323,6 +434,25 @@ WrappedMTLLibrary *WrappedMTLDevice::newDefaultLibrary()
     //     GetResourceManager()->AddLiveResource(id, wrappedMTLLibrary);
   }
   return wrappedMTLLibrary;
+}
+
+WrappedMTLLibrary *WrappedMTLDevice::newLibraryWithData(void *libraryData, NS::Error **error)
+{
+  MTL::Library *realLibrary = NULL;
+  SERIALISE_TIME_CALL(realLibrary = Unwrap(this)->newLibrary((dispatch_data_t)libraryData, error));
+  if(!realLibrary)
+    return NULL;
+
+  WrappedMTLLibrary *library = NULL;
+  GetResourceManager()->WrapResource(ResourceId(), realLibrary, library);
+  if(IsCaptureMode(m_State))
+  {
+    CACHE_THREAD_SERIALISER();
+    SCOPED_SERIALISE_CHUNK(MetalChunk::MTLDevice_newLibraryWithData);
+    Serialise_newLibraryWithData(ser, library, libraryData, error);
+    GetResourceManager()->AddResourceRecord(library)->AddChunk(scope.Get());
+  }
+  return library;
 }
 
 template <typename SerialiserType>
@@ -475,14 +605,11 @@ bool WrappedMTLDevice::Serialise_newRenderPipelineStateWithDescriptor(
   return true;
 }
 
-WrappedMTLRenderPipelineState *WrappedMTLDevice::newRenderPipelineStateWithDescriptor(
-    RDMTL::RenderPipelineDescriptor &descriptor, NS::Error **error)
+WrappedMTLRenderPipelineState *WrappedMTLDevice::RecordRenderPipelineState(
+    MTL::RenderPipelineState *realMTLRenderPipelineState, RDMTL::RenderPipelineDescriptor &descriptor)
 {
-  MTL::RenderPipelineDescriptor *realDescriptor(descriptor);
-  MTL::RenderPipelineState *realMTLRenderPipelineState;
-  SERIALISE_TIME_CALL(realMTLRenderPipelineState =
-                          Unwrap(this)->newRenderPipelineState(realDescriptor, error));
-  realDescriptor->release();
+  if(!realMTLRenderPipelineState)
+    return NULL;
 
   WrappedMTLRenderPipelineState *wrappedMTLRenderPipelineState;
   ResourceId id = GetResourceManager()->WrapResource(ResourceId(), realMTLRenderPipelineState,
@@ -494,7 +621,7 @@ WrappedMTLRenderPipelineState *WrappedMTLDevice::newRenderPipelineStateWithDescr
       CACHE_THREAD_SERIALISER();
       SCOPED_SERIALISE_CHUNK(MetalChunk::MTLDevice_newRenderPipelineStateWithDescriptor);
       Serialise_newRenderPipelineStateWithDescriptor(ser, wrappedMTLRenderPipelineState, descriptor,
-                                                     error);
+                                                     NULL);
       chunk = scope.Get();
     }
 
@@ -818,3 +945,6 @@ INSTANTIATE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLDevice, WrappedMTLTexture 
 INSTANTIATE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLDevice, WrappedMTLBuffer *,
                                             newBufferWithBytes, const void *pointer,
                                             NS::UInteger length, MTL::ResourceOptions options);
+
+INSTANTIATE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLDevice, WrappedMTLLibrary *,
+                                            newLibraryWithData, void *libraryData, NS::Error **error);

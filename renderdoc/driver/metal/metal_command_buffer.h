@@ -47,6 +47,8 @@ public:
                                                                 const char *unsupportedCall);
   DECLARE_FUNCTION_SERIALISED(void, UnsupportedComputeCall, rdcstr selector);
   void presentDrawable(MTL::Drawable *drawable);
+  void presentDrawableAtTime(MTL::Drawable *drawable, double presentationTime);
+  void presentDrawableAfterMinimumDuration(MTL::Drawable *drawable, double duration);
   template <typename SerialiserType>
   bool Serialise_presentDrawable(SerialiserType &ser, WrappedMTLTexture *presentedImage);
   DECLARE_FUNCTION_SERIALISED(void, commit);
@@ -59,5 +61,6 @@ public:
   };
 
 private:
+  void RecordPresent(MTL::Drawable *drawable);
   WrappedMTLCommandQueue *m_CommandQueue;
 };

@@ -26,6 +26,28 @@
 
 #include "metal_common.h"
 
+struct MetalFunctionConstantWrite
+{
+  enum class Kind : uint32_t
+  {
+    Indexed,
+    Named,
+    Range,
+  };
+
+  Kind kind = Kind::Indexed;
+  MTL::DataType type = MTL::DataTypeNone;
+  uint64_t index = 0;
+  uint64_t count = 1;
+  rdcstr name;
+  bytebuf bytes;
+};
+
+DECLARE_REFLECTION_STRUCT(MetalFunctionConstantWrite);
+DECLARE_REFLECTION_ENUM(MetalFunctionConstantWrite::Kind);
+
+size_t MetalFunctionConstantSize(MTL::DataType type);
+
 class WrappedMTLLibrary : public WrappedMTLObject
 {
 public:
@@ -34,6 +56,16 @@ public:
 
   DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLFunction *, newFunctionWithName,
                                           NS::String *functionName);
+
+  WrappedMTLFunction *newFunctionWithConstants(NS::String *functionName,
+                                               MTL::FunctionConstantValues *values,
+                                               NS::Error **error, bool tracked,
+                                               const rdcarray<MetalFunctionConstantWrite> &writes);
+
+  template <typename SerialiserType>
+  bool Serialise_newFunctionWithConstants(SerialiserType &ser, WrappedMTLFunction *function,
+                                          NS::String *FunctionName, bool HasValues, bool Tracked,
+                                          const rdcarray<MetalFunctionConstantWrite> &WriteHistory);
 
   enum
   {

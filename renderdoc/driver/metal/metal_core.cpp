@@ -96,6 +96,21 @@ bool WrappedMTLDevice::AllowReplayDraw() const
          m_Replay->m_EventID != m_Replay->m_EndEventID;
 }
 
+bool WrappedMTLDevice::IsPartialReplayRenderPass(ResourceId encoder) const
+{
+  if(!IsActiveReplaying(m_State))
+    return false;
+
+  auto end = m_Replay->m_RenderPassEndEvents.find(encoder);
+  return end != m_Replay->m_RenderPassEndEvents.end() && end->second > m_Replay->m_EndEventID;
+}
+
+void WrappedMTLDevice::RecordReplayRenderPassEnd(ResourceId encoder)
+{
+  if(IsLoading(m_State))
+    m_Replay->m_RenderPassEndEvents[encoder] = m_Replay->m_EventID;
+}
+
 void WrappedMTLDevice::TrackReplaySubmission(MTL::CommandBuffer *buffer)
 {
   m_Replay->m_Submitted.push_back(buffer);
@@ -120,7 +135,8 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
     case MetalChunk::MTLDevice_newBufferWithBytes:
       return Serialise_newBufferWithBytes(ser, NULL, NULL, 0, MTL::ResourceOptionCPUCacheModeDefault);
     case MetalChunk::MTLDevice_newBufferWithBytesNoCopy: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLDevice_newDepthStencilStateWithDescriptor: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLDevice_newDepthStencilStateWithDescriptor:
+      return Serialise_newDepthStencilState(ser, NULL, NULL);
     case MetalChunk::MTLDevice_newTextureWithDescriptor:
     case MetalChunk::MTLDevice_newTextureWithDescriptor_iosurface:
     case MetalChunk::MTLDevice_newTextureWithDescriptor_nextDrawable:
@@ -135,7 +151,8 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
     case MetalChunk::MTLDevice_newDefaultLibraryWithBundle: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLDevice_newLibraryWithFile: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLDevice_newLibraryWithURL: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLDevice_newLibraryWithData: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLDevice_newLibraryWithData:
+      return Serialise_newLibraryWithData(ser, NULL, NULL, NULL);
     case MetalChunk::MTLDevice_newLibraryWithSource:
       return Serialise_newLibraryWithSource(ser, NULL, NULL, NULL, NULL);
     case MetalChunk::MTLDevice_newLibraryWithStitchedDescriptor: METAL_CHUNK_NOT_HANDLED();
@@ -168,7 +185,9 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
 
     case MetalChunk::MTLLibrary_newFunctionWithName:
       return m_DummyReplayLibrary->Serialise_newFunctionWithName(ser, NULL, NULL);
-    case MetalChunk::MTLLibrary_newFunctionWithName_constantValues: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLLibrary_newFunctionWithName_constantValues:
+      return m_DummyReplayLibrary->Serialise_newFunctionWithConstants(ser, NULL, NULL, false,
+                                                                      false, {});
     case MetalChunk::MTLLibrary_newFunctionWithDescriptor: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLLibrary_newIntersectionFunctionWithDescriptor: METAL_CHUNK_NOT_HANDLED();
 
@@ -249,10 +268,15 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
     case MetalChunk::MTLRenderCommandEncoder_popDebugGroup: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLRenderCommandEncoder_setRenderPipelineState:
       return m_DummyReplayRenderCommandEncoder->Serialise_setRenderPipelineState(ser, NULL);
-    case MetalChunk::MTLRenderCommandEncoder_setVertexBytes: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLRenderCommandEncoder_setVertexBytes:
+    {
+      bytebuf bytes;
+      return m_DummyReplayRenderCommandEncoder->Serialise_setVertexBytes(ser, bytes, 0);
+    }
     case MetalChunk::MTLRenderCommandEncoder_setVertexBuffer:
       return m_DummyReplayRenderCommandEncoder->Serialise_setVertexBuffer(ser, NULL, 0, 0);
-    case MetalChunk::MTLRenderCommandEncoder_setVertexBufferOffset: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLRenderCommandEncoder_setVertexBufferOffset:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setVertexBufferOffset(ser, 0, 0);
     case MetalChunk::MTLRenderCommandEncoder_setVertexBuffers: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLRenderCommandEncoder_setVertexTexture: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLRenderCommandEncoder_setVertexTextures: METAL_CHUNK_NOT_HANDLED();
@@ -278,23 +302,35 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
       return m_DummyReplayRenderCommandEncoder->Serialise_setViewport(ser, viewport);
     }
     case MetalChunk::MTLRenderCommandEncoder_setViewports: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setFrontFacingWinding: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLRenderCommandEncoder_setFrontFacingWinding:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setFrontFacingWinding(ser, MTL::Winding(0));
     case MetalChunk::MTLRenderCommandEncoder_setVertexAmplificationCount: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setCullMode: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setDepthClipMode: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setDepthBias: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setScissorRect: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLRenderCommandEncoder_setCullMode:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setCullMode(ser, MTL::CullMode(0));
+    case MetalChunk::MTLRenderCommandEncoder_setDepthClipMode:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setDepthClipMode(ser, MTL::DepthClipMode(0));
+    case MetalChunk::MTLRenderCommandEncoder_setDepthBias:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setDepthBias(ser, 0, 0, 0);
+    case MetalChunk::MTLRenderCommandEncoder_setScissorRect:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setScissorRect(ser, MTL::ScissorRect{});
     case MetalChunk::MTLRenderCommandEncoder_setScissorRects: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setTriangleFillMode: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setFragmentBytes: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLRenderCommandEncoder_setTriangleFillMode:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setTriangleFillMode(ser, MTL::TriangleFillMode(0));
+    case MetalChunk::MTLRenderCommandEncoder_setFragmentBytes:
+    {
+      bytebuf bytes;
+      return m_DummyReplayRenderCommandEncoder->Serialise_setFragmentBytes(ser, bytes, 0);
+    }
     case MetalChunk::MTLRenderCommandEncoder_setFragmentBuffer:
       return m_DummyReplayRenderCommandEncoder->Serialise_setFragmentBuffer(ser, NULL, 0, 0);
-    case MetalChunk::MTLRenderCommandEncoder_setFragmentBufferOffset: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLRenderCommandEncoder_setFragmentBufferOffset:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setFragmentBufferOffset(ser, 0, 0);
     case MetalChunk::MTLRenderCommandEncoder_setFragmentBuffers: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLRenderCommandEncoder_setFragmentTexture:
       return m_DummyReplayRenderCommandEncoder->Serialise_setFragmentTexture(ser, NULL, 0);
     case MetalChunk::MTLRenderCommandEncoder_setFragmentTextures: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setFragmentSamplerState: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLRenderCommandEncoder_setFragmentSamplerState:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setFragmentSamplerState(ser, NULL, 0);
     case MetalChunk::MTLRenderCommandEncoder_setFragmentSamplerState_lodclamp:
       METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLRenderCommandEncoder_setFragmentSamplerStates: METAL_CHUNK_NOT_HANDLED();
@@ -310,29 +346,37 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
       METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLRenderCommandEncoder_setFragmentAccelerationStructure:
       METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setBlendColor: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setDepthStencilState: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLRenderCommandEncoder_setBlendColor:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setBlendColor(ser, 0, 0, 0, 0);
+    case MetalChunk::MTLRenderCommandEncoder_setDepthStencilState:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setDepthStencilState(ser, NULL);
     case MetalChunk::MTLRenderCommandEncoder_setStencilReferenceValue: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLRenderCommandEncoder_setStencilFrontReferenceValue:
-      METAL_CHUNK_NOT_HANDLED();
+      return m_DummyReplayRenderCommandEncoder->Serialise_setStencilReferences(ser, 0, 0);
     case MetalChunk::MTLRenderCommandEncoder_setVisibilityResultMode: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setColorStoreAction: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setDepthStoreAction: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setStencilStoreAction: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setColorStoreActionOptions: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_setDepthStoreActionOptions: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLRenderCommandEncoder_setColorStoreAction:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setColorStoreAction(ser, MTL::StoreAction(0), 0);
+    case MetalChunk::MTLRenderCommandEncoder_setDepthStoreAction:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setDepthStoreAction(ser, MTL::StoreAction(0));
+    case MetalChunk::MTLRenderCommandEncoder_setStencilStoreAction:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setStencilStoreAction(ser, MTL::StoreAction(0));
+    case MetalChunk::MTLRenderCommandEncoder_setColorStoreActionOptions:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setColorStoreActionOptions(ser, MTL::StoreActionOptions(0), 0);
+    case MetalChunk::MTLRenderCommandEncoder_setDepthStoreActionOptions:
+      return m_DummyReplayRenderCommandEncoder->Serialise_setDepthStoreActionOptions(ser, MTL::StoreActionOptions(0));
     case MetalChunk::MTLRenderCommandEncoder_setStencilStoreActionOptions:
-      METAL_CHUNK_NOT_HANDLED();
+      return m_DummyReplayRenderCommandEncoder->Serialise_setStencilStoreActionOptions(ser, MTL::StoreActionOptions(0));
     case MetalChunk::MTLRenderCommandEncoder_drawPrimitives:
     case MetalChunk::MTLRenderCommandEncoder_drawPrimitives_instanced:
     case MetalChunk::MTLRenderCommandEncoder_drawPrimitives_instanced_base:
       return m_DummyReplayRenderCommandEncoder->Serialise_drawPrimitives(
           ser, MTL::PrimitiveTypePoint, 0, 0, 0, 0);
     case MetalChunk::MTLRenderCommandEncoder_drawPrimitives_indirect: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_drawIndexedPrimitives: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLRenderCommandEncoder_drawIndexedPrimitives_instanced:
-      METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLRenderCommandEncoder_drawIndexedPrimitives_instanced_base:
+      return m_DummyReplayRenderCommandEncoder->Serialise_drawIndexedPrimitives(
+          ser, MTL::PrimitiveTypePoint, 0, MTL::IndexTypeUInt16, NULL, 0, 1, 0, 0);
+    case MetalChunk::MTLRenderCommandEncoder_drawIndexedPrimitives:
+    case MetalChunk::MTLRenderCommandEncoder_drawIndexedPrimitives_instanced:
       METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLRenderCommandEncoder_drawIndexedPrimitives_indirect:
       METAL_CHUNK_NOT_HANDLED();
@@ -404,29 +448,53 @@ bool WrappedMTLDevice::ProcessChunk(ReadSerialiser &ser, MetalChunk chunk)
     case MetalChunk::MTLBuffer_InternalModifyCPUContents:
       return m_DummyBuffer->Serialise_InternalModifyCPUContents(ser, 0, 0, NULL);
 
-    case MetalChunk::MTLBlitCommandEncoder_setLabel: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLBlitCommandEncoder_setLabel:
+      return m_DummyReplayBlitCommandEncoder->Serialise_setLabel(ser, NULL);
     case MetalChunk::MTLBlitCommandEncoder_endEncoding:
       return m_DummyReplayBlitCommandEncoder->Serialise_endEncoding(ser);
-    case MetalChunk::MTLBlitCommandEncoder_insertDebugSignpost: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLBlitCommandEncoder_pushDebugGroup: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLBlitCommandEncoder_popDebugGroup: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLBlitCommandEncoder_insertDebugSignpost:
+      return m_DummyReplayBlitCommandEncoder->Serialise_insertDebugSignpost(ser, NULL);
+    case MetalChunk::MTLBlitCommandEncoder_pushDebugGroup:
+      return m_DummyReplayBlitCommandEncoder->Serialise_pushDebugGroup(ser, NULL);
+    case MetalChunk::MTLBlitCommandEncoder_popDebugGroup:
+      return m_DummyReplayBlitCommandEncoder->Serialise_popDebugGroup(ser);
     case MetalChunk::MTLBlitCommandEncoder_synchronizeResource:
       return m_DummyReplayBlitCommandEncoder->Serialise_synchronizeResource(ser, NULL);
-    case MetalChunk::MTLBlitCommandEncoder_synchronizeTexture: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLBlitCommandEncoder_copyFromBuffer_toBuffer: METAL_CHUNK_NOT_HANDLED();
+    case MetalChunk::MTLBlitCommandEncoder_synchronizeTexture:
+      return m_DummyReplayBlitCommandEncoder->Serialise_synchronizeTexture(ser, NULL, 0, 0);
+    case MetalChunk::MTLBlitCommandEncoder_copyFromBuffer_toBuffer:
+      return m_DummyReplayBlitCommandEncoder->Serialise_copyFromBuffer(ser, NULL, 0, NULL, 0, 0);
     case MetalChunk::MTLBlitCommandEncoder_copyFromBuffer_toTexture: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLBlitCommandEncoder_copyFromBuffer_toTexture_options:
-      METAL_CHUNK_NOT_HANDLED();
+    {
+      MTL::Origin origin;
+      MTL::Size size;
+      return m_DummyReplayBlitCommandEncoder->Serialise_copyFromBuffer(ser, NULL, 0, 0, 0, size, NULL, 0, 0, origin, MTL::BlitOptionNone);
+    }
     case MetalChunk::MTLBlitCommandEncoder_copyFromTexture_toBuffer: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLBlitCommandEncoder_copyFromTexture_toBuffer_options:
-      METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLBlitCommandEncoder_copyFromTexture_toTexture: METAL_CHUNK_NOT_HANDLED();
+    {
+      MTL::Origin origin;
+      MTL::Size size;
+      return m_DummyReplayBlitCommandEncoder->Serialise_copyFromTexture(ser, NULL, 0, 0, origin, size, NULL, 0, 0, 0, MTL::BlitOptionNone);
+    }
+    case MetalChunk::MTLBlitCommandEncoder_copyFromTexture_toTexture:
+      return m_DummyReplayBlitCommandEncoder->Serialise_copyFromTexture(ser, NULL, NULL);
     case MetalChunk::MTLBlitCommandEncoder_copyFromTexture_toTexture_slice_level_origin:
-      METAL_CHUNK_NOT_HANDLED();
+    {
+      MTL::Origin sourceOrigin, destOrigin;
+      MTL::Size size;
+      return m_DummyReplayBlitCommandEncoder->Serialise_copyFromTexture(ser, NULL, 0, 0, sourceOrigin, size, NULL, 0, 0, destOrigin);
+    }
     case MetalChunk::MTLBlitCommandEncoder_copyFromTexture_toTexture_slice_level_count:
-      METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLBlitCommandEncoder_generateMipmapsForTexture: METAL_CHUNK_NOT_HANDLED();
-    case MetalChunk::MTLBlitCommandEncoder_fillBuffer: METAL_CHUNK_NOT_HANDLED();
+      return m_DummyReplayBlitCommandEncoder->Serialise_copyFromTexture(ser, NULL, 0, 0, NULL, 0, 0, 0, 0);
+    case MetalChunk::MTLBlitCommandEncoder_generateMipmapsForTexture:
+      return m_DummyReplayBlitCommandEncoder->Serialise_generateMipmapsForTexture(ser, NULL);
+    case MetalChunk::MTLBlitCommandEncoder_fillBuffer:
+    {
+      NS::Range range(0, 0);
+      return m_DummyReplayBlitCommandEncoder->Serialise_fillBuffer(ser, NULL, range, 0);
+    }
     case MetalChunk::MTLBlitCommandEncoder_updateFence: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLBlitCommandEncoder_waitForFence: METAL_CHUNK_NOT_HANDLED();
     case MetalChunk::MTLBlitCommandEncoder_getTextureAccessCounters: METAL_CHUNK_NOT_HANDLED();
@@ -940,7 +1008,7 @@ void WrappedMTLDevice::CaptureCmdBufSubmit(MetalResourceRecord *record)
   if(record->cmdInfo->presented)
   {
     AdvanceFrame();
-    Present(record);
+    Present(record->cmdInfo->backBuffer, record->cmdInfo->outputLayer);
   }
   // In background or active capture mode the record reference is incremented in
   // CaptureCmdBufEnqueue
@@ -1003,9 +1071,8 @@ void WrappedMTLDevice::FirstFrame()
   }
 }
 
-void WrappedMTLDevice::Present(MetalResourceRecord *record)
+void WrappedMTLDevice::Present(WrappedMTLTexture *backBuffer, CA::MetalLayer *outputLayer)
 {
-  WrappedMTLTexture *backBuffer = record->cmdInfo->backBuffer;
   {
     SCOPED_LOCK(m_CapturePotentialBackBuffersLock);
     if(m_CapturePotentialBackBuffers.count(backBuffer) == 0)
@@ -1015,7 +1082,6 @@ void WrappedMTLDevice::Present(MetalResourceRecord *record)
     }
   }
 
-  CA::MetalLayer *outputLayer = record->cmdInfo->outputLayer;
   DeviceOwnedWindow devWnd(this, outputLayer);
 
   bool activeWindow = RenderDoc::Inst().IsActiveWindow(devWnd);
@@ -1077,42 +1143,68 @@ void WrappedMTLDevice::UnregisterMetalLayer(CA::MetalLayer *mtlLayer)
 
 void WrappedMTLDevice::RegisterDrawableInfo(CA::MetalDrawable *caMtlDrawable)
 {
+  MTL::Texture *texture = caMtlDrawable->texture();
+  if(object_getClass((id)texture) != objc_getClass("ObjCBridgeMTLTexture"))
+    return;
+
   MetalDrawableInfo drawableInfo;
   drawableInfo.mtlLayer = caMtlDrawable->layer();
-  drawableInfo.texture = GetWrapped(caMtlDrawable->texture());
-  drawableInfo.drawableID = caMtlDrawable->drawableID();
+  drawableInfo.texture = GetWrapped(texture);
   SCOPED_LOCK(m_CaptureDrawablesLock);
-  RDCASSERTEQUAL(m_CaptureDrawableInfos.find(caMtlDrawable), m_CaptureDrawableInfos.end());
   m_CaptureDrawableInfos[caMtlDrawable] = drawableInfo;
 }
 
 MetalDrawableInfo WrappedMTLDevice::UnregisterDrawableInfo(MTL::Drawable *mtlDrawable)
 {
-  MetalDrawableInfo drawableInfo;
+  SCOPED_LOCK(m_CaptureDrawablesLock);
+  auto it = m_CaptureDrawableInfos.find(mtlDrawable);
+  if(it != m_CaptureDrawableInfos.end())
+  {
+    MetalDrawableInfo drawableInfo = it->second;
+    m_CaptureDrawableInfos.erase(it);
+    return drawableInfo;
+  }
+
+  return {};
+}
+
+void WrappedMTLDevice::QueueDrawablePresent(CA::MetalDrawable *drawable)
+{
+  MetalDrawableInfo info = UnregisterDrawableInfo(drawable);
+  if(!info.texture || !info.mtlLayer)
+    return;
+
+  Unwrap(info.texture)->retain();
+  info.mtlLayer->retain();
+  SCOPED_LOCK(m_CaptureDrawablesLock);
+  m_PendingDrawablePresents.push_back(info);
+}
+
+void WrappedMTLDevice::FlushDrawablePresents()
+{
+  // A drawable can present from a Metal scheduled handler. EndFrameCapture waits for the
+  // application's command buffers, so only process queued presents on an application thread
+  // before it starts submitting the next frame.
   {
     SCOPED_LOCK(m_CaptureDrawablesLock);
-    auto it = m_CaptureDrawableInfos.find(mtlDrawable);
-    if(it != m_CaptureDrawableInfos.end())
-    {
-      drawableInfo = it->second;
-      m_CaptureDrawableInfos.erase(it);
-      return drawableInfo;
-    }
+    if(m_PendingDrawablePresents.empty())
+      return;
   }
-  // Not found by pointer fall back and check by drawableID
-  NS::UInteger drawableID = mtlDrawable->drawableID();
-  for(auto it = m_CaptureDrawableInfos.begin(); it != m_CaptureDrawableInfos.end(); ++it)
+
+  SCOPED_LOCK(m_CaptureCommandBuffersLock);
+  rdcarray<MetalDrawableInfo> presents;
   {
-    drawableInfo = it->second;
-    if(drawableInfo.drawableID == drawableID)
-    {
-      m_CaptureDrawableInfos.erase(it);
-      return drawableInfo;
-    }
+    SCOPED_LOCK(m_CaptureDrawablesLock);
+    presents.swap(m_PendingDrawablePresents);
   }
-  drawableInfo.mtlLayer = NULL;
-  drawableInfo.texture = NULL;
-  return drawableInfo;
+
+  for(const MetalDrawableInfo &info : presents)
+  {
+    AdvanceFrame();
+    Present(info.texture, info.mtlLayer);
+    Unwrap(info.texture)->release();
+    info.mtlLayer->release();
+  }
 }
 
 MetalInitParams::MetalInitParams()

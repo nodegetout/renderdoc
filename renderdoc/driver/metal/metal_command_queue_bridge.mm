@@ -88,14 +88,14 @@
 - (nullable id<MTLCommandBuffer>)commandBufferWithDescriptor:(MTLCommandBufferDescriptor *)descriptor
     API_AVAILABLE(macos(11.0), ios(14.0))
 {
-  METAL_NOT_HOOKED();
-  return [self.real commandBufferWithDescriptor:descriptor];
+  id<MTLCommandBuffer> buffer = [self.real commandBufferWithDescriptor:descriptor];
+  return (id<MTLCommandBuffer>)GetWrapped(self)->RecordCommandBuffer((MTL::CommandBuffer *)buffer);
 }
 
 - (nullable id<MTLCommandBuffer>)commandBufferWithUnretainedReferences
 {
-  METAL_NOT_HOOKED();
-  return [self.real commandBufferWithUnretainedReferences];
+  id<MTLCommandBuffer> buffer = [self.real commandBufferWithUnretainedReferences];
+  return (id<MTLCommandBuffer>)GetWrapped(self)->RecordCommandBuffer((MTL::CommandBuffer *)buffer);
 }
 
 #pragma clang diagnostic push

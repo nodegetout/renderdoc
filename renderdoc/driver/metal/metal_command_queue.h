@@ -35,6 +35,7 @@ public:
                          WrappedMTLDevice *wrappedMTLDevice);
 
   DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLCommandBuffer *, commandBuffer);
+  WrappedMTLCommandBuffer *RecordCommandBuffer(MTL::CommandBuffer *real);
 
   enum
   {

@@ -92,6 +92,7 @@ private:
   std::map<ResourceId, size_t> m_ResourceIdx;
   std::map<ResourceId, rdcarray<EventUsage>> m_Usage;
   std::map<uint32_t, MetalComputeDispatch> m_ComputeDispatches;
+  std::map<ResourceId, uint32_t> m_RenderPassEndEvents;
 
   rdcarray<MTL::CommandBuffer *> m_Submitted;
   rdcarray<APIEvent> m_PendingEvents;

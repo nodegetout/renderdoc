@@ -25,16 +25,115 @@
 #include "metal_buffer.h"
 #include "metal_common.h"
 #include "metal_device.h"
+#include "metal_texture.h"
 
 static rdcliteral NameOfType(MetalResourceType type)
 {
   switch(type)
   {
     case eResBuffer: return "MTLBuffer"_lit;
+    case eResTexture: return "MTLTexture"_lit;
     default: break;
   }
   return "MTLResource"_lit;
 }
+
+namespace
+{
+struct TextureInitialSubresource
+{
+  MTL::Size size;
+  size_t slice;
+  size_t mip;
+  size_t offset;
+  size_t rowPitch;
+  size_t imagePitch;
+};
+
+size_t GetTextureInitialLayout(MTL::Texture *texture,
+                               rdcarray<TextureInitialSubresource> &subresources)
+{
+  const ResourceFormat format = MakeResourceFormat(texture->pixelFormat());
+  if(texture->sampleCount() != 1 || texture->framebufferOnly() ||
+     texture->storageMode() == MTL::StorageModeMemoryless ||
+     format.type != ResourceFormatType::Regular || format.compType == CompType::Depth ||
+     format.compByteWidth == 0 || format.compCount == 0)
+    return 0;
+
+  size_t sliceCount;
+  switch(texture->textureType())
+  {
+    case MTL::TextureType1D:
+    case MTL::TextureType2D:
+    case MTL::TextureType3D: sliceCount = 1; break;
+    case MTL::TextureType1DArray:
+    case MTL::TextureType2DArray: sliceCount = texture->arrayLength(); break;
+    case MTL::TextureTypeCube:
+    case MTL::TextureTypeCubeArray: sliceCount = texture->arrayLength() * 6; break;
+    default: return 0;
+  }
+
+  size_t offset = 0;
+  for(size_t slice = 0; slice < sliceCount; ++slice)
+  {
+    for(size_t mip = 0; mip < texture->mipmapLevelCount(); ++mip)
+    {
+      const MTL::Size size(RDCMAX<NS::UInteger>(1, texture->width() >> mip),
+                           RDCMAX<NS::UInteger>(1, texture->height() >> mip),
+                           RDCMAX<NS::UInteger>(1, texture->depth() >> mip));
+      const size_t pixelSize = format.compByteWidth * format.compCount;
+      const size_t rowPitch = AlignUp<size_t>(size.width * pixelSize, 256);
+      const size_t imagePitch = rowPitch * size.height;
+      subresources.push_back({size, slice, mip, offset, rowPitch, imagePitch});
+      offset += imagePitch * size.depth;
+    }
+  }
+  return offset;
+}
+
+bool TransferTextureInitialContents(MTL::Device *device, MTL::CommandQueue *queue,
+                                    MTL::Texture *texture, bytebuf &contents, bool upload)
+{
+  rdcarray<TextureInitialSubresource> subresources;
+  const size_t length = GetTextureInitialLayout(texture, subresources);
+  if(length == 0 || (upload && length != contents.size()))
+    return false;
+
+  std::unique_ptr<NS::AutoreleasePool, void (*)(NS::AutoreleasePool *)> pool(
+      NS::AutoreleasePool::alloc()->init(), [](NS::AutoreleasePool *p) { p->release(); });
+  std::unique_ptr<MTL::Buffer, void (*)(MTL::Buffer *)> staging(
+      upload ? device->newBuffer(contents.data(), length, MTL::ResourceStorageModeShared)
+             : device->newBuffer(length, MTL::ResourceStorageModeShared),
+      [](MTL::Buffer *buffer) { buffer->release(); });
+  if(!staging)
+    return false;
+
+  // The blits leave row padding untouched, so initialize it before storing the readback bytes.
+  if(!upload)
+    memset(staging->contents(), 0, length);
+
+  MTL::CommandBuffer *commandBuffer = queue->commandBuffer();
+  MTL::BlitCommandEncoder *blit = commandBuffer->blitCommandEncoder();
+  for(const TextureInitialSubresource &sub : subresources)
+  {
+    if(upload)
+      blit->copyFromBuffer(staging.get(), sub.offset, sub.rowPitch, sub.imagePitch, sub.size,
+                           texture, sub.slice, sub.mip, MTL::Origin(0, 0, 0));
+    else
+      blit->copyFromTexture(texture, sub.slice, sub.mip, MTL::Origin(0, 0, 0), sub.size,
+                            staging.get(), sub.offset, sub.rowPitch, sub.imagePitch);
+  }
+  blit->endEncoding();
+  commandBuffer->commit();
+  commandBuffer->waitUntilCompleted();
+  if(commandBuffer->status() != MTL::CommandBufferStatusCompleted)
+    return false;
+
+  if(!upload)
+    contents.assign((const byte *)staging->contents(), length);
+  return true;
+}
+}    // namespace
 
 bool WrappedMTLDevice::Prepare_InitialState(WrappedMTLObject *res)
 {
@@ -103,6 +202,19 @@ bool WrappedMTLDevice::Prepare_InitialState(WrappedMTLObject *res)
     }
     return true;
   }
+  else if(type == eResTexture)
+  {
+    MTL::Texture *texture = Unwrap((WrappedMTLTexture *)res);
+    bytebuf contents;
+    if(!TransferTextureInitialContents(Unwrap(this), m_mtlCommandQueue, texture, contents, false))
+    {
+      RDCWARN("Could not snapshot Metal texture %s format %u", ToStr(id).c_str(),
+              (uint32_t)texture->pixelFormat());
+      return false;
+    }
+    GetResourceManager()->SetInitialContents(id, MetalInitialContents(type, contents));
+    return true;
+  }
   else
   {
     RDCERR("Unhandled resource type %d", type);
@@ -115,7 +227,7 @@ uint64_t WrappedMTLDevice::GetSize_InitialState(ResourceId id, const MetalInitia
 {
   uint64_t ret = 128;
 
-  if(initial.type == eResBuffer)
+  if(initial.type == eResBuffer || initial.type == eResTexture)
   {
     ret += uint64_t(initial.resourceContents.size() + WriteSerialiser::GetChunkAlignment());
     return ret;
@@ -180,6 +292,26 @@ bool WrappedMTLDevice::Serialise_InitialState(SerialiserType &ser, ResourceId id
     }
     return true;
   }
+  if(type == eResTexture)
+  {
+    bytebuf contents;
+    if(ser.IsWriting())
+      ser.Serialise("Contents"_lit, initial->resourceContents);
+    else
+      ser.Serialise("Contents"_lit, contents);
+
+    SERIALISE_CHECK_READ_ERRORS();
+    if(IsReplayingAndReading())
+    {
+      MTL::Texture *texture = Unwrap<MTL::Texture *>(GetResourceManager()->GetResource(id, true));
+      if(!texture ||
+         !TransferTextureInitialContents(Unwrap(this), m_mtlCommandQueue, texture, contents, true))
+        return false;
+
+      GetResourceManager()->SetInitialContents(id, MetalInitialContents(type, contents));
+    }
+    return true;
+  }
   RDCERR("Unhandled resource type %d", type);
   return false;
 }
@@ -191,7 +323,13 @@ void WrappedMTLDevice::Create_InitialState(ResourceId id, WrappedMTLObject *live
 
 void WrappedMTLDevice::Apply_InitialState(WrappedMTLObject *live, MetalInitialContents &initial)
 {
-  METAL_NOT_IMPLEMENTED();
+  if(initial.type == eResTexture)
+  {
+    MTL::Texture *texture = Unwrap((WrappedMTLTexture *)live);
+    if(!TransferTextureInitialContents(Unwrap(this), m_mtlCommandQueue, texture,
+                                       initial.resourceContents, true))
+      RDCERR("Could not restore Metal texture %s", ToStr(GetResID(live)).c_str());
+  }
 }
 
 INSTANTIATE_FUNCTION_SERIALISED(WrappedMTLDevice, void, InitialState, ResourceId id,

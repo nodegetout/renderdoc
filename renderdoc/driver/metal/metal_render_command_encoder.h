@@ -41,9 +41,37 @@ public:
                               NS::UInteger index);
   DECLARE_FUNCTION_SERIALISED(void, setFragmentBuffer, WrappedMTLBuffer *buffer,
                               NS::UInteger offset, NS::UInteger index);
+  DECLARE_FUNCTION_SERIALISED(void, setFragmentSamplerState, MTL::SamplerState *sampler,
+                              NS::UInteger index);
   DECLARE_FUNCTION_SERIALISED(void, setFragmentTexture, WrappedMTLTexture *texture,
                               NS::UInteger index);
   DECLARE_FUNCTION_SERIALISED(void, setViewport, MTL::Viewport &viewport);
+  DECLARE_FUNCTION_SERIALISED(void, setColorStoreAction, MTL::StoreAction storeAction,
+                              NS::UInteger colorAttachmentIndex);
+  DECLARE_FUNCTION_SERIALISED(void, setDepthStoreAction, MTL::StoreAction storeAction);
+  DECLARE_FUNCTION_SERIALISED(void, setStencilStoreAction, MTL::StoreAction storeAction);
+  DECLARE_FUNCTION_SERIALISED(void, setColorStoreActionOptions,
+                              MTL::StoreActionOptions storeActionOptions,
+                              NS::UInteger colorAttachmentIndex);
+  DECLARE_FUNCTION_SERIALISED(void, setDepthStoreActionOptions,
+                              MTL::StoreActionOptions storeActionOptions);
+  DECLARE_FUNCTION_SERIALISED(void, setStencilStoreActionOptions,
+                              MTL::StoreActionOptions storeActionOptions);
+  DECLARE_FUNCTION_SERIALISED(void, setFrontFacingWinding, MTL::Winding frontFacingWinding);
+  DECLARE_FUNCTION_SERIALISED(void, setCullMode, MTL::CullMode cullMode);
+  DECLARE_FUNCTION_SERIALISED(void, setDepthClipMode, MTL::DepthClipMode depthClipMode);
+  DECLARE_FUNCTION_SERIALISED(void, setDepthBias, float depthBias, float slopeScale, float clamp);
+  DECLARE_FUNCTION_SERIALISED(void, setTriangleFillMode, MTL::TriangleFillMode fillMode);
+  DECLARE_FUNCTION_SERIALISED(void, setVertexBufferOffset, NS::UInteger offset, NS::UInteger index);
+  DECLARE_FUNCTION_SERIALISED(void, setFragmentBufferOffset, NS::UInteger offset, NS::UInteger index);
+  DECLARE_FUNCTION_SERIALISED(void, setScissorRect, MTL::ScissorRect rect);
+  DECLARE_FUNCTION_SERIALISED(void, setBlendColor, float red, float green, float blue, float alpha);
+  void setVertexBytes(const void *bytes, NS::UInteger length, NS::UInteger index);
+  template <typename SerialiserType>
+  bool Serialise_setVertexBytes(SerialiserType &ser, bytebuf &bytes, NS::UInteger index);
+  void setFragmentBytes(const void *bytes, NS::UInteger length, NS::UInteger index);
+  template <typename SerialiserType>
+  bool Serialise_setFragmentBytes(SerialiserType &ser, bytebuf &bytes, NS::UInteger index);
   DECLARE_FUNCTION_SERIALISED(void, drawPrimitives, MTL::PrimitiveType primitiveType,
                               NS::UInteger vertexStart, NS::UInteger vertexCount,
                               NS::UInteger instanceCount, NS::UInteger baseInstance);
@@ -51,6 +79,13 @@ public:
                       NS::UInteger vertexCount);
   void drawPrimitives(MTL::PrimitiveType primitiveType, NS::UInteger vertexStart,
                       NS::UInteger vertexCount, NS::UInteger instanceCount);
+  DECLARE_FUNCTION_SERIALISED(void, drawIndexedPrimitives, MTL::PrimitiveType primitiveType,
+                              NS::UInteger indexCount, MTL::IndexType indexType,
+                              WrappedMTLBuffer *indexBuffer, NS::UInteger indexBufferOffset,
+                              NS::UInteger instanceCount, NS::Integer baseVertex,
+                              NS::UInteger baseInstance);
+  DECLARE_FUNCTION_SERIALISED(void, setDepthStencilState, WrappedMTLDepthStencilState *state);
+  DECLARE_FUNCTION_SERIALISED(void, setStencilReferences, uint32_t front, uint32_t back);
   DECLARE_FUNCTION_SERIALISED(void, endEncoding);
 
   enum
@@ -60,7 +95,10 @@ public:
 
   rdcfixedarray<ResourceId, 8> m_ReplayOutputs;
   ResourceId m_ReplayDepthOutput;
+  bool m_ReplayPartialPass = false;
 
 private:
+  template <typename SerialiseCall>
+  void RecordStateCommand(MetalChunk chunk, SerialiseCall serialise);
   WrappedMTLCommandBuffer *m_CommandBuffer;
 };

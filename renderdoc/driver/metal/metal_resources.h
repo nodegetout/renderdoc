@@ -47,6 +47,7 @@ enum MetalResourceType
   eResBlitCommandEncoder,
   eResComputeCommandEncoder,
   eResComputePipelineState,
+  eResDepthStencilState,
   eResMax
 };
 

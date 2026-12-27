@@ -36,7 +36,6 @@ struct MetalDrawableInfo
 {
   CA::MetalLayer *mtlLayer;
   WrappedMTLTexture *texture;
-  NS::UInteger drawableID;
 };
 
 class MetalCapturer : public IFrameCapturer
@@ -77,14 +76,27 @@ public:
 
   // Serialised MTLDevice APIs
   DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLCommandQueue *, newCommandQueue);
+  WrappedMTLCommandQueue *RecordCommandQueue(MTL::CommandQueue *real);
+  MTL::SamplerState *newSamplerState(MTL::SamplerDescriptor *descriptor);
+  MTL::SamplerState *GetReplaySampler(ResourceId id, MTL::SamplerDescriptor *descriptor);
+
+  DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLDepthStencilState *, newDepthStencilState,
+                                          MTL::DepthStencilDescriptor *descriptor);
   DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLLibrary *, newDefaultLibrary);
+  DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLLibrary *, newLibraryWithData,
+                                          void *libraryData, NS::Error **error);
+  template <typename SerialiserType>
+  bool Serialise_LibraryBytes(SerialiserType &ser, WrappedMTLLibrary *library, bytebuf &data);
   DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLLibrary *, newLibraryWithSource,
                                           NS::String *source, MTL::CompileOptions *options,
                                           NS::Error **error);
-  DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLRenderPipelineState *,
-                                          newRenderPipelineStateWithDescriptor,
-                                          RDMTL::RenderPipelineDescriptor &descriptor,
-                                          NS::Error **error);
+  WrappedMTLRenderPipelineState *RecordRenderPipelineState(MTL::RenderPipelineState *real,
+                                                           RDMTL::RenderPipelineDescriptor &descriptor);
+  template <typename SerialiserType>
+  bool Serialise_newRenderPipelineStateWithDescriptor(SerialiserType &ser,
+                                                       WrappedMTLRenderPipelineState *pipelineState,
+                                                       RDMTL::RenderPipelineDescriptor &descriptor,
+                                                       NS::Error **error);
   DECLARE_FUNCTION_WITH_RETURN_SERIALISED(WrappedMTLComputePipelineState *,
                                           newComputePipelineStateWithFunction,
                                           WrappedMTLFunction *function, NS::Error **error);
@@ -160,10 +172,14 @@ public:
 
   void RegisterDrawableInfo(CA::MetalDrawable *caMtlDrawable);
   MetalDrawableInfo UnregisterDrawableInfo(MTL::Drawable *mtlDrawable);
+  void QueueDrawablePresent(CA::MetalDrawable *drawable);
+  void FlushDrawablePresents();
 
   void AddEvent();
   bool AllowReplayCommands() const;
   bool AllowReplayDraw() const;
+  bool IsPartialReplayRenderPass(ResourceId encoder) const;
+  void RecordReplayRenderPassEnd(ResourceId encoder);
   void RecordComputeDispatch(MetalComputeDispatch dispatch);
   void AddResourceUsage(ResourceId id, ResourceUsage usage);
   void TrackReplaySubmission(MTL::CommandBuffer *buffer);
@@ -198,7 +214,7 @@ private:
   static void MTLHookObjcMethods();
   void FirstFrame();
   void AdvanceFrame();
-  void Present(MetalResourceRecord *record);
+  void Present(WrappedMTLTexture *backBuffer, CA::MetalLayer *outputLayer);
 
   void CaptureClearSubmittedCmdBuffers();
   void CaptureCmdBufSubmit(MetalResourceRecord *record);
@@ -240,6 +256,7 @@ private:
   WrappedMTLTexture *m_CapturedBackbuffer = NULL;
   Threading::CriticalSection m_CaptureDrawablesLock;
   rdcflatmap<MTL::Drawable *, MetalDrawableInfo> m_CaptureDrawableInfos;
+  rdcarray<MetalDrawableInfo> m_PendingDrawablePresents;
 
   CaptureState m_State;
   bool m_AppControlledCapture = false;
@@ -266,6 +283,7 @@ private:
   PerformanceTimer m_CaptureTimer;
   MetalInitParams m_InitParams;
 
+  rdcflatmap<ResourceId, MTL::SamplerState *> m_ReplaySamplers;
   MTL::CommandQueue *m_mtlCommandQueue = NULL;
 };
 

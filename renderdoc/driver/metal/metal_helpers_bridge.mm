@@ -22,7 +22,72 @@
  * THE SOFTWARE.
  ******************************************************************************/
 
-#include "metal_types.h"
+#include "metal_resources.h"
+#include "metal_types_bridge.h"
+
+static id RealMetalObject(ObjCBridgeMetalObject *bridge)
+{
+  return (id)((WrappedMTLObject *)bridge)->m_Real;
+}
+
+@implementation ObjCBridgeMetalObject
+
+- (instancetype)retain
+{
+  [RealMetalObject(self) retain];
+  return self;
+}
+
+- (oneway void)release
+{
+  [RealMetalObject(self) release];
+}
+
+- (instancetype)autorelease
+{
+  [RealMetalObject(self) autorelease];
+  return self;
+}
+
+- (NSUInteger)retainCount
+{
+  return [RealMetalObject(self) retainCount];
+}
+
+- (BOOL)respondsToSelector:(SEL)selector
+{
+  return [super respondsToSelector:selector] || [RealMetalObject(self) respondsToSelector:selector];
+}
+
+@end
+
+// The real Metal object owns this sentinel. The sentinel does not retain the bridge, because
+// retaining the bridge retains the real object. Metal deallocates the sentinel after its own
+// final release, at which point no client can still own the bridge.
+@interface ObjCMetalBridgeLifetime : NSObject
+{
+@public
+  ObjCBridgeMetalObject *m_Bridge;
+}
+@end
+
+@implementation ObjCMetalBridgeLifetime
+
+- (void)dealloc
+{
+  [m_Bridge dealloc];
+  [super dealloc];
+}
+
+@end
+
+void AttachObjCBridgeLifetime(id real, id bridge)
+{
+  ObjCMetalBridgeLifetime *lifetime = [[ObjCMetalBridgeLifetime alloc] init];
+  lifetime->m_Bridge = bridge;
+  objc_setAssociatedObject(real, bridge, lifetime, OBJC_ASSOCIATION_RETAIN);
+  [lifetime release];
+}
 
 @interface ObjCTrackedCAMetalLayer : NSObject
 @end

@@ -27,21 +27,53 @@
 #include "metal_buffer.h"
 #include "metal_command_queue.h"
 #include "metal_compute.h"
+#include "metal_depth_stencil.h"
 #include "metal_function.h"
 #include "metal_library.h"
 #include "metal_texture.h"
 #include "metal_types_bridge.h"
 
-static id<MTLFunction> UnwrapComputeFunction(id<MTLFunction> function)
+static id<MTLFunction> UnwrapFunction(id<MTLFunction> function)
 {
   if(object_getClass(function) != [ObjCBridgeMTLFunction class])
     return function;
   return (id<MTLFunction>)Unwrap(GetWrapped((ObjCBridgeMTLFunction *)function));
 }
 
+static MTLRenderPipelineDescriptor *UnwrapRenderDescriptor(MTLRenderPipelineDescriptor *descriptor)
+{
+  id<MTLFunction> vertex = UnwrapFunction(descriptor.vertexFunction);
+  id<MTLFunction> fragment = UnwrapFunction(descriptor.fragmentFunction);
+  if(vertex == descriptor.vertexFunction && fragment == descriptor.fragmentFunction)
+    return descriptor;
+
+  MTLRenderPipelineDescriptor *copy = [[descriptor copy] autorelease];
+  copy.vertexFunction = vertex;
+  copy.fragmentFunction = fragment;
+  return copy;
+}
+
+static WrappedMTLRenderPipelineState *RecordRenderPipeline(ObjCBridgeMTLDevice *device,
+                                                           id<MTLRenderPipelineState> pipeline,
+                                                           MTLRenderPipelineDescriptor *descriptor)
+{
+  if(!pipeline)
+    return NULL;
+
+  RDMTL::RenderPipelineDescriptor rdDescriptor((MTL::RenderPipelineDescriptor *)descriptor);
+  if((descriptor.vertexFunction && !rdDescriptor.vertexFunction) ||
+     (descriptor.fragmentFunction && !rdDescriptor.fragmentFunction))
+  {
+    RDCERR("Cannot capture a Metal render pipeline with an untracked shader function");
+    rdDescriptor.vertexFunction = NULL;
+  }
+  return GetWrapped(device)->RecordRenderPipelineState((MTL::RenderPipelineState *)pipeline,
+                                                       rdDescriptor);
+}
+
 static MTLComputePipelineDescriptor *UnwrapComputeDescriptor(MTLComputePipelineDescriptor *descriptor)
 {
-  id<MTLFunction> function = UnwrapComputeFunction(descriptor.computeFunction);
+  id<MTLFunction> function = UnwrapFunction(descriptor.computeFunction);
   if(function == descriptor.computeFunction)
     return descriptor;
   MTLComputePipelineDescriptor *copy = [[descriptor copy] autorelease];
@@ -305,15 +337,16 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
 
 - (nullable id<MTLCommandQueue>)newCommandQueueWithMaxCommandBufferCount:(NSUInteger)maxCommandBufferCount
 {
-  METAL_NOT_HOOKED();
-  return [self.real newCommandQueueWithMaxCommandBufferCount:maxCommandBufferCount];
+  id<MTLCommandQueue> queue =
+      [self.real newCommandQueueWithMaxCommandBufferCount:maxCommandBufferCount];
+  return (id<MTLCommandQueue>)GetWrapped(self)->RecordCommandQueue((MTL::CommandQueue *)queue);
 }
 
 - (id<MTLCommandQueue>)newCommandQueueWithDescriptor:(MTLCommandQueueDescriptor *)descriptor
     API_AVAILABLE(macos(15.0), ios(18.0))
 {
-  METAL_NOT_HOOKED();
-  return [self.real newCommandQueueWithDescriptor:descriptor];
+  id<MTLCommandQueue> queue = [self.real newCommandQueueWithDescriptor:descriptor];
+  return (id<MTLCommandQueue>)GetWrapped(self)->RecordCommandQueue((MTL::CommandQueue *)queue);
 }
 
 - (MTLSizeAndAlign)heapTextureSizeAndAlignWithDescriptor:(MTLTextureDescriptor *)desc
@@ -367,8 +400,8 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
 - (nullable id<MTLDepthStencilState>)newDepthStencilStateWithDescriptor:
     (MTLDepthStencilDescriptor *)descriptor
 {
-  METAL_NOT_HOOKED();
-  return [self.real newDepthStencilStateWithDescriptor:descriptor];
+  return (id<MTLDepthStencilState>)GetWrapped(self)->newDepthStencilState(
+      (MTL::DepthStencilDescriptor *)descriptor);
 }
 
 - (nullable id<MTLTexture>)newTextureWithDescriptor:(MTLTextureDescriptor *)descriptor
@@ -402,8 +435,7 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
 
 - (nullable id<MTLSamplerState>)newSamplerStateWithDescriptor:(MTLSamplerDescriptor *)descriptor
 {
-  METAL_NOT_HOOKED();
-  return [self.real newSamplerStateWithDescriptor:descriptor];
+  return (id<MTLSamplerState>)GetWrapped(self)->newSamplerState((MTL::SamplerDescriptor *)descriptor);
 }
 
 - (nullable id<MTLLibrary>)newDefaultLibrary
@@ -438,8 +470,8 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
 - (nullable id<MTLLibrary>)newLibraryWithData:(dispatch_data_t)data
                                         error:(__autoreleasing NSError **)error
 {
-  METAL_NOT_HOOKED();
-  return [self.real newLibraryWithData:data error:error];
+  return (id<MTLLibrary>)GetWrapped(self)->newLibraryWithData((__bridge void *)data,
+                                                              (NS::Error **)error);
 }
 
 - (nullable id<MTLLibrary>)newLibraryWithSource:(NSString *)source
@@ -480,9 +512,10 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
     newRenderPipelineStateWithDescriptor:(MTLRenderPipelineDescriptor *)descriptor
                                    error:(__autoreleasing NSError **)error
 {
-  RDMTL::RenderPipelineDescriptor rdDescriptor((MTL::RenderPipelineDescriptor *)descriptor);
-  return id<MTLRenderPipelineState>(
-      GetWrapped(self)->newRenderPipelineStateWithDescriptor(rdDescriptor, (NS::Error **)error));
+  id<MTLRenderPipelineState> pipeline =
+      [self.real newRenderPipelineStateWithDescriptor:UnwrapRenderDescriptor(descriptor)
+                                                error:error];
+  return (id<MTLRenderPipelineState>)RecordRenderPipeline(self, pipeline, descriptor);
 }
 
 - (nullable id<MTLRenderPipelineState>)
@@ -491,19 +524,25 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
                               reflection:(MTLAutoreleasedRenderPipelineReflection *__nullable)reflection
                                    error:(__autoreleasing NSError **)error
 {
-  METAL_NOT_HOOKED();
-  return [self.real newRenderPipelineStateWithDescriptor:descriptor
-                                                 options:options
-                                              reflection:reflection
-                                                   error:error];
+  id<MTLRenderPipelineState> pipeline =
+      [self.real newRenderPipelineStateWithDescriptor:UnwrapRenderDescriptor(descriptor)
+                                              options:options
+                                           reflection:reflection
+                                                error:error];
+  return (id<MTLRenderPipelineState>)RecordRenderPipeline(self, pipeline, descriptor);
 }
 
 - (void)newRenderPipelineStateWithDescriptor:(MTLRenderPipelineDescriptor *)descriptor
                            completionHandler:(MTLNewRenderPipelineStateCompletionHandler)completionHandler
 {
-  METAL_NOT_HOOKED();
-  return [self.real newRenderPipelineStateWithDescriptor:descriptor
-                                       completionHandler:completionHandler];
+  MTLRenderPipelineDescriptor *snapshot = [[descriptor copy] autorelease];
+  [self.real
+      newRenderPipelineStateWithDescriptor:UnwrapRenderDescriptor(snapshot)
+                         completionHandler:^(id<MTLRenderPipelineState> pipeline, NSError *error) {
+                           completionHandler((id<MTLRenderPipelineState>)RecordRenderPipeline(
+                                                 self, pipeline, snapshot),
+                                             error);
+                         }];
 }
 
 - (void)newRenderPipelineStateWithDescriptor:(MTLRenderPipelineDescriptor *)descriptor
@@ -511,10 +550,16 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
                            completionHandler:
                                (MTLNewRenderPipelineStateWithReflectionCompletionHandler)completionHandler
 {
-  METAL_NOT_HOOKED();
-  return [self.real newRenderPipelineStateWithDescriptor:descriptor
-                                                 options:options
-                                       completionHandler:completionHandler];
+  MTLRenderPipelineDescriptor *snapshot = [[descriptor copy] autorelease];
+  [self.real newRenderPipelineStateWithDescriptor:UnwrapRenderDescriptor(snapshot)
+                                          options:options
+                                completionHandler:^(id<MTLRenderPipelineState> pipeline,
+                                                    MTLRenderPipelineReflection *reflection,
+                                                    NSError *error) {
+                                  completionHandler((id<MTLRenderPipelineState>)RecordRenderPipeline(
+                                                        self, pipeline, snapshot),
+                                                    reflection, error);
+                                }];
 }
 
 - (nullable id<MTLComputePipelineState>)
@@ -552,7 +597,7 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
 - (void)newComputePipelineStateWithFunction:(id<MTLFunction>)computeFunction
                           completionHandler:(MTLNewComputePipelineStateCompletionHandler)completionHandler
 {
-  return [self.real newComputePipelineStateWithFunction:UnwrapComputeFunction(computeFunction)
+  return [self.real newComputePipelineStateWithFunction:UnwrapFunction(computeFunction)
                                       completionHandler:completionHandler];
 }
 
@@ -561,9 +606,9 @@ static id<MTLAllocation> UnwrapAllocation(id<MTLAllocation> allocation)
                           completionHandler:
                               (MTLNewComputePipelineStateWithReflectionCompletionHandler)completionHandler
 {
-  return [self.real newComputePipelineStateWithFunction:UnwrapComputeFunction(computeFunction)
-                                               options:options
-                                     completionHandler:completionHandler];
+  return [self.real newComputePipelineStateWithFunction:UnwrapFunction(computeFunction)
+                                                options:options
+                                      completionHandler:completionHandler];
 }
 
 - (nullable id<MTLComputePipelineState>)
