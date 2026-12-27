@@ -27,7 +27,7 @@ Configuration is available for cmake, [documented elsewhere](https://cmake.org/d
 
 First check that you have all of the [required dependencies](Dependencies.md#mac).
 
-Mac is not officially supported and the code is pretty early. While it will compile, it's not usable for debugging yet. 
+This branch includes experimental Apple Silicon support for single-frame Metal raster capture and replay. Enable the driver with `-DENABLE_METAL=ON`.
 
 To build with make, use cmake the same way as Linux.
 
@@ -38,6 +38,30 @@ cmake -DCMAKE_BUILD_TYPE=Debug -Bbuild -H. -GXcode
 ```
 
 Building for Mac requires a C++17 compliant compiler i.e. the Xcode clang compiler.
+
+To exercise the Metal triangle on the local desktop, build the Debug GUI and command line tools with
+Metal enabled. From the repository root, with the build in `build-macos-arm64`, run:
+
+```bash
+build="$PWD/build-macos-arm64"
+out="$build/validation"
+mkdir -p "$out"
+xcrun clang++ -std=c++17 -arch arm64 -fobjc-arc -Irenderdoc/api/app \
+  util/test/demos/apple/metal_triangle.mm -framework Cocoa -framework Metal -framework QuartzCore \
+  -L"$build/lib" -lrenderdoc -Wl,-rpath,@loader_path/../lib -o "$out/metal_triangle"
+capture=$("$out/metal_triangle" "$out/metal_triangle")
+RENDERDOC_TRIANGLE_RESULTS="$out" "$build/bin/qrenderdoc.app/Contents/MacOS/qrenderdoc" \
+  --ui-script "$PWD/util/test/demos/apple/check_metal_triangle.py" "$capture"
+```
+
+The check selects the three-vertex draw in the Event Browser, reads its render target, and checks
+the texture display against the expected triangle. It writes `metal-ui.json` and `metal-replay.png`
+to the validation directory.
+
+For Vulkan on Apple Silicon, install `vulkan-loader` and `molten-vk` with Homebrew. Register the
+capture layer for this build with `build-macos-arm64/bin/renderdoccmd vulkanlayer --register --user`.
+With `glslangValidator` available, `util/test/demos/apple/check_vulkan_triangle.sh build-macos-arm64`
+captures an offscreen Vulkan draw and checks the render target after replay.
 
 ## Android
 

@@ -162,13 +162,24 @@ void *LoadVulkanLibrary()
     return ret;
   }
 
-  // then try the standard SDK install path under /usr/local/lib
-  ret = Process::LoadModule("/usr/local/lib/" + VulkanLibraryName);
+  const rdcstr sdkPath = Process::GetEnvVariable("VULKAN_SDK");
+  const rdcstr loaderDirectories[] = {
+      sdkPath.empty() ? rdcstr() : sdkPath + "/lib/",
+      "/opt/homebrew/lib/",
+      "/usr/local/lib/",
+  };
 
-  if(ret)
+  for(const rdcstr &directory : loaderDirectories)
   {
-    RDCLOG("Loaded /usr/local/lib/libvulkan.1.dylib, using installed MoltenVK environment");
-    return ret;
+    if(directory.empty())
+      continue;
+
+    ret = Process::LoadModule(directory + VulkanLibraryName);
+    if(ret)
+    {
+      RDCLOG("Loaded Vulkan loader from %s", directory.c_str());
+      return ret;
+    }
   }
 
   // if not, we fall back to our embedded libvulkan and also force use of our embedded ICD.
@@ -179,10 +190,14 @@ void *LoadVulkanLibrary()
   RDCLOG("Couldn't load global libvulkan.1.dylib, falling back to bundled MoltenVK in %s",
          libpath.c_str());
 
-  Process::RegisterEnvironmentModification(EnvironmentModification(
-      EnvMod::Set, EnvSep::NoSep, "VK_ICD_FILENAMES", libpath + "MoltenVK_icd.json"));
+  ret = Process::LoadModule(libpath + VulkanLibraryName);
+  if(ret && Process::GetEnvVariable("VK_DRIVER_FILES").empty() &&
+     Process::GetEnvVariable("VK_ICD_FILENAMES").empty())
+  {
+    Process::RegisterEnvironmentModification(EnvironmentModification(
+        EnvMod::Set, EnvSep::NoSep, "VK_ICD_FILENAMES", libpath + "MoltenVK_icd.json"));
+    Process::ApplyEnvironmentModification();
+  }
 
-  Process::ApplyEnvironmentModification();
-
-  return Process::LoadModule(libpath + VulkanLibraryName);
+  return ret;
 }

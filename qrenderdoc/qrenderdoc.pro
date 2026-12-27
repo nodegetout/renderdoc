@@ -127,7 +127,7 @@ win32 {
 
 	# Link against the core library
 	LIBS += -lrenderdoc
-	QMAKE_LFLAGS += '-Wl,-rpath,\'\$$ORIGIN\',-rpath,\'\$$ORIGIN/../lib'$$LIB_SUFFIX'/'$$LIB_SUBFOLDER_TRAIL_SLASH'\''
+	!macx: QMAKE_LFLAGS += '-Wl,-rpath,\'\$$ORIGIN\',-rpath,\'\$$ORIGIN/../lib'$$LIB_SUFFIX'/'$$LIB_SUBFOLDER_TRAIL_SLASH'\''
 
 	# Add the SWIG files that were generated in cmake
 	SOURCES += $$CMAKE_DIR/qrenderdoc/renderdoc_python.cxx
@@ -139,6 +139,8 @@ win32 {
 	QMAKE_CXXFLAGS_WARN_OFF -= -w
 
 	macx: {
+		# In the development tree both launchers must load the dylib registered with Vulkan.
+		CONFIG(debug, debug|release): QMAKE_RPATHDIR = $$quote($$CMAKE_DIR/lib) $$QMAKE_RPATHDIR
 		SOURCES += Code/AppleUtils.mm
 
 		LIBS += -framework Cocoa -framework QuartzCore
@@ -155,7 +157,7 @@ win32 {
 
 		INFO_PLIST_PATH = $$shell_quote($$DESTDIR/$${TARGET}.app/Contents/Info.plist)
 		QTPLUGINS_PATH = $$shell_quote($$DESTDIR/$${TARGET}.app/Contents/qtplugins)
-		QMAKE_POST_LINK += ln -sf $$[QT_INSTALL_PLUGINS] $${QTPLUGINS_PATH} ;
+		QMAKE_POST_LINK += ln -sfn $$[QT_INSTALL_PLUGINS] $${QTPLUGINS_PATH} ;
 		QMAKE_POST_LINK += sh $$_PRO_FILE_PWD_/../util/set_plist_version.sh $${RENDERDOC_VERSION}.0 $${INFO_PLIST_PATH}
 	} else {
 		QT += x11extras

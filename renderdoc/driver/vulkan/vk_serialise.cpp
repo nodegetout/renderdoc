@@ -535,6 +535,11 @@ SERIALISE_VK_HANDLES();
   PNEXT_STRUCT(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_PROPERTIES,                                \
                VkPhysicalDeviceVulkan14Properties)                                                     \
                                                                                                        \
+  PNEXT_STRUCT(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR,                      \
+               VkPhysicalDevicePortabilitySubsetFeaturesKHR)                                           \
+  PNEXT_STRUCT(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_PROPERTIES_KHR,                    \
+               VkPhysicalDevicePortabilitySubsetPropertiesKHR)                                         \
+                                                                                                       \
   /* VK_AMD_device_coherent_memory */                                                                  \
   PNEXT_STRUCT(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COHERENT_MEMORY_FEATURES_AMD,                         \
                VkPhysicalDeviceCoherentMemoryFeaturesAMD)                                              \
@@ -5747,6 +5752,52 @@ void DoSerialise(SerialiserType &ser, VkPhysicalDeviceVulkan13Properties &el)
 
 template <>
 void Deserialise(const VkPhysicalDeviceVulkan13Properties &el)
+{
+  DeserialiseNext(el.pNext);
+}
+
+
+template <typename SerialiserType>
+void DoSerialise(SerialiserType &ser, VkPhysicalDevicePortabilitySubsetFeaturesKHR &el)
+{
+  RDCASSERT(ser.IsReading() || el.sType == VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR);
+  SerialiseNext(ser, el.sType, el.pNext);
+
+  SERIALISE_MEMBER(constantAlphaColorBlendFactors);
+  SERIALISE_MEMBER(events);
+  SERIALISE_MEMBER(imageViewFormatReinterpretation);
+  SERIALISE_MEMBER(imageViewFormatSwizzle);
+  SERIALISE_MEMBER(imageView2DOn3DImage);
+  SERIALISE_MEMBER(multisampleArrayImage);
+  SERIALISE_MEMBER(mutableComparisonSamplers);
+  SERIALISE_MEMBER(pointPolygons);
+  SERIALISE_MEMBER(samplerMipLodBias);
+  SERIALISE_MEMBER(separateStencilMaskRef);
+  SERIALISE_MEMBER(shaderSampleRateInterpolationFunctions);
+  SERIALISE_MEMBER(tessellationIsolines);
+  SERIALISE_MEMBER(tessellationPointMode);
+  SERIALISE_MEMBER(triangleFans);
+  SERIALISE_MEMBER(vertexAttributeAccessBeyondStride);
+}
+
+template <>
+void Deserialise(const VkPhysicalDevicePortabilitySubsetFeaturesKHR &el)
+{
+  DeserialiseNext(el.pNext);
+}
+
+
+template <typename SerialiserType>
+void DoSerialise(SerialiserType &ser, VkPhysicalDevicePortabilitySubsetPropertiesKHR &el)
+{
+  RDCASSERT(ser.IsReading() || el.sType == VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_PROPERTIES_KHR);
+  SerialiseNext(ser, el.sType, el.pNext);
+
+  SERIALISE_MEMBER(minVertexInputBindingStrideAlignment);
+}
+
+template <>
+void Deserialise(const VkPhysicalDevicePortabilitySubsetPropertiesKHR &el)
 {
   DeserialiseNext(el.pNext);
 }
@@ -16578,6 +16629,8 @@ INSTANTIATE_SERIALISE_TYPE(VkPhysicalDeviceVulkan12Features);
 INSTANTIATE_SERIALISE_TYPE(VkPhysicalDeviceVulkan12Properties);
 INSTANTIATE_SERIALISE_TYPE(VkPhysicalDeviceVulkan13Features);
 INSTANTIATE_SERIALISE_TYPE(VkPhysicalDeviceVulkan13Properties);
+INSTANTIATE_SERIALISE_TYPE(VkPhysicalDevicePortabilitySubsetFeaturesKHR);
+INSTANTIATE_SERIALISE_TYPE(VkPhysicalDevicePortabilitySubsetPropertiesKHR);
 INSTANTIATE_SERIALISE_TYPE(VkPhysicalDeviceVulkan14Features);
 INSTANTIATE_SERIALISE_TYPE(VkPhysicalDeviceVulkan14Properties);
 INSTANTIATE_SERIALISE_TYPE(VkPhysicalDeviceVulkanMemoryModelFeatures);

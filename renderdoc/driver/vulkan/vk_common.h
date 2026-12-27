@@ -103,6 +103,43 @@
 typedef VkBufferDeviceAddressInfo VkBufferDeviceAddressInfoEXT;
 typedef VkPhysicalDeviceBufferDeviceAddressFeatures VkPhysicalDeviceBufferDeviceAddressFeaturesKHR;
 
+// VK_KHR_portability_subset is declared in the optional Vulkan beta header.
+// These declarations match the Khronos XML registry bundled in vk.xml.
+constexpr VkStructureType VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR =
+    VkStructureType(1000163000);
+constexpr VkStructureType VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_PROPERTIES_KHR =
+    VkStructureType(1000163001);
+
+#define VK_KHR_PORTABILITY_SUBSET_SPEC_VERSION 1
+#define VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME "VK_KHR_portability_subset"
+typedef struct VkPhysicalDevicePortabilitySubsetFeaturesKHR
+{
+  VkStructureType sType;
+  void *pNext;
+  VkBool32 constantAlphaColorBlendFactors;
+  VkBool32 events;
+  VkBool32 imageViewFormatReinterpretation;
+  VkBool32 imageViewFormatSwizzle;
+  VkBool32 imageView2DOn3DImage;
+  VkBool32 multisampleArrayImage;
+  VkBool32 mutableComparisonSamplers;
+  VkBool32 pointPolygons;
+  VkBool32 samplerMipLodBias;
+  VkBool32 separateStencilMaskRef;
+  VkBool32 shaderSampleRateInterpolationFunctions;
+  VkBool32 tessellationIsolines;
+  VkBool32 tessellationPointMode;
+  VkBool32 triangleFans;
+  VkBool32 vertexAttributeAccessBeyondStride;
+} VkPhysicalDevicePortabilitySubsetFeaturesKHR;
+
+typedef struct VkPhysicalDevicePortabilitySubsetPropertiesKHR
+{
+  VkStructureType sType;
+  void *pNext;
+  uint32_t minVertexInputBindingStrideAlignment;
+} VkPhysicalDevicePortabilitySubsetPropertiesKHR;
+
 // UUID shared with VR runtimes to specify which vkImage is currently presented to the screen
 #define VR_ThumbnailTag_UUID 0x94F5B9E495BCC552ULL
 
@@ -2016,6 +2053,9 @@ DECLARE_REFLECTION_STRUCT(VkPhysicalDeviceVulkan12Features);
 DECLARE_REFLECTION_STRUCT(VkPhysicalDeviceVulkan12Properties);
 DECLARE_REFLECTION_STRUCT(VkPhysicalDeviceVulkan13Features);
 DECLARE_REFLECTION_STRUCT(VkPhysicalDeviceVulkan13Properties);
+DECLARE_REFLECTION_STRUCT(VkPhysicalDevicePortabilitySubsetFeaturesKHR);
+DECLARE_REFLECTION_STRUCT(VkPhysicalDevicePortabilitySubsetPropertiesKHR);
+
 DECLARE_REFLECTION_STRUCT(VkPhysicalDeviceVulkan14Features);
 DECLARE_REFLECTION_STRUCT(VkPhysicalDeviceVulkan14Properties);
 DECLARE_REFLECTION_STRUCT(VkPhysicalDeviceVulkanMemoryModelFeatures);

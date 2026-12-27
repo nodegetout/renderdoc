@@ -166,8 +166,9 @@ static void StripUnwantedExtensions(rdcarray<rdcstr> &Extensions)
     // remove surface extensions
     if(ext == "VK_KHR_xlib_surface" || ext == "VK_KHR_xcb_surface" ||
        ext == "VK_KHR_wayland_surface" || ext == "VK_KHR_mir_surface" ||
-       ext == "VK_MVK_macos_surface" || ext == "VK_KHR_android_surface" ||
-       ext == "VK_KHR_win32_surface" || ext == "VK_EXT_headless_surface")
+       ext == "VK_MVK_macos_surface" || ext == "VK_EXT_metal_surface" ||
+       ext == "VK_KHR_android_surface" || ext == "VK_KHR_win32_surface" ||
+       ext == "VK_EXT_headless_surface")
     {
       return true;
     }
@@ -325,6 +326,18 @@ RDResult WrappedVulkan::Initialise(VkInitParams &params, uint64_t sectionVersion
 
   AddRequiredExtensions(true, params.Extensions, supportedExtensions);
 
+  VkInstanceCreateFlags instanceFlags = 0;
+  if(supportedExtensions.count(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME))
+  {
+    instanceFlags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+    if(!params.Extensions.contains(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME))
+      params.Extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+  }
+  else
+  {
+    params.Extensions.removeOne(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+  }
+
   // after 1.1, VK_KHR_get_physical_device_properties2 is promoted to core, but enable it if it's
   // reported as available, just in case.
   if(params.APIVersion >= VK_API_VERSION_1_1)
@@ -444,7 +457,7 @@ RDResult WrappedVulkan::Initialise(VkInitParams &params, uint64_t sectionVersion
   VkInstanceCreateInfo instinfo = {
       VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
       instNext,
-      0,
+      instanceFlags,
       &appinfo,
       (uint32_t)params.Layers.size(),
       layerscstr,
@@ -1801,6 +1814,11 @@ bool WrappedVulkan::Serialise_vkCreateDevice(SerialiserType &ser, VkPhysicalDevi
 
     AddRequiredExtensions(false, Extensions, supportedExtensions);
 
+    // Portability devices require this extension to be enabled when creating the device.
+    if(supportedExtensions.count(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME) &&
+       !Extensions.contains(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME))
+      Extensions.push_back(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME);
+
     VkPhysicalDeviceProperties physProps;
     ObjDisp(physicalDevice)->GetPhysicalDeviceProperties(Unwrap(physicalDevice), &physProps);
 
@@ -2412,6 +2430,25 @@ bool WrappedVulkan::Serialise_vkCreateDevice(SerialiserType &ser, VkPhysicalDevi
 
     if(ObjDisp(physicalDevice)->GetPhysicalDeviceFeatures2)
     {
+      BEGIN_PHYS_EXT_CHECK(VkPhysicalDevicePortabilitySubsetFeaturesKHR,
+                           VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR);
+      CHECK_PHYS_EXT_FEATURE(constantAlphaColorBlendFactors);
+      CHECK_PHYS_EXT_FEATURE(events);
+      CHECK_PHYS_EXT_FEATURE(imageViewFormatReinterpretation);
+      CHECK_PHYS_EXT_FEATURE(imageViewFormatSwizzle);
+      CHECK_PHYS_EXT_FEATURE(imageView2DOn3DImage);
+      CHECK_PHYS_EXT_FEATURE(multisampleArrayImage);
+      CHECK_PHYS_EXT_FEATURE(mutableComparisonSamplers);
+      CHECK_PHYS_EXT_FEATURE(pointPolygons);
+      CHECK_PHYS_EXT_FEATURE(samplerMipLodBias);
+      CHECK_PHYS_EXT_FEATURE(separateStencilMaskRef);
+      CHECK_PHYS_EXT_FEATURE(shaderSampleRateInterpolationFunctions);
+      CHECK_PHYS_EXT_FEATURE(tessellationIsolines);
+      CHECK_PHYS_EXT_FEATURE(tessellationPointMode);
+      CHECK_PHYS_EXT_FEATURE(triangleFans);
+      CHECK_PHYS_EXT_FEATURE(vertexAttributeAccessBeyondStride);
+      END_PHYS_EXT_CHECK();
+
       BEGIN_PHYS_EXT_CHECK(VkPhysicalDeviceVulkan11Features,
                            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES);
       {
