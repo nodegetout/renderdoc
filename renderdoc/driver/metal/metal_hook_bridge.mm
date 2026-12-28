@@ -45,7 +45,9 @@
 
 id<MTLDevice> METAL_EXPORT_NAME(MTLCreateSystemDefaultDevice)(void)
 {
-  if(RenderDoc::Inst().IsReplayApp())
+  // An application that supplies its native queue needs a real Metal device even when
+  // qrenderdoc loads the library at launch to establish target control.
+  if(RenderDoc::Inst().IsReplayApp() || Process::GetEnvVariable("RENDERDOC_METAL_CAPTURE_QUEUE") == "1")
   {
     if(!METAL.MTLCreateSystemDefaultDevice)
       METAL.PopulateForReplay();

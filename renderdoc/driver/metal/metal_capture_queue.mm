@@ -58,6 +58,29 @@ public:
     return MatchesDevice(devWnd) && IsCapturing();
   }
 
+  bool Tick()
+  {
+    RenderDoc &renderdoc = RenderDoc::Inst();
+    DeviceOwnedWindow devWnd(m_Device, nullptr);
+    ++m_CompletedFrames;
+    renderdoc.AddActiveDriver(RDCDriver::Metal, true);
+    renderdoc.Tick();
+
+    bool saved = true;
+    if(IsCapturing() && m_CaptureFrame != ~0U)
+      saved = renderdoc.EndFrameCapture(devWnd);
+
+    const uint32_t nextFrame = m_CompletedFrames + 1;
+    if(!IsCapturing() && renderdoc.ShouldTriggerCapture(nextFrame))
+    {
+      renderdoc.StartFrameCapture(devWnd);
+      if(!IsCapturing())
+        return false;
+      m_CaptureFrame = nextFrame;
+    }
+    return saved;
+  }
+
   void StartFrameCapture(DeviceOwnedWindow devWnd) override { TryStartFrameCapture(devWnd); }
 
   bool TryStartFrameCapture(DeviceOwnedWindow devWnd) override
@@ -116,7 +139,7 @@ public:
     @autoreleasepool
     {
       [[MTLCaptureManager sharedCaptureManager] stopCapture];
-      const uint32_t frameNumber = ~0U;
+      const uint32_t frameNumber = m_CaptureFrame;
       RenderDoc &renderdoc = RenderDoc::Inst();
       RDCFile *rdc = renderdoc.CreateRDC(RDCDriver::Metal, frameNumber, {});
       bool saved = false;
@@ -184,11 +207,14 @@ private:
 
     [m_TemporaryDirectory release];
     m_TemporaryDirectory = nil;
+    m_CaptureFrame = ~0U;
   }
 
   id<MTLDevice> m_Device;
   id<MTLCommandQueue> m_Queue;
   NSString *m_TemporaryDirectory = nil;
+  uint32_t m_CompletedFrames = 0;
+  uint32_t m_CaptureFrame = ~0U;
 };
 
 std::mutex metalQueueCapturersLock;
@@ -233,4 +259,14 @@ extern "C" RENDERDOC_API int RENDERDOC_CC RENDERDOC_UnregisterMetalCaptureQueue(
   RenderDoc::Inst().RemoveDeviceFrameCapturer(device, registered->second.get());
   metalQueueCapturers.erase(registered);
   return 1;
+}
+
+extern "C" RENDERDOC_API int RENDERDOC_CC RENDERDOC_TickMetalCaptureQueue(void *device, void *queue)
+{
+  std::lock_guard<std::mutex> guard(metalQueueCapturersLock);
+  auto registered = metalQueueCapturers.find(device);
+  if(registered == metalQueueCapturers.end() || registered->second->Queue() != queue)
+    return 0;
+
+  return registered->second->Tick() ? 1 : 0;
 }

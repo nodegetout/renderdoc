@@ -1259,7 +1259,7 @@ void RenderDoc::CycleActiveWindow()
 {
   SCOPED_LOCK(m_CapturerListLock);
 
-  m_Cap = 0;
+  TriggerCapture(0);
 
   // can only shift focus if we have multiple windows
   if(m_WindowFrameCapturers.size() > 1)
@@ -1491,8 +1491,15 @@ rdcstr RenderDoc::GetOverlayText(RDCDriver driver, DeviceOwnedWindow devWnd, uin
   return overlayText;
 }
 
+void RenderDoc::TriggerCapture(uint32_t numFrames)
+{
+  SCOPED_LOCK(m_CaptureRequestLock);
+  m_Cap = numFrames;
+}
+
 void RenderDoc::QueueCapture(uint32_t frameNumber)
 {
+  SCOPED_LOCK(m_CaptureRequestLock);
   auto it = std::lower_bound(m_QueuedFrameCaptures.begin(), m_QueuedFrameCaptures.end(), frameNumber);
   if(it == m_QueuedFrameCaptures.end() || *it != frameNumber)
     m_QueuedFrameCaptures.insert(it - m_QueuedFrameCaptures.begin(), frameNumber);
@@ -1500,6 +1507,7 @@ void RenderDoc::QueueCapture(uint32_t frameNumber)
 
 bool RenderDoc::ShouldTriggerCapture(uint32_t frameNumber)
 {
+  SCOPED_LOCK(m_CaptureRequestLock);
   bool ret = m_Cap > 0;
 
   if(m_Cap > 0)
