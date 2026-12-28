@@ -1,0 +1,29 @@
+{
+  "apk_bytes": 138621884,
+  "apk_sha256": "56cf03f369689459d902b182e56ea07bf5b37e5934c46e9285bf8387d0759680",
+  "native_library": "arm64-v8a ELF64 AArch64",
+  "embedded_data": {
+    "assets/main.obb.png": {
+      "bytes": 41343656,
+      "sha256": "8de935cd82705e7fb752e3a71b2ef9d28bd6bff9ca6f159e0eb2147e543cd465",
+      "contained_files": {
+        "Engine/Config/StagedBuild_A3Fixture.ini": 3,
+        "Engine/Content/Renderer/TessellationTable.bin": 259568,
+        "Engine/Content/SlateDebug/Fonts/LastResort.tps": 916,
+        "Engine/Content/SlateDebug/Fonts/LastResort.ttf": 5395052,
+        "Engine/Binaries/ThirdParty/Vulkan/Android/16kb_page_support.patch": 500,
+        "Engine/Extras/GPUDumpViewer/OpenGPUDumpViewer.sh": 2060,
+        "Engine/Extras/GPUDumpViewer/OpenGPUDumpViewer.bat": 879,
+        "Engine/Extras/GPUDumpViewer/GPUDumpViewer.html": 180579,
+        "A3Fixture/Content/Paks/global.ucas": 2644048,
+        "A3Fixture/Content/Paks/global.utoc": 686,
+        "A3Fixture/Content/Paks/A3Fixture-Android_ASTC.ucas": 22387056,
+        "A3Fixture/Content/Paks/A3Fixture-Android_ASTC.pak": 10388316,
+        "A3Fixture/Content/Paks/A3Fixture-Android_ASTC.utoc": 80835
+      }
+    }
+  },
+  "commandline": {
+    "assets/UECommandLine.txt": "-project=\"../../../A3Fixture/A3Fixture.uproject\" -vulkandebugutils -emitdrawevents"
+  }
+}

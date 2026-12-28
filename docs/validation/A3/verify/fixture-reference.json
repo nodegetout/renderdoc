@@ -1,0 +1,269 @@
+{
+  "source": {
+    "fixture_inputs": {
+      "inputs/A3_IndexedTexturedQuad.obj": "f96b695c6bcaba5e89b64eca20493ef6e6ddfe8d36c6f710bc3dd74b3e771520",
+      "inputs/A3_Quadrants_RGBA8.png": "71d8de7465e149c1a1dff806aaef6c929bdd7c5e70a595bc3c1312be65f32b07",
+      "author.py": "d112c1c8e07fdb429112bf2042dcc87a8abaa1f365f98656407ab46afc2dcd28",
+      "A3Fixture/Config/DefaultEngine.ini": "56597f5dc917db114fd734795b72b723df90aac29e88a43a4ff388079ae2dfe5",
+      "A3Fixture/Content/A3Fixture/A3_IndexedTexturedQuad.uasset": "4f4212387e31d41cf95f68187cc3eb0f569908f4d4554c5bd6a641a59efefef4",
+      "cooked-buffer-reference.json": "393811f10a3ee90c34182354e7ce5234ed2fcb1ecfebde441455957a32841f80"
+    },
+    "editor_export": {
+      "filename": "authored-lod0_Internal.obj",
+      "sha256": "0b238e84908ffc8978cdce6de4cc52e894664e0bca4bc7257624eb3ff3d91161"
+    },
+    "importer": "Legacy FbxFactory import, inspected through the UE StaticMeshExporterOBJ LOD0 export",
+    "projection": "Orthographic 128-unit square view of the 80-unit XY mesh",
+    "color": "UE MobileBasePassRendering.cpp OUTPUT_GAMMA_SPACE; MobileBasePassPixelShader.usf unlit emissive, square-root RGB, opaque alpha zero; FClearValueBinding::Black"
+  },
+  "indices": {
+    "count": 6,
+    "unique_vertex_count": 4,
+    "byte_width": 2,
+    "effective": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      3
+    ]
+  },
+  "authored_vertices": [
+    {
+      "position_xyz": [
+        -40.0,
+        -40.0,
+        0.0
+      ],
+      "uv": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "position_xyz": [
+        -40.0,
+        40.0,
+        0.0
+      ],
+      "uv": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "position_xyz": [
+        40.0,
+        -40.0,
+        0.0
+      ],
+      "uv": [
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "position_xyz": [
+        40.0,
+        40.0,
+        0.0
+      ],
+      "uv": [
+        1.0,
+        1.0
+      ]
+    }
+  ],
+  "projection_ortho_width": 128.0,
+  "projected_geometry": {
+    "corners": {
+      "top_left": [
+        24.0,
+        24.0
+      ],
+      "top_right": [
+        104.0,
+        24.0
+      ],
+      "bottom_left": [
+        24.0,
+        104.0
+      ],
+      "bottom_right": [
+        104.0,
+        104.0
+      ]
+    },
+    "triangles": [
+      [
+        "bottom_left",
+        "bottom_right",
+        "top_left"
+      ],
+      [
+        "top_left",
+        "bottom_right",
+        "top_right"
+      ]
+    ],
+    "coordinate_tolerance_px": 0.125
+  },
+  "texture": {
+    "dimensions": [
+      2,
+      2
+    ],
+    "rgba8_rows": [
+      [
+        [
+          224,
+          48,
+          32,
+          255
+        ],
+        [
+          40,
+          200,
+          72,
+          255
+        ]
+      ],
+      [
+        [
+          40,
+          88,
+          232,
+          255
+        ],
+        [
+          240,
+          192,
+          56,
+          255
+        ]
+      ]
+    ],
+    "origin": "top-left",
+    "tolerance": 0
+  },
+  "attachment": {
+    "color_slot": 0,
+    "dimensions": [
+      128,
+      128
+    ],
+    "viewport_dimensions": [
+      128,
+      128
+    ],
+    "backing_extent": "At least viewport dimensions; UE SceneTextures.cpp can retain larger extents from a prior view family.",
+    "formats": [
+      "R8G8B8_UNORM",
+      "R8G8B8A8_UNORM",
+      "B8G8R8A8_UNORM"
+    ],
+    "samples": {
+      "background": {
+        "xy": [
+          8,
+          8
+        ],
+        "before": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "bottom_left": {
+        "xy": [
+          44,
+          84
+        ],
+        "before": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          239,
+          111,
+          90,
+          0
+        ]
+      },
+      "bottom_right": {
+        "xy": [
+          84,
+          84
+        ],
+        "before": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          101,
+          150,
+          243,
+          0
+        ]
+      },
+      "top_left": {
+        "xy": [
+          44,
+          44
+        ],
+        "before": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          101,
+          226,
+          135,
+          0
+        ]
+      },
+      "top_right": {
+        "xy": [
+          84,
+          44
+        ],
+        "before": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          247,
+          221,
+          119,
+          0
+        ]
+      }
+    },
+    "origin": "top-left",
+    "tolerance_rgba8": {
+      "before": 0,
+      "after": [
+        1,
+        1,
+        1,
+        0
+      ]
+    }
+  }
+}

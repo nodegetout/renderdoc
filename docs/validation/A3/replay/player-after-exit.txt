@@ -1,0 +1,3 @@
+adb -s 3B6F66E8GCL0JFZ2 shell pidof org.renderdoc.a3unreal returned 1
+stdout: ''
+stderr: ''

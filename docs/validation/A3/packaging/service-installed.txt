@@ -1,0 +1,4 @@
+f93e74890b3a4ea86079dc4ef444a56b6f1a20fad6aa7cc423aa756a971e7a2f  /data/app/~~tJ_3mLihDjXgW18cXpteAA==/org.renderdoc.renderdoccmd.arm64-Cp74D8cQScYgszw0qf9Rsg==/base.apk
+    primaryCpuAbi=arm64-v8a
+    versionCode=148 minSdk=21 targetSdk=26
+    versionName=02f93d96ea0e0a3cf6493defad5e9c831b6d1da5

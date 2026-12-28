@@ -1,0 +1,420 @@
+RDOC 004866: [02:18:40]             core.cpp( 723) - Log     - RenderDoc v1.48 macOS 64-bit Release (02f93d96ea0e0a3cf6493defad5e9c831b6d1da5) loaded in replay application
+RDOC 004866: [02:18:40]         settings.cpp( 471) - Log     - Loading config from /Users/nodegetout/.renderdoc/renderdoc.conf
+QTRD 004866: [02:18:40]                     (   0) - Log     - QRenderDoc initialising.
+RDOC 004866: [02:18:40]    android_tools.cpp( 347) - Log     - Initialising adb using '/Volumes/Workshop/AndroidSDK/platform-tools/adb'
+RDOC 004866: [02:18:40]             core.cpp( 854) - Log     - Replay application '/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/release-02f93d96e/dist/RenderDoc.app/Contents/MacOS/qrenderdoc' launched
+RDOC 004866: [02:18:40]         vk_apple.cpp( 180) - Log     - Loaded Vulkan loader from /opt/homebrew/lib/
+RDOC 004866: [02:18:40]         vk_posix.cpp( 117) - Log     - Will create surfaces using VK_EXT_metal_surface
+RDOC 004866: [02:18:40]         vk_posix.cpp( 131) - Log     - Will create surfaces using VK_MVK_macos_surface
+RDOC 004866: [02:18:40]        vk_replay.cpp(5814) - Log     - Created device.
+RDOC 004866: [02:18:40]             core.cpp(1003) - Log     - GPU: Unknown - Apple M4 Pro (driver: --)
+QTRD 004866: [02:18:40]                     (   0) - Log     - Not modifying stubs of version  "1.48 (02f93d)" in "/Users/nodegetout/Library/Application Support/RenderDoc/pystubs/v1_48"
+QTRD 004866: [02:18:40]                     (   0) - Log     - Not modifying stubs of version  "1.48 (02f93d)" in "/Users/nodegetout/Library/Application Support/RenderDoc/pystubs/latest"
+QTRD 004866: [02:18:40]                     (   0) - Log     - Stubs generation processed in 0 ms
+QTRD 004866: [02:18:40]                     (   0) - Log     - Importing debugpy from "/Users/nodegetout/.vscode/extensions/ms-python.debugpy-2026.6.0-darwin-arm64/bundled/libs"
+QTRD 004866: [02:18:40]                     (   0) - Log     - LoadLayout  0
+QTRD 004866: [02:18:40]                     (   0) - Log     - Couldn't load layout from  "/Users/nodegetout/Library/Application Support/RenderDoc/DefaultLayout.config"   "No such file or directory"
+RDOC 004866: [02:18:41]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 root'
+RDOC 004866: [02:18:41]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell getprop ro.product.manufacturer'
+RDOC 004866: [02:18:41]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell getprop ro.product.model'
+QTRD 004866: [02:18:41]                     (   0) - Warning - Populating font family aliases took 69 ms. Replace uses of missing font family "Consolas" with one that exists to avoid this cost.
+QTRD 004866: [02:18:41]                     (   0) - Warning - area parameter ignored for this type
+QTRD 004866: [02:18:41]                     (   0) - Warning - QFileSystemWatcher::addPaths: list is empty
+RDOC 004866: [02:18:41]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell getprop ro.build.version.sdk'
+QTRD 004866: [02:18:41]                     (   0) - Warning - QFileSystemWatcher::addPaths: list is empty
+EXTN 004866: [02:18:41]             <string>(  19) - Log     - Monkey-patched debugpy successfully
+RDOC 004866: [02:18:41]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell getprop ro.build.version.sdk'
+RDOC 004866: [02:18:41]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell cmd package resolve-activity org.renderdoc.a3unreal/com.epicgames.unreal.GameActivity'
+RDOC 004866: [02:18:41]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 forward --remove tcp:39501'
+RDOC 004866: [02:18:41]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell am force-stop org.renderdoc.a3unreal'
+RDOC 004866: [02:18:41]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell getprop ro.build.version.sdk'
+RDOC 004866: [02:18:41]          android.cpp(1393) - Log     - Using Android 10 native GPU layering
+RDOC 004866: [02:18:41]    android_utils.cpp( 220) - Log     - Checking installed ABI for org.renderdoc.a3unreal
+RDOC 004866: [02:18:41]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell pm dump org.renderdoc.a3unreal'
+RDOC 004866: [02:18:42]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell settings put global enable_gpu_debug_layers 1'
+RDOC 004866: [02:18:42]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell settings put global gpu_debug_app org.renderdoc.a3unreal'
+RDOC 004866: [02:18:42]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell settings put global gpu_debug_layer_app org.renderdoc.renderdoccmd.arm64'
+RDOC 004866: [02:18:42]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell settings put global gpu_debug_layers VK_LAYER_RENDERDOC_Capture'
+RDOC 004866: [02:18:42]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell settings put global gpu_debug_layers_gles libVkLayer_GLES_RenderDoc.so'
+RDOC 004866: [02:18:42]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell setprop debug.rdoc.IGNORE_LAYERS 0'
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell settings list global'
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell getprop ro.build.version.sdk'
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell setprop debug.vr.profiler 1'
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell mkdir -p /sdcard/Android/media/org.renderdoc.a3unreal'
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell mkdir -p /sdcard/Android/media/org.renderdoc.a3unreal/files'
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell setprop debug.rdoc.RENDERDOC_CAPOPTS ababaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaa'
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 push "/Users/nodegetout/.renderdoc/renderdoc.conf" /sdcard/Android/media/org.renderdoc.a3unreal/files/renderdoc.conf'
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell pm path org.renderdoc.a3unreal'
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell ls /data/app/~~pCNVHVETw7GjQz3nySQ4FQ==/org.renderdoc.a3unreal-QbpW0jdzI7caX1Rt8GRevg==//lib/*/libVkLayer_GLES_RenderDoc.so'
+RDOC 004866: [02:18:43]          android.cpp(1537) - Log     - No library found in /data/app/~~pCNVHVETw7GjQz3nySQ4FQ==/org.renderdoc.a3unreal-QbpW0jdzI7caX1Rt8GRevg==//lib/*/libVkLayer_GLES_RenderDoc.so for org.renderdoc.a3unreal - assuming injection is required.
+RDOC 004866: [02:18:43]          android.cpp(1548) - Log     - Launching package 'org.renderdoc.a3unreal' with activity 'com.epicgames.unreal.GameActivity' and intent args ''
+RDOC 004866: [02:18:43]          android.cpp(1561) - Log     - Launching APK with no debugger or direct injection.
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell am start -S -n org.renderdoc.a3unreal/com.epicgames.unreal.GameActivity '
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell ps -A | grep org.renderdoc.a3unreal'
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 forward tcp:38969 localabstract:renderdoc_39920'
+RDOC 004866: [02:18:43]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 forward tcp:38960 localabstract:renderdoc_38920'
+ADRD 025621: [10:18:43]     android_hook.cpp( 683) - Log     - Detecting symbol renderdoc__replay__marker by dlsym: no
+ADRD 025621: [10:18:43]     android_hook.cpp( 684) - Log     - Detecting symbol renderdoc__replay__marker by getenv: no
+ADRD 025621: [10:18:43]    posix_network.cpp( 434) - Log     - Created and bind socket: 117
+ADRD 025621: [10:18:43]             core.cpp( 684) - Log     - Listening for target control on 38920
+ADRD 025621: [10:18:43]   posix_stringio.cpp( 538) - Warning - Couldn't acquire shared lock to '/sdcard/Android/media/org.renderdoc.a3unreal/files/RenderDoc/RenderDoc_app_2026.12.29_02.18.43.log': 38
+ADRD 025621: [10:18:43]             core.cpp( 723) - Log     - RenderDoc v1.48 Android 64-bit Release (02f93d96ea0e0a3cf6493defad5e9c831b6d1da5) capturing application
+ADRD 025621: [10:18:43]         settings.cpp( 471) - Log     - Loading config from /sdcard/Android/media/org.renderdoc.a3unreal/files/renderdoc.conf
+ADRD 025621: [10:18:43]   posix_libentry.cpp(  60) - Log     - Using delay for debugger 0
+ADRD 025621: [10:18:43]   posix_libentry.cpp(  73) - Log     - Loading into org.renderdoc.a3unreal
+ADRD 025621: [10:18:43]        egl_hooks.cpp(1109) - Log     - EGL_ANDROID_GLES_layers detected, disabling EGL hooks - GLES layering in effect
+ADRD 025621: [10:18:43]         gl_hooks.cpp( 280) - Log     - Not registering OpenGL hooks for Android
+ADRD 025621: [10:18:43]        egl_hooks.cpp(1109) - Log     - EGL_ANDROID_GLES_layers detected, disabling EGL hooks - GLES layering in effect
+ADRD 025621: [10:18:43]         vk_layer.cpp( 110) - Log     - Registering Vulkan hooks
+ADRD 025621: [10:18:43]     android_hook.cpp( 753) - Log     - Dummy-loaded /data/app/~~tJ_3mLihDjXgW18cXpteAA==/org.renderdoc.renderdoccmd.arm64-Cp74D8cQScYgszw0qf9Rsg==/lib/arm64/libVkLayer_GLES_RenderDoc.so with dlopen to prevent library unload
+ADRD 025621: [10:18:43]     android_hook.cpp( 765) - Log     - No library hooks registered, not doing any hooking
+ADRD 025621: [10:18:43]        egl_hooks.cpp(1178) - Log     - Initialising Android GLES layer with ID B400007762ACDE00
+ADRD 025621: [10:18:43]        egl_hooks.cpp(1189) - Warning - Couldn't fetch function pointer for eglPostSubBufferNV
+RDOC 004866: [02:18:44]   target_control.cpp( 642) - Log     - Got remote handshake: org.renderdoc.a3unreal [25621]
+RDOC 004866: [02:18:44]   target_control.cpp( 642) - Log     - Got remote handshake: org.renderdoc.a3unreal [25621]
+RDOC 004866: [02:18:44]    android_utils.cpp( 746) - Warning - Couldn't find last line. Potentially missed logcat messages.
+ADRD 025621: [10:18:43]     android_hook.cpp( 824) - Log     - Not refreshing android hooks with no libraries registered
+ADRD 025621: [10:18:43]        gl_driver.cpp(1279) - Log     - Core context B400007762B47800 created with attribs, sharing with context 0000000000000000
+ADRD 025621: [10:18:43]        gl_driver.cpp(1291) - Log     - Created new sharegroup B400007762AD8F80
+ADRD 025621: [10:18:43]             core.cpp(2332) - Log     - Adding OpenGLES device frame capturer for 0xB400007762B47800
+ADRD 025621: [10:18:43]        gl_common.cpp( 423) - Log     - Refreshing extension status based on OpenGL 3.2
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3701) - Log     - Emulating glTransformFeedbackBufferBase
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3702) - Log     - Emulating glTransformFeedbackBufferRange
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3703) - Log     - Emulating glClearNamedFramebufferiv
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3704) - Log     - Emulating glClearNamedFramebufferuiv
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3705) - Log     - Emulating glClearNamedFramebufferfv
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3706) - Log     - Emulating glClearNamedFramebufferfi
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3707) - Log     - Emulating glBlitNamedFramebuffer
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3708) - Log     - Emulating glVertexArrayElementBuffer
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3709) - Log     - Emulating glVertexArrayVertexBuffers
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3756) - Log     - Emulating ARB_clear_buffer_object
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3771) - Log     - Emulating ARB_internalformat_query2
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3912) - Log     - Emulating GLES 3.x functions
+ADRD 025621: [10:18:43]      gl_emulated.cpp(3957) - Log     - Emulating EXT_direct_state_access
+ADRD 025621: [10:18:43]      gl_emulated.cpp(4044) - Log     - Emulating ARB_direct_state_access
+ADRD 025621: [10:18:43]        gl_driver.cpp(1511) - Log     - Activating new GL context: ARM / Mali-G925-Immortalis MC12 / OpenGL ES 3.2 v1.r49p1-03bet0.4505ac1771886c7c25f13653ad4cdff7.Ia1a0126fec9cd3f5dd4630e3d53cde207
+ADRD 025621: [10:18:43]        gl_common.cpp( 516) - Log     - Vendor checks for 32 (ARM / Mali-G925-Immortalis MC12 / OpenGL ES 3.2 v1.r49p1-03bet0.4505ac1771886c7c25f13653ad4cdff7.Ia1a0126fec9cd3f5dd4630e3d53cde207)
+ADRD 025621: [10:18:43]        gl_common.cpp( 517) - Log     - Detected vendor: None
+ADRD 025621: [10:18:43]        gl_common.cpp( 855) - Warning - Reading from the depth buffer using glReadPixels is not supported (GL_NV_read_depth)
+ADRD 025621: [10:18:43]        gl_common.cpp( 859) - Warning - Reading from the stencil buffer using glReadPixels is not supported (GL_NV_read_stencil)
+ADRD 025621: [10:18:43]        gl_common.cpp( 863) - Warning - Reading from the packed depth-stencil buffers using glReadPixels is not supported (GL_NV_read_depth_stencil)
+ADRD 025621: [10:18:43]        gl_driver.cpp(1118) - Log     - Deleting context B400007762B47800
+ADRD 025621: [10:18:43]             core.cpp(2353) - Log     - Removing device frame capturer for 0xB400007762B47800
+ADRD 025621: [10:18:43]        gl_driver.cpp(1206) - Log     - Deleting shader group B400007762AD8F80
+RDOC 004866: [02:18:45]   target_control.cpp( 890) - Log     - Used API: Vulkan (Not presenting & supported)
+RDOC 004866: [02:18:45]   target_control.cpp( 890) - Log     - Used API: Vulkan (Presenting & supported)
+ADRD 025621: [10:18:44]          vk_core.cpp(5267) - Log     - RegisterSurface() window B400006B31B76010
+ADRD 025621: [10:18:44]             core.cpp(2370) - Log     - Adding Vulkan frame capturer for 0xB400006B24B5B180 / 0xB400006B31B76010
+RDOC 004866: [02:18:48]   target_control.cpp( 838) - Log     - Got a new capture: 0 (frame 141) (15131606 bytes) (time 1798481927) 33978 byte thumbnail
+ADRD 025621: [10:18:47]          vk_core.cpp(3002) - Log     - Starting capture
+ADRD 025621: [10:18:47]   resource_manager.h(1452) - Log     - Preparing up to 168 potentially dirty resources
+ADRD 025621: [10:18:47]   resource_manager.h(1509) - Log     - Prepared 81 dirty resources, postponed 87, skipped 0
+ADRD 025621: [10:18:47]         vk_debug.cpp(2756) - Log     - Allocating readback window of 4194304 bytes
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::192 (0 -> 4194304)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::212 (0 -> 1048576)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::215 (0 -> 1048576)
+ADRD 025621: [10:18:47]         vk_debug.cpp(2756) - Log     - Allocating readback window of 33554432 bytes
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::226 (0 -> 33554432)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::241 (0 -> 1048576)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::248 (0 -> 1048576)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::285 (0 -> 1572840)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::291 (0 -> 1048576)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::649 (0 -> 1048576)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::897 (0 -> 1048576)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::900 (0 -> 1048576)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::903 (0 -> 1048576)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::906 (0 -> 1048576)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::909 (0 -> 1048576)
+ADRD 025621: [10:18:47]   vk_queue_funcs.cpp(1255) - Log     - Persistent map flush forced for ResourceId::897 (458752 -> 920061)
+ADRD 025621: [10:18:47]          vk_core.cpp(3155) - Log     - Finished capture, Frame 141
+ADRD 025621: [10:18:47]   resource_manager.h(1521) - Log     - Checking 168 resources with initial contents against 320 referenced resources
+ADRD 025621: [10:18:47]   resource_manager.h(1628) - Log     - Serialised 41 resources, skipped 43 unreferenced
+ADRD 025621: [10:18:47]          rdcfile.cpp(1307) - Log     - Finishing write to section 1 (renderdoc/internal/framecapture). Compressed from 147221888 bytes to 15097480 (10.25 %)
+ADRD 025621: [10:18:47]          vk_core.cpp(3406) - Log     - Captured Vulkan frame with 140.401733 MB capture section in 0.381474 seconds
+ADRD 025621: [10:18:47]             core.cpp(2236) - Log     - Written to disk: /sdcard/Android/media/org.renderdoc.a3unreal/files/RenderDoc/org.renderdoc.a3unreal_2026.12.29_02.18_frame141.rdc
+ADRD 025621: [10:18:47]          rdcfile.cpp( 246) - Log     - Opening RDCFile /sdcard/Android/media/org.renderdoc.a3unreal/files/RenderDoc/org.renderdoc.a3unreal_2026.12.29_02.18_frame141.rdc
+QTRD 004866: [02:18:48]                     (   0) - Warning - Got empty path from  "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/capture-04/unreal-android-vulkan.rdc"
+RDOC 004866: [02:18:48]          rdcfile.cpp( 246) - Log     - Opening RDCFile /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/capture-04/unreal-android-vulkan.rdc
+RDOC 004866: [02:18:48]         streamio.cpp( 403) - Error   - Error reading from file: hit end of file unexpectedly. Out of disk space or truncated file?
+ADRD 023042: [10:18:47]    remote_server.cpp( 486) - Log     - Taking ownership of capture.
+RDOC 004866: [02:18:48]          rdcfile.cpp( 246) - Log     - Opening RDCFile /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/capture-04/unreal-android-vulkan.rdc
+RDOC 004866: [02:18:49]    android_utils.cpp( 746) - Warning - Couldn't find last line. Potentially missed logcat messages.
+ADRD 023042: [10:18:48]    remote_server.cpp( 443) - Log     - Copying file to local path '/sdcard/Android/media/org.renderdoc.renderdoccmd.arm64/files/RenderDoc/org.renderdoc.renderdoccmd.arm64_2026.12.29_02.18_remotecopy_23042_0.rdc'.
+ADRD 023042: [10:18:48]    remote_server.cpp( 465) - Log     - File received.
+RDOC 004866: [02:18:50]    android_tools.cpp( 321) - Log     - COMMAND: /Volumes/Workshop/AndroidSDK/platform-tools/adb '-s 3B6F66E8GCL0JFZ2 shell setprop security.perf_harden 0'
+RDOC 004866: [02:18:50]    remote_server.cpp(1768) - Log     - Opening capture remotely
+RDOC 004866: [02:18:50]             core.cpp( 250) - Log     - Not enabling API validation during replay
+RDOC 004866: [02:18:50]             core.cpp( 255) - Log     - Using default GPU replay selection algorithm
+RDOC 004866: [02:18:50]             core.cpp( 264) - Log     - Replay optimisation level: Balanced
+ADRD 023042: [10:18:49]          rdcfile.cpp( 246) - Log     - Opening RDCFile /sdcard/Android/media/org.renderdoc.renderdoccmd.arm64/files/RenderDoc/org.renderdoc.renderdoccmd.arm64_2026.12.29_02.18_remotecopy_23042_0.rdc
+ADRD 023042: [10:18:49]          amd_rgp.cpp(  76) - Log     - AMD RGP Interop is not enabled
+ADRD 023042: [10:18:49]        jobsystem.cpp( 337) - Log     - Initialising job system with 5 threads
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 0: VK_EXT_debug_report
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 1: VK_EXT_debug_utils
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 2: VK_EXT_surface_maintenance1
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 3: VK_EXT_swapchain_colorspace
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 4: VK_GOOGLE_surfaceless_query
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 5: VK_KHR_android_surface
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 6: VK_KHR_device_group_creation
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 7: VK_KHR_external_fence_capabilities
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 8: VK_KHR_external_memory_capabilities
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 9: VK_KHR_external_semaphore_capabilities
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 10: VK_KHR_get_physical_device_properties2
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 11: VK_KHR_get_surface_capabilities2
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 12: VK_KHR_surface
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 315) - Log     - Inst Ext 13: VK_KHR_surface_protected_capabilities
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp( 394) - Log     - Enabling VK_EXT_debug_utils
+ADRD 023042: [10:18:49]        vk_replay.cpp(5814) - Log     - Created device.
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1285) - Log     - Replay has physical device 0 available:
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1288) - Log     -    - Mali-G925-Immortalis MC12 (ver 49.1 patch 0x0) - 13b5:d8300010
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1296) - Log     -    - VK_DRIVER_ID_ARM_PROPRIETARY driver: Mali-G925-Immortalis MC12 (v1.r49p1-03bet0.4505ac1771886c7c25f13653ad4cdff7) - CTS 1.3.8.0
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1465) - Log     - Found capture physical device 0:
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1468) - Log     -    - Mali-G925-Immortalis MC12 (ver 49.1 patch 0x0) - 13b5:d8300010
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1475) - Log     -    - VK_DRIVER_ID_ARM_PROPRIETARY driver: Mali-G925-Immortalis MC12 (v1.r49p1-03bet0.4505ac1771886c7c25f13653ad4cdff7) - CTS 1.3.8.0
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1479) - Log     - Mapping during replay to best-match physical device 0
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1766) - Log     - Creating replay device from physical device at capture-time index 0 (Mali-G925-Immortalis MC12)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1855) - Log     - Enabling VK_EXT_debug_marker
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1862) - Log     - Enabling VK_KHR_maintenance2
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1909) - Log     - Enabling VK_KHR_driver_properties
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1917) - Log     - Enabling VK_KHR_shader_non_semantic_info
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1940) - Log     - Enabling VK_EXT_transform_feedback extension
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1957) - Log     - Enabling VK_EXT_scalar_block_layout extension
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1980) - Log     - Enabling VK_KHR_shader_subgroup_uniform_control_flow extension
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(1990) - Log     - Enabling VK_KHR_buffer_device_address
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(2050) - Log     - Capture describes queue family 0:
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(2052) - Log     -    - 2 queues available with VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT | VK_QUEUE_TRANSFER_BIT | VK_QUEUE_PROTECTED_BIT
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(2057) - Log     -      64 timestamp bits (1,1,1) granularity
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(2067) - Log     -  (identity match)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(2202) - Log     - Remapping to queue family 0:
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(2204) - Log     -    - 2 queues available with VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT | VK_QUEUE_TRANSFER_BIT | VK_QUEUE_PROTECTED_BIT
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(2209) - Log     -      64 timestamp bits (1,1,1) granularity
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(3985) - Warning - shaderStorageImageMultisample = false, accurately replaying 2DMS textures will not be possible
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4004) - Warning - vertexPipelineStoresAndAtomics = false, feedback from shaders will not be fetched for vertex stages
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 0: VK_KHR_incremental_present (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 1: VK_EXT_hdr_metadata (3)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 2: VK_KHR_shared_presentable_image (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 3: VK_GOOGLE_display_timing (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 4: VK_EXT_image_compression_control (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 5: VK_EXT_image_compression_control_swapchain (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 6: VK_EXT_swapchain_maintenance1 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 7: VK_KHR_swapchain_mutable_format (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 8: VK_KHR_16bit_storage (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 9: VK_KHR_8bit_storage (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 10: VK_KHR_acceleration_structure (13)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 11: VK_KHR_bind_memory2 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 12: VK_KHR_buffer_device_address (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 13: VK_KHR_create_renderpass2 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 14: VK_KHR_copy_commands2 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 15: VK_KHR_dedicated_allocation (3)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 16: VK_KHR_deferred_host_operations (4)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 17: VK_KHR_depth_stencil_resolve (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 18: VK_KHR_descriptor_update_template (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 19: VK_KHR_device_group (4)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 20: VK_KHR_draw_indirect_count (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 21: VK_KHR_driver_properties (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 22: VK_KHR_dynamic_rendering (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 23: VK_EXT_dynamic_rendering_unused_attachments (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 24: VK_EXT_extended_dynamic_state (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 25: VK_EXT_extended_dynamic_state2 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 26: VK_EXT_extended_dynamic_state3 (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 27: VK_EXT_vertex_input_dynamic_state (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 28: VK_KHR_external_fence (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 29: VK_KHR_external_fence_fd (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 30: VK_KHR_external_memory (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 31: VK_KHR_external_memory_fd (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 32: VK_KHR_external_semaphore (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 33: VK_KHR_external_semaphore_fd (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 34: VK_KHR_format_feature_flags2 (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 35: VK_KHR_get_memory_requirements2 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 36: VK_KHR_global_priority (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 37: VK_KHR_image_format_list (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 38: VK_KHR_imageless_framebuffer (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 39: VK_KHR_index_type_uint8 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 40: VK_KHR_line_rasterization (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 41: VK_KHR_load_store_op_none (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 42: VK_KHR_maintenance1 (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 43: VK_KHR_maintenance2 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 44: VK_KHR_maintenance3 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 45: VK_KHR_maintenance4 (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 46: VK_KHR_maintenance5 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 47: VK_KHR_maintenance6 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 48: VK_KHR_map_memory2 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 49: VK_KHR_multiview (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 50: VK_KHR_ray_query (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 51: VK_KHR_ray_tracing_position_fetch (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 52: VK_KHR_relaxed_block_layout (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 53: VK_KHR_sampler_mirror_clamp_to_edge (3)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 54: VK_KHR_sampler_ycbcr_conversion (14)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 55: VK_KHR_separate_depth_stencil_layouts (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 56: VK_KHR_shader_draw_parameters (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 57: VK_KHR_shader_float16_int8 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 58: VK_KHR_shader_float_controls (4)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 59: VK_KHR_shader_float_controls2 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 60: VK_KHR_shader_integer_dot_product (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 61: VK_KHR_shader_subgroup_rotate (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 62: VK_KHR_shader_non_semantic_info (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 63: VK_KHR_shader_subgroup_extended_types (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 64: VK_KHR_shader_quad_control (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 65: VK_KHR_spirv_1_4 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 66: VK_GOOGLE_decorate_string (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 67: VK_GOOGLE_user_type (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 68: VK_KHR_storage_buffer_storage_class (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 69: VK_KHR_timeline_semaphore (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 70: VK_KHR_uniform_buffer_standard_layout (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 71: VK_KHR_variable_pointers (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 72: VK_KHR_vulkan_memory_model (3)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 73: VK_KHR_zero_initialize_workgroup_memory (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 74: VK_EXT_astc_decode_mode (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 75: VK_EXT_depth_clamp_zero_one (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 76: VK_EXT_device_address_binding_report (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 77: VK_EXT_device_fault (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 78: VK_EXT_calibrated_timestamps (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 79: VK_KHR_calibrated_timestamps (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 80: VK_EXT_debug_marker (4)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 81: VK_EXT_descriptor_indexing (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 82: VK_EXT_fragment_density_map (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 83: VK_EXT_fragment_density_map2 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 84: VK_EXT_global_priority (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 85: VK_EXT_global_priority_query (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 86: VK_EXT_host_query_reset (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 87: VK_EXT_image_robustness (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 88: VK_EXT_image_2d_view_of_3d (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 89: VK_EXT_image_sliced_view_of_3d (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 90: VK_EXT_index_type_uint8 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 91: VK_EXT_inline_uniform_block (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 92: VK_EXT_line_rasterization (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 93: VK_EXT_load_store_op_none (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 94: VK_EXT_pipeline_creation_cache_control (3)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 95: VK_EXT_pipeline_creation_feedback (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 96: VK_EXT_pipeline_robustness (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 97: VK_EXT_primitives_generated_query (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 98: VK_EXT_primitive_topology_list_restart (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 99: VK_EXT_private_data (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 100: VK_EXT_provoking_vertex (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 101: VK_EXT_queue_family_foreign (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 102: VK_EXT_shader_image_atomic_int64 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 103: VK_KHR_shader_atomic_int64 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 104: VK_EXT_device_memory_report (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 105: VK_ARM_rasterization_order_attachment_access (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 106: VK_EXT_rasterization_order_attachment_access (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 107: VK_EXT_sampler_filter_minmax (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 108: VK_EXT_scalar_block_layout (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 109: VK_EXT_separate_stencil_usage (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 110: VK_EXT_subgroup_size_control (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 111: VK_EXT_texture_compression_astc_hdr (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 112: VK_EXT_shader_subgroup_ballot (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 113: VK_EXT_shader_subgroup_vote (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 114: VK_EXT_texel_buffer_alignment (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 115: VK_EXT_transform_feedback (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 116: VK_KHR_vertex_attribute_divisor (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 117: VK_KHR_shader_subgroup_uniform_control_flow (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 118: VK_EXT_conservative_rasterization (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 119: VK_EXT_external_memory_dma_buf (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 120: VK_EXT_image_drm_format_modifier (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 121: VK_EXT_custom_border_color (12)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 122: VK_EXT_border_color_swizzle (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 123: VK_ANDROID_external_memory_android_hardware_buffer (5)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 124: VK_KHR_swapchain (70)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 125: VK_EXT_multisampled_render_to_single_sampled (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 126: VK_ARM_shader_core_builtins (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 127: VK_KHR_fragment_shading_rate (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 128: VK_KHR_shader_terminate_invocation (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 129: VK_EXT_shader_demote_to_helper_invocation (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 130: VK_EXT_subpass_merge_feedback (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 131: VK_EXT_rgba10x6_formats (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 132: VK_EXT_4444_formats (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 133: VK_KHR_synchronization2 (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 134: VK_EXT_frame_boundary (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 135: VK_EXT_pipeline_protected_access (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 136: VK_EXT_shader_tile_image (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 137: VK_EXT_legacy_dithering (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 138: VK_EXT_external_memory_acquire_unmodified (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 139: VK_EXT_tooling_info (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 140: VK_ARM_scheduling_controls (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 141: VK_ARM_shader_core_properties (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 142: VK_EXT_depth_clip_enable (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 143: VK_ARM_render_pass_striped (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 144: VK_ANDROID_external_format_resolve (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 145: VK_KHR_push_descriptor (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 146: VK_KHR_cooperative_matrix (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 147: VK_KHR_shader_expect_assume (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 148: VK_KHR_shader_maximal_reconvergence (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 149: VK_EXT_opacity_micromap (2)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 150: VK_ARM_pipeline_opacity_micromap (1)
+ADRD 023042: [10:18:49]  vk_device_funcs.cpp(4033) - Log     - Dev Ext 151: VK_KHR_dynamic_rendering_local_read (1)
+ADRD 023042: [10:18:49]        vk_memory.cpp( 179) - Log     -   Memory type 0: VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT in heap 0 (VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) (11.1 GB) [GPULocal|upload]
+ADRD 023042: [10:18:49]        vk_memory.cpp( 179) - Log     -   Memory type 1: VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_CACHED_BIT in heap 0 (VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) (11.1 GB) [readback]
+ADRD 023042: [10:18:49]        vk_memory.cpp( 179) - Log     -   Memory type 2: VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT in heap 0 (VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) (11.1 GB) []
+ADRD 023042: [10:18:49]        vk_memory.cpp( 179) - Log     -   Memory type 3: VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_PROTECTED_BIT in heap 1 (VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) (100.0 MB) []
+RDOC 004866: [02:18:50]    remote_server.cpp(1802) - Log     - Capture open complete
+RDOC 004866: [02:18:50]    remote_server.cpp(1828) - Log     - Capture ready on replay host
+RDOC 004866: [02:18:50]        gl_common.cpp( 423) - Log     - Refreshing extension status based on OpenGL 4.1
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3701) - Log     - Emulating glTransformFeedbackBufferBase
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3702) - Log     - Emulating glTransformFeedbackBufferRange
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3703) - Log     - Emulating glClearNamedFramebufferiv
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3704) - Log     - Emulating glClearNamedFramebufferuiv
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3705) - Log     - Emulating glClearNamedFramebufferfv
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3706) - Log     - Emulating glClearNamedFramebufferfi
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3707) - Log     - Emulating glBlitNamedFramebuffer
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3708) - Log     - Emulating glVertexArrayElementBuffer
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3709) - Log     - Emulating glVertexArrayVertexBuffers
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3749) - Log     - Emulating ARB_copy_image
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3756) - Log     - Emulating ARB_clear_buffer_object
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3771) - Log     - Emulating ARB_internalformat_query2
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3851) - Log     - Emulating ARB_program_interface_query
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3862) - Log     - Emulating ARB_vertex_attrib_binding
+RDOC 004866: [02:18:50]      gl_emulated.cpp(3957) - Log     - Emulating EXT_direct_state_access
+RDOC 004866: [02:18:50]      gl_emulated.cpp(4044) - Log     - Emulating ARB_direct_state_access
+RDOC 004866: [02:18:50]        gl_common.cpp(  65) - Log     - Running GL replay on: Apple / Apple M4 Pro / 4.1 Metal - 91.7
+RDOC 004866: [02:18:50]        gl_common.cpp(  79) - Log     - [0]: GL_ARB_blend_func_extended, [1]: GL_ARB_draw_buffers_blend, [2]: GL_ARB_draw_indirect, [3]: GL_ARB_ES2_compatibility, [4]: GL_ARB_explicit_attrib_location, [5]: GL_ARB_gpu_shader_fp64, [6]: GL_ARB_gpu_shader5, [7]: GL_ARB_instanced_arrays, [8]: GL_ARB_internalformat_query, [9]: GL_ARB_occlusion_query2, [10]: GL_ARB_sample_shading, [11]: GL_ARB_sampler_objects, [12]: GL_ARB_separate_shader_objects, [13]: GL_ARB_shader_bit_encoding, [14]: GL_ARB_shader_subroutine, [15]: GL_ARB_shading_language_include, [16]: GL_ARB_tessellation_shader, [17]: GL_ARB_texture_buffer_object_rgb32, [18]: GL_ARB_texture_cube_map_array, [19]: GL_ARB_texture_gather, [20]: GL_ARB_texture_query_lod, [21]: GL_ARB_texture_rgb10_a2ui, [22]: GL_ARB_texture_storage, [23]: GL_ARB_texture_swizzle, [24]: GL_ARB_timer_query, [25]: GL_ARB_transform_feedback2,
+RDOC 004866: [02:18:50]        gl_common.cpp(  88) - Log     - [26]: GL_ARB_transform_feedback3, [27]: GL_ARB_vertex_attrib_64bit, [28]: GL_ARB_vertex_type_2_10_10_10_rev, [29]: GL_ARB_viewport_array, [30]: GL_EXT_debug_label, [31]: GL_EXT_debug_marker, [32]: GL_EXT_framebuffer_multisample_blit_scaled, [33]: GL_EXT_texture_compression_s3tc, [34]: GL_EXT_texture_filter_anisotropic, [35]: GL_EXT_texture_sRGB_decode, [36]: GL_APPLE_client_storage, [37]: GL_APPLE_container_object_shareable, [38]: GL_APPLE_flush_render, [39]: GL_APPLE_rgb_422, [40]: GL_APPLE_row_bytes, [41]: GL_APPLE_texture_range, [42]: GL_NV_texture_barrier,
+RDOC 004866: [02:18:50]        gl_common.cpp(  98) - Log     - Function pointers available:
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 1111111111111111111111111111111111111111111111111111111111111111
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 1100111111111110011111101111111111111111111111111100100100101111
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 1111111110011101111111011111111111111111100001111111111111101111
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 1111110111111111111111111111111000000101111111111111111111111111
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 0111111111111111111110111100111111111111101011111111111111111111
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 1111111111111111111111111111111111111111111111111111111111111111
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 1111110100110011111111111110000011111110000000011111110111111111
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 1111111111111111111111111111111111111111111111111111111111111111
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 1111111111111111111111111111110110110111001110001000111111000010
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 1110000000000000000000000000000000000000000011111110001100000000
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 0001111111010111111110111111111111111111111111111111111111111111
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 1111000000000000000000000000011111111111101100000000000000111111
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 1000000000000000000000000000000000000000011000000000000000000000
+RDOC 004866: [02:18:50]        gl_common.cpp( 109) - Log     - 0000000000000000000000000000000000000000000000000000000000000000
+RDOC 004866: [02:18:50]        gl_replay.cpp(4418) - Log     - Created OpenGL replay device.
+RDOC 004866: [02:18:50]        gl_common.cpp( 516) - Log     - Vendor checks for 41 (Apple / Apple M4 Pro / 4.1 Metal - 91.7)
+RDOC 004866: [02:18:50]        gl_common.cpp( 517) - Log     - Detected vendor: None
+RDOC 004866: [02:18:50]        gl_common.cpp( 771) - Warning - FBOs are shared on this implementation
+RDOC 004866: [02:18:50]        gl_common.cpp( 773) - Warning - VAOs are shared on this implementation
+ADRD 023042: [10:18:49]         vk_debug.cpp(3957) - Log     - Using KHR_buffer_device_address
+ADRD 023042: [10:18:49]         vk_debug.cpp(4024) - Log     - ARM GPU detected - no counters available
+ADRD 023042: [10:18:49]          vk_core.cpp(4023) - Log     - Total deferred CPU time: 199.57ms
+ADRD 023042: [10:18:49]          vk_core.cpp(4021) - Log     - Timer Syncing deferred jobs - 0.169 ms
+ADRD 023042: [10:18:49]          vk_core.cpp(3747) - Log     - Timer chunk initialisation - 339.304 ms
+RDOC 004866: [02:18:50]         gl_debug.cpp( 529) - Log     - GLSL version 410
+RDOC 004866: [02:18:50]         gl_debug.cpp( 561) - Warning - GL_ARB_shader_image_load_store/GL_ARB_gpu_shader5 not supported, disabling quad overdraw feature.
+RDOC 004866: [02:18:50]         gl_debug.cpp(  78) - Error   - GL_COMPUTE_SHADER compile error:
+RDOC 004866: [02:18:50]         gl_debug.cpp( 926) - Warning - GL_ARB_compute_shader or ARB_shader_storage_buffer_object not supported, disabling min/max and histogram features.
+RDOC 004866: [02:18:50]         gl_debug.cpp( 960) - Warning - GL_ARB_compute_shader not supported, disabling mesh picking.
+RDOC 004866: [02:18:50]         gl_debug.cpp(1180) - Warning - ARB_stencil_texturing not supported, stencil values will not be displayed or picked.
+RDOC 004866: [02:18:50]         gl_debug.cpp(1192) - Warning - Don't have shader image load/store or compute shaders, functionality will be degraded.
+RDOC 004866: [02:18:50] gl_msaa_array_conv.cpp(  63) - Warning - GL_ARB_compute_shader or ARB_shader_image_load_store or ARB_texture_multisample not supported, disabling 2DMS save/load.
+RDOC 004866: [02:18:50] replay_controller.cpp(2200) - Log     - Got replay driver.
+RDOC 004866: [02:18:51]    remote_server.cpp(1857) - Log     - Remote capture open complete & proxy ready
+QTRD 004866: [02:18:51]                     (   0) - Log     - QRenderDoc - renderer created for "/sdcard/Android/media/org.renderdoc.renderdoccmd.arm64/files/RenderDoc/org.renderdoc.renderdoccmd.arm64_2026.12.29_02.18_remotecopy_23042_0.rdc"
+RDOC 004866: [02:18:51]      gl_emulated.cpp(1160) - Error   - pname GL_INTERNALFORMAT_SUPPORTED not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:51]      gl_emulated.cpp(1160) - Error   - pname GL_FRAGMENT_TEXTURE not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:51]      gl_emulated.cpp(1160) - Error   - pname GL_INTERNALFORMAT_SUPPORTED not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:51]      gl_emulated.cpp(1160) - Error   - pname GL_FRAGMENT_TEXTURE not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:52]      gl_emulated.cpp(1160) - Error   - pname GL_INTERNALFORMAT_SUPPORTED not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:52]      gl_emulated.cpp(1160) - Error   - pname GL_FRAGMENT_TEXTURE not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:52]      gl_emulated.cpp(1160) - Error   - pname GL_INTERNALFORMAT_SUPPORTED not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:52]      gl_emulated.cpp(1160) - Error   - pname GL_FRAGMENT_TEXTURE not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:52]      gl_emulated.cpp(1160) - Error   - pname GL_INTERNALFORMAT_SUPPORTED not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:52]      gl_emulated.cpp(1160) - Error   - pname GL_FRAGMENT_TEXTURE not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:52]      gl_emulated.cpp(1160) - Error   - pname GL_INTERNALFORMAT_SUPPORTED not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:52]      gl_emulated.cpp(1160) - Error   - pname GL_FRAGMENT_TEXTURE not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:52]      gl_emulated.cpp(1160) - Error   - pname GL_INTERNALFORMAT_SUPPORTED not supported by internal glGetInternalformativ
+RDOC 004866: [02:18:52]      gl_emulated.cpp(1160) - Error   - pname GL_FRAGMENT_TEXTURE not supported by internal glGetInternalformativ

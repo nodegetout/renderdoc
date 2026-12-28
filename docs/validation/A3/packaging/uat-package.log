@@ -1,0 +1,511 @@
+
+Running AutomationTool...
+
+Setting up bundled DotNet SDK
+/Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Binaries/ThirdParty/DotNet/8.0.412/mac-arm64
+
+UnrealBuildTool is up to date
+
+AutomationTool is up to date
+Start UAT Interactively: dotnet AutomationTool.dll BuildCookRun -project=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/A3Fixture.uproject -platform=Android -cookflavor=ASTC -clientconfig=Development -skipbuild -skipcook -stage -pak -package -archive -archivedirectory=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/package -cmdline=-vulkandebugutils -emitdrawevents -utf8output -unattended
+/Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Binaries/ThirdParty/DotNet/8.0.412/mac-arm64/dotnet
+Starting AutomationTool...
+Parsing command line: BuildCookRun -project=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/A3Fixture.uproject -platform=Android -cookflavor=ASTC -clientconfig=Development -skipbuild -skipcook -stage -pak -package -archive -archivedirectory=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/package -cmdline="-vulkandebugutils -emitdrawevents" -utf8output -unattended
+Initializing script modules...
+Total script module initialization time: 0.29 s.
+Using /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Binaries/ThirdParty/DotNet/8.0.412/mac-arm64/dotnet
+Executing commands...
+Setting up ProjectParams for /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/A3Fixture.uproject
+********** STAGE COMMAND STARTED **********
+Creating UECommandLine.txt
+Creating Staging Manifest...
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Localization/ToolTips.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseEditorKeyBindings.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseEditorPerProjectUserSettings.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseEditorSettings.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Localization/Engine.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Localization/Keywords.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Localization/PortableObjectExport.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Localization/WordCount.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseEditor.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Localization/Category.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Localization/PortableObjectImport.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseSourceControlSettings.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseLightmass.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Localization/Editor.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Localization/PropertyNames.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Localization/RepairData.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BasePakFileRules.ini
+Excluding config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseUnrealInsightsSettings.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/VulkanPC/DataDrivenPlatformInfo.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseEngine.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Layouts/DefaultLayout.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Android/DataDrivenPlatformInfo.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Android/BaseAndroidInstallBundle.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Android/BaseAndroidInput.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Android/BaseAndroidGame.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Android/BaseAndroidEngine.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Android/AndroidScalability.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Android/AndroidEngine.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseInput.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseHardware.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseGameUserSettings.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseGame.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseScalability.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseRuntimeOptions.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseMaterialExpressions.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseInstallBundle.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseDeviceProfiles.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/BaseCompat.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Base.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/Layouts/UE4ClassicLayout.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/PluginBase.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/DefaultEngine.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/ConsoleVariables.ini
+Including config file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Config/ConfigRedirects.ini
+Including config file /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Config/DefaultEngine.ini
+Cleaning Stage Directory: /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC
+Creating pak using staging manifest.
+DumpManifest: /Users/nodegetout/Library/Logs/Unreal Engine/LocalBuildLogs/PrePak_Android_ASTC_NonUFSFiles.txt, NumItems: 8
+DumpManifest: /Users/nodegetout/Library/Logs/Unreal Engine/LocalBuildLogs/PrePak_Android_ASTC_NonUFSFilesDebug.txt, NumItems: 5
+DumpManifest: /Users/nodegetout/Library/Logs/Unreal Engine/LocalBuildLogs/PrePak_Android_ASTC_UFSFiles.txt, NumItems: 2586
+Excluding /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/Engine/Content/EngineMaterials/PPM_DefaultCalibrationColor.uasset from pak files
+Excluding /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/Engine/Content/EngineMaterials/DefaultCalibrationGrayscale.uexp from pak files
+Excluding /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/Engine/Content/EngineMaterials/DefaultBloomKernel.uexp from pak files
+Excluding /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/Engine/Content/EngineMaterials/DefaultBloomKernel.uasset from pak files
+Excluding /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/Engine/Content/EngineMaterials/DefaultCalibrationColor.uasset from pak files
+Excluding /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/Engine/Content/EngineMaterials/PPM_DefaultCalibrationColor.uexp from pak files
+Excluding /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/Engine/Content/EngineMaterials/DefaultCalibrationColor.uexp from pak files
+Excluding /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/Engine/Content/EngineMaterials/PPM_DefaultCalibrationGrayscale.uexp from pak files
+Excluding /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/Engine/Content/EngineMaterials/PPM_DefaultCalibrationGrayscale.uasset from pak files
+Excluding /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/Engine/Content/EngineMaterials/DefaultCalibrationGrayscale.uasset from pak files
+Using 0 pak order files:
+Running UnrealPak with arguments: "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/A3Fixture.uproject"  -cryptokeys="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/A3Fixture/Metadata/Crypto.json" -unattended -patchpaddingalign=0 -AlignForMemoryMapping=16 -compressionformats=Oodle -compresslevel=4 -compressmethod=Mermaid  -platform=Android  -CreateMultiple="/Users/nodegetout/Library/Logs/Unreal Engine/LocalBuildLogs/PakCommands.txt"
+Running: /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Binaries/Mac/UnrealPak "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/A3Fixture.uproject"  -cryptokeys="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/A3Fixture/Metadata/Crypto.json" -unattended -patchpaddingalign=0 -AlignForMemoryMapping=16 -compressionformats=Oodle -compresslevel=4 -compressmethod=Mermaid  -platform=Android  -CreateMultiple="/Users/nodegetout/Library/Logs/Unreal Engine/LocalBuildLogs/PakCommands.txt"
+LogPakFile: Display: ProjectDir: ../../../../../../../Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/
+LogPakFile: Display: Parsing crypto keys from a crypto key cache file
+LogPakFile: Display: CompressionFormats in priority order: Oodle, Zlib
+LogPakFile: Display: Oodle enabled on 'NoPluginCompression' files
+LogPakFile: Display: Loading response file /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Programs/AutomationTool/Saved/ResponseFiles/PakList_A3Fixture-Android_ASTC.txt
+LogPakFile: Display: Added 1662 entries to add to pak file.
+LogPakFile: Display: Collecting files to add to pak file...
+LogPakFile: Display: Collected 1662 files in 0.01s.
+LogPakFile: Display: Creating pak /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC/A3Fixture/Content/Paks/A3Fixture-Android_ASTC.pak.
+OodleDataCompression: Display: Oodle v2.9.14 format for pak/iostore with method=Mermaid, level=4=Normal
+LogPakFile: Display: Created pak file: /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC/A3Fixture/Content/Paks/A3Fixture-Android_ASTC.pak
+LogPakFile: Display: CompressionFormat 0 [Oodle] : 345 files, 21488150 -> 8994347 bytes
+LogPakFile: Display: CompressionFormat 2 [None] : 1317 files, 1169322 -> 1169322 bytes
+LogPakFile: Display: Added 1662 files, 10388316 bytes total
+LogPakFile: Display: PrimaryIndex size: 22658 bytes
+LogPakFile: Display: PathHashIndex size: 49618 bytes
+LogPakFile: Display: FullDirectoryIndex size: 52796 bytes
+LogPakFile: Display: Compression summary: 41.86% of original size. Compressed Size 8994347 bytes, Original Size 21488150 bytes.
+LogPakFile: Display: Encryption - DISABLED
+LogPakFile: Display:
+LogPakFile: Display: Writer and Compression Threads exited.
+LogPakFile: Display: UnrealPak executed in 0.192445 seconds
+Took 18.62s to run UnrealPak, ExitCode=0
+Running UnrealPak with arguments: "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/A3Fixture.uproject" -CreateGlobalContainer="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC/A3Fixture/Content/Paks/global.utoc" -PackageStoreManifest="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/A3Fixture/Metadata/packagestore.manifest" -CookedDirectory="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC" -Commands="/Users/nodegetout/Library/Logs/Unreal Engine/LocalBuildLogs/IoStoreCommands.txt" -ScriptObjects="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/A3Fixture/Metadata/scriptobjects.bin" -patchpaddingalign=0 -AlignForMemoryMapping=16 -compressionformats=Oodle -compresslevel=4 -compressmethod=Mermaid   -cryptokeys="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/A3Fixture/Metadata/Crypto.json" -compressionMinBytesSaved=1024 -compressionMinPercentSaved=5 -WriteBackMetadataToAssetRegistry=Disabled -platform=Android  -unattended
+Running: /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Binaries/Mac/UnrealPak "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/A3Fixture.uproject" -CreateGlobalContainer="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC/A3Fixture/Content/Paks/global.utoc" -PackageStoreManifest="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/A3Fixture/Metadata/packagestore.manifest" -CookedDirectory="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC" -Commands="/Users/nodegetout/Library/Logs/Unreal Engine/LocalBuildLogs/IoStoreCommands.txt" -ScriptObjects="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/A3Fixture/Metadata/scriptobjects.bin" -patchpaddingalign=0 -AlignForMemoryMapping=16 -compressionformats=Oodle -compresslevel=4 -compressmethod=Mermaid   -cryptokeys="/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/A3Fixture/Metadata/Crypto.json" -compressionMinBytesSaved=1024 -compressionMinPercentSaved=5 -WriteBackMetadataToAssetRegistry=Disabled -platform=Android  -unattended
+LogPakFile: Display: ProjectDir: ../../../../../../../Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/
+LogIoStore: Display: ==================== IoStore Utils ====================
+LogIoStore: Display: Parsing crypto keys from a crypto key cache file '/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/A3Fixture/Metadata/Crypto.json'
+LogIoStore: Display: Container signing - DISABLED
+LogIoStore: Display: Directory index - ENABLED
+LogIoStore: Display: Using compression format 'Oodle'
+LogConfig: Display: Read in platform Android ini files took 0.01 seconds
+LogIoStore: Display: Using memory mapping alignment '16'
+LogIoStore: Display: Using compression block size '65536'
+LogIoStore: Display: Using compression block alignment '0'
+LogIoStore: Display: Using compression min bytes saved '1024'
+LogIoStore: Display: Using compression min percent saved '5'
+LogIoStore: Display: Using max partition size '0'
+LogIoStore: Display: Not using DDC for compression
+LogIoStore: Display: Using command list file: '/Users/nodegetout/Library/Logs/Unreal Engine/LocalBuildLogs/IoStoreCommands.txt'
+LogIoStore: Display: Selected Oodle level 4 (Normal) from command line for shaders
+LogIoStore: Display: Fetched 415 oplog items from Manifest in 0.00 seconds
+LogIoStore: Display: Parsed 415 oplog items 0.00 seconds, 514 chunks
+LogIoStore: Display: Using input asset registry: /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC/A3Fixture/Metadata/DevelopmentAssetRegistry.bin
+LogIoStore: Display: Loaded 106 chunk hashes from AssetRegistry in 0.00 seconds, 106 hashes updated in 0.00 seconds
+LogIoStore: Display: Searching for cooked assets in folder '/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/Cooked/Android_ASTC'
+LogIoStore: Display: Found '926' files
+LogIoStore: Display: Creating container targets...
+OodleDataCompression: Display: Oodle v2.9.14 format for pak/iostore with method=Mermaid, level=4=Normal
+LogIoStore: Display: Parsing packages...
+LogIoStore: Display: Reading package assets...
+LogIoStore: Display: Packages read 403 files in 0.02 seconds, 904,592 total bytes, 56,897,800 bytes per second
+LogIoStore: Display: Processing shader libraries, compressing with Oodle Mermaid, level 4 (Normal)
+LogShaderLibrary: Display: Created IoStoreShaderArchive header: shaders grouped in 134 groups (54 of them didn't need new indices), average uncompressed size 172550 bytes, min 1336 bytes, max 943696 bytes (r.ShaderCodeLibrary.MaxShaderGroupSize=1048576)
+LogIoStore: Display: A3Fixture-SF_VULKAN_ES31_ANDROID(VULKAN_ES3_1_ANDROID): Recompressed 961 shaders as 134 groups. Library size changed from 5763 KB (3.92 : 1 ratio) to 3769 KB (5.99 : 1 ratio), 65.40% of previous.
+LogShaderLibrary: Display: Created IoStoreShaderArchive header: shaders grouped in 173 groups (68 of them didn't need new indices), average uncompressed size 149828 bytes, min 493 bytes, max 955903 bytes (r.ShaderCodeLibrary.MaxShaderGroupSize=1048576)
+LogIoStore: Display: Global-SF_VULKAN_ES31_ANDROID(VULKAN_ES3_1_ANDROID): Recompressed 1949 shaders as 173 groups. Library size changed from 7446 KB (3.40 : 1 ratio) to 4778 KB (5.30 : 1 ratio), 64.18% of previous.
+LogIoStore: Display: Shaders processed in 0.09 seconds
+LogIoStore: Display: Initialized WriteRequestManager with MaxConcurrentSourceReads=6 (12 cores), MaxSourceBufferMemory=3072MiB
+LogIoStore: Display: Processing redirects...
+LogIoStore: Display: Creating disk layout...
+LogIoStore: Display: Ordered 403 packages using fallback bundle order
+LogIoStore: Display: Serializing container(s)...
+LogIoStore: Display: Writing and compressing took 0.05 seconds, writes to disk took 0.01 seconds for 25,031,104 bytes @ 2,037,672,125 bytes per second.
+LogIoStore: Display: global: Found perfect hashmap for 1 items.
+LogIoStore: Display: A3Fixture-Android_ASTC: Found perfect hashmap for 819 items.
+LogIoStore: Display: Finalize took 0.0 seconds for 2 writers to write 81,521 bytes, 6,743,519 bytes per second
+LogIoStore: Display: Writing tocs... [Physical: 768 MiB, Virtual: 478243 MiB]
+LogIoStore: Display: 106 / 820 hashes were loaded from the hash database, by type:
+LogIoStore: Display:     BulkData                   106
+LogIoStore: Display: 509 / 820 chunks attempted to compress, by type:
+LogIoStore: Display:     ExportBundleData           403 / 403
+LogIoStore: Display:     BulkData                   106 / 106
+LogIoStore: Display:     ScriptObjects              0 / 1
+LogIoStore: Display:     ContainerHeader            0 / 1
+LogIoStore: Display:     ShaderCodeLibrary          0 / 2
+LogIoStore: Display:     ShaderCode                 0 / 307
+LogIoStore: Display: Source bytes read:
+LogIoStore: Display:     Zen:                                  0
+LogIoStore: Display:     Loose File:                  65,206,776
+LogIoStore: Display:         ExportBundleData         61,147,696 bytes over 806 reads
+LogIoStore: Display:         BulkData                  4,059,080 bytes over 106 reads
+LogIoStore: Display:     Memory:                      17,748,192
+LogIoStore: Display:         ShaderCodeLibrary           241,848 bytes over 4 reads
+LogIoStore: Display:         ShaderCode               17,506,344 bytes over 614 reads
+LogIoStore: Display: Calculating stats...
+LogIoStore: Display:
+LogIoStore: Display: Container Summary
+LogIoStore: Display: ==================
+LogIoStore: Display:
+LogIoStore: Display: Container                                               Flags      Chunk(s) #       TOC (KiB)       Raw Size (MiB)           Size (MiB)
+LogIoStore: Display: ----------------------------------------------------------------------------------------------------------------------------------------------
+LogIoStore: Display: global                                              -/-/-/-/-               1            0.67                 2.52                 2.52 -
+LogIoStore: Display: A3Fixture-Android_ASTC                              C/-/-/I/-             819           78.94                42.18                21.35 (49.38% Oodle)
+LogIoStore: Display: ----------------------------------------------------------------------------------------------------------------------------------------------
+LogIoStore: Display: Total                                                                     820           79.61                44.70                23.87
+LogIoStore: Display:
+LogIoStore: Display: ** Flags: (C)ompressed / (E)ncrypted / (S)igned) / (I)ndexed) / (O)nDemand **
+LogIoStore: Display:
+LogIoStore: Display: Compression block padding:     0.00 MiB
+LogIoStore: Display:
+LogIoStore: Display: Container Directory Index
+LogIoStore: Display: ==========================
+LogIoStore: Display:
+LogIoStore: Display: Container                                          Size (KiB)
+LogIoStore: Display: ----------------------------------------------------------------------------------------------------------------------------------------------
+LogIoStore: Display: global                                                   0.00
+LogIoStore: Display: A3Fixture-Android_ASTC                                  24.64
+LogIoStore: Display:
+LogIoStore: Display: Container Patch Report
+LogIoStore: Display: ========================
+LogIoStore: Display:
+LogIoStore: Display: Container                                             Total #       Modified #          Added #   Modified (MiB)      Added (MiB)
+LogIoStore: Display: ----------------------------------------------------------------------------------------------------------------------------------------------
+LogIoStore: Display: global                                                      1                0                0             0.00             0.00
+LogIoStore: Display: A3Fixture-Android_ASTC                                    819                0              819             0.00            21.35
+LogIoStore: Display:
+LogIoStore: Display: PackageStore
+LogIoStore: Display: =============
+LogIoStore: Display:
+LogIoStore: Display: Container                                          Size (KiB)      Packages #     Localized #
+LogIoStore: Display: ----------------------------------------------------------------------------------------------------------------------------------------------
+LogIoStore: Display: A3Fixture-Android_ASTC                                     11             403               0
+LogIoStore: Display: ----------------------------------------------------------------------------------------------------------------------------------------------
+LogIoStore: Display: Total                                                      11             403               0
+LogIoStore: Display:
+LogIoStore: Display:
+LogIoStore: Display: Input:       403 Packages
+LogIoStore: Display: Input:     29.16 MiB UExp
+LogIoStore: Display: Input:    883.39 KiB UAsset
+LogIoStore: Display: Input:      3.87 MiB UBulk
+LogIoStore: Display: Input:      4.67 MiB for 173 Global shaders
+LogIoStore: Display: Input:    357.12 KiB for 50 Shared shaders
+LogIoStore: Display: Input:      1.05 KiB for 1 Unique shaders
+LogIoStore: Display: Input:      3.33 MiB for 83 Inline shaders
+LogIoStore: Display:
+LogIoStore: Display: Output:    16750 Name map entries
+LogIoStore: Display: Output:      383 Imported package entries
+LogIoStore: Display: Output:      229 Packages without imports
+LogIoStore: Display: Output:        0 Public runtime script objects
+LogIoStore: Display: Output:   689.12 KiB HeaderData
+LogIoStore: Display: Output:     2.52 MiB InitialLoadData
+LogIoStore: Display:
+LogIoStore: Display: Success
+LogPakFile: Display: UnrealPak executed in 0.274647 seconds
+Took 0.50s to run UnrealPak, ExitCode=0
+DumpManifest: /Users/nodegetout/Library/Logs/Unreal Engine/LocalBuildLogs/FinalCopyAndroid_UFSFiles.txt, NumItems: 2587
+DumpManifest: /Users/nodegetout/Library/Logs/Unreal Engine/LocalBuildLogs/FinalCopyAndroid_NonUFSFiles.txt, NumItems: 8
+DumpManifest: /Users/nodegetout/Library/Logs/Unreal Engine/LocalBuildLogs/FinalCopyAndroid_NonUFSFilesDebug.txt, NumItems: 5
+Copying NonUFSFiles to staging directory: /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC
+Copying DebugFiles to staging directory: /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC
+Stage command time: 19.68 s
+********** STAGE COMMAND COMPLETED **********
+********** PACKAGE COMMAND STARTED **********
+BaseApkName = /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Binaries/Android/A3Fixture.apk
+Creating /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC.obb from /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC
+[1/1] Adding Engine/Config/StagedBuild_A3Fixture.ini to OBB
+[2/2] Adding Engine/Content/Renderer/TessellationTable.bin to OBB
+[3/3] Adding Engine/Content/SlateDebug/Fonts/LastResort.tps to OBB
+[4/4] Adding Engine/Content/SlateDebug/Fonts/LastResort.ttf to OBB
+[5/5] Adding Engine/Binaries/ThirdParty/Vulkan/Android/16kb_page_support.patch to OBB
+[6/6] Adding Engine/Extras/GPUDumpViewer/OpenGPUDumpViewer.sh to OBB
+[7/7] Adding Engine/Extras/GPUDumpViewer/OpenGPUDumpViewer.bat to OBB
+[8/8] Adding Engine/Extras/GPUDumpViewer/GPUDumpViewer.html to OBB
+[9/9] Adding A3Fixture/Content/Paks/global.ucas to OBB
+[10/10] Adding A3Fixture/Content/Paks/global.utoc to OBB
+[11/11] Adding A3Fixture/Content/Paks/A3Fixture-Android_ASTC.ucas to OBB
+[12/12] Adding A3Fixture/Content/Paks/A3Fixture-Android_ASTC.pak to OBB
+[13/13] Adding A3Fixture/Content/Paks/A3Fixture-Android_ASTC.utoc to OBB
+AndroidPlugin: /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Source/A3Fixture/A3Android_UPL.xml
+AndroidPlugin: Plugins/Online/Android/OnlineSubsystemGooglePlay/Source/OnlineSubsystemGooglePlay_UPL.xml
+AndroidPlugin: Plugins/Runtime/AndroidPermission/Source/AndroidPermission/AndroidPermission_APL.xml
+AndroidPlugin: Plugins/Runtime/AndroidFileServer/Source/AndroidFileServer/AndroidFileServer_UPL.xml
+AndroidPlugin: Plugins/Runtime/GoogleCloudMessaging/Source/GoogleCloudMessaging/GoogleCloudMessaging_UPL.xml
+AndroidPlugin: Plugins/Runtime/GooglePAD/Source/GooglePAD/GooglePAD_APL.xml
+AndroidPlugin: Source/Runtime/Core/Core_APL.xml
+AndroidPlugin: Source/Runtime/Online/Voice/AndroidVoiceImpl_UPL.xml
+AndroidPlugin: Source/ThirdParty/vkquality/VKQuality_UPL.xml
+AndroidPlugin: Source/ThirdParty/libGPUCounters/libGPUCounters_UPL.xml
+AndroidPlugin: Source/ThirdParty/heapprofd/heapprofd_UPL.xml
+UPL: /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Source/A3Fixture/A3Android_UPL.xml
+UPL: Engine/Plugins/Online/Android/OnlineSubsystemGooglePlay/Source/OnlineSubsystemGooglePlay_UPL.xml
+UPL: Engine/Plugins/Runtime/AndroidPermission/Source/AndroidPermission/AndroidPermission_APL.xml
+UPL: Engine/Plugins/Runtime/AndroidFileServer/Source/AndroidFileServer/AndroidFileServer_UPL.xml
+UPL: Engine/Plugins/Runtime/GoogleCloudMessaging/Source/GoogleCloudMessaging/GoogleCloudMessaging_UPL.xml
+UPL: Engine/Plugins/Runtime/GooglePAD/Source/GooglePAD/GooglePAD_APL.xml
+UPL: Engine/Source/Runtime/Core/Core_APL.xml
+UPL: Engine/Source/Runtime/Online/Voice/AndroidVoiceImpl_UPL.xml
+UPL: Engine/Source/ThirdParty/vkquality/VKQuality_UPL.xml
+UPL: Engine/Source/ThirdParty/libGPUCounters/libGPUCounters_UPL.xml
+UPL: Engine/Source/ThirdParty/heapprofd/heapprofd_UPL.xml
+Target SDK Version 34
+Android (12470979, +pgo, -bolt, +lto, -mlgo, based on r522817c) clang version 18.0.3 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+Target: x86_64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Volumes/Workshop/AndroidSDK/ndk/27.2.12479018/toolchains/llvm/prebuilt/darwin-x86_64/bin
+Using package name: 'org.renderdoc.a3unreal'
+GotStoreVersion found v1. (bUseChangeListAsStoreVersion=False IsBuildMachine=False EngineChangeList=0)
+Writing packageInfo pkgName:org.renderdoc.a3unreal storeVersion:1 versionDisplayName:1.0 to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Binaries/Android/packageInfo.txt
+
+====2026/12/29 02:12:41====PREPARING TO MAKE APK=================================================================
+bBuildForES31: false
+bSupportsVulkan: true
+Building Java with SDK API level 'android-35'
+Building with Build Tools version '36.0.0'
+
+==== Writing to OBB data file /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Build/Android/src/org/renderdoc/a3unreal/OBBData.java ====
+
+==== OBB data file up to date so not writing. ====
+
+==== Writing to shim file /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Build/Android/src/com/epicgames/unreal/DownloadShim.java ====
+
+==== Shim data file up to date so not writing. ====
+
+==== Writing to template target file /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Build/Android/src/org/renderdoc/a3unreal/AlarmReceiver.java ====
+
+==== Template target file up to date so not writing. ====
+
+==== Writing to template target file /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Build/Android/src/org/renderdoc/a3unreal/DownloaderActivity.java ====
+
+==== Template target file up to date so not writing. ====
+
+==== Writing to template target file /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Build/Android/src/org/renderdoc/a3unreal/OBBDownloaderService.java ====
+
+==== Template target file up to date so not writing. ====
+Cleaning up files based on template dir /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Build/Android/src/org/renderdoc/a3unreal
+bDontBundleLibrariesInAPK is set to false, due to an archive build.
+Previous .apk file(s) were made with different build settings, forcing repackage.
+UPL Init: arm64-v8a
+Subsystem Google Play SDK Android init
+Context: 'Engine/Plugins/Online/Android/OnlineSubsystemGooglePlay/Source' using Architecture='arm64-v8a', NodeName='init', Input=''
+Variables:
+	bool bEnableGooglePlaySupport = false
+	bool bSupportsInAppPurchasing = false
+	int RequestCodeForPlayGamesActivities = 80002
+	string PluginDir = Engine/Plugins/Online/Android/OnlineSubsystemGooglePlay/Source
+	string AbsPluginDir = /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Plugins/Online/Android/OnlineSubsystemGooglePlay/Source
+	string UnrealArch = arm64
+	string Architecture = arm64-v8a
+	string BuildDir = /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64
+	string AbsBuildDir = /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64
+
+Android Permission Plugin Init
+AndroidFileServer Plugin Init
+Google Cloud Messaging init
+GCMClientSenderID set: false
+GooglePAD Plugin Init
+GooglePAD enabled: false
+Core UPL init
+Android Voice init
+VKQuality init
+libGPUCounters init
+heapprofd init
+On build machine.
+Copying /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC/UECommandLine.txt to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/UECommandLine.txt
+
+====2026/12/29 02:12:41====PREPARING NATIVE CODE=====arm64============================================================
+bPackageDataInsideApk = True
+Obb location /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC.obb
+Obb destination location /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/assets
+Obb file exists...
+Copying /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC.obb to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/assets/main.obb.png
+UnrealCommandLine.txt exists...
+Copying /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Saved/StagedBuilds/Android_ASTC/UECommandLine.txt to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/assets/UECommandLine.txt
+AARImports: com.google.android.gms, play-services-auth, 20.7.0
+AARImports: com.google.android.gms, play-services-games-v2, 19.0.0
+Copying permission_library directory to staging before build
+
+Directory /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Source/ThirdParty/AndroidPermission/permission_library copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/JavaLibs/permission_library (True)
+
+==== Writing to OBB data file /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/src/org/renderdoc/a3unreal/OBBData.java ====
+
+==== OBB data file up to date so not writing. ====
+Compile SDK is 35+, adding Android Profiler access.
+Copying libVkLayer_khronos_validation.so vulkan layer from /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Binaries/ThirdParty/Vulkan/Android/arm64-v8a
+DebugVulkanLayerDirectory
+File Engine/Plugins/Runtime/AndroidFileServer/Source/AndroidFileServer/Android/java/com/epicgames/unreal/RemoteFileManager.java copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/src/com/epicgames/unreal/RemoteFileManager.java
+File Engine/Plugins/Runtime/AndroidFileServer/Source/AndroidFileServer/Android/java/com/epicgames/unreal/IAndroidFileServerSetup.java copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/src/com/epicgames/unreal/IAndroidFileServerSetup.java
+File Engine/Plugins/Runtime/AndroidFileServer/Source/AndroidFileServer/Android/java/com/epicgames/unreal/RemoteFileManagerActivity.java copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/src/com/epicgames/unreal/RemoteFileManagerActivity.java
+File Engine/Plugins/Runtime/AndroidFileServer/Source/AndroidFileServer/Android/java/com/epicgames/unreal/RemoteFileManagerService.java copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/src/com/epicgames/unreal/RemoteFileManagerService.java
+File /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Source/Runtime/Core/Private/Android/Java/ProfilerAccessor.java copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/src/com/epicgames/unreal/androidprofiling/ProfilerAccessor.java
+File /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Source/ThirdParty/vkquality/libs/arm64-v8a/libvkquality.so copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/libs/arm64-v8a/libvkquality.so
+Copying libvkquality.so
+File /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Source/ThirdParty/vkquality/vkq_library/vkquality/src/main/assets/vkqualitydata.vkq copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/assets/vkqualitydata.vkq
+Copying vkqualitydata.vkq
+File /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Source/ThirdParty/libGPUCounters/lib/arm64-v8a/libGPUCounters.so copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/libs/arm64-v8a/libGPUCounters.so
+Copying libGPUCounters.so
+File /Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Source/ThirdParty/heapprofd/arm64-v8a/libheapprofd_standalone_client.so copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/libs/arm64-v8a/libheapprofd_standalone_client.so
+Copying heapprofd_standalone_client.so
+
+====2026/12/29 02:12:41====PERFORMING FINAL APK PACKAGE OPERATION=====arm64===========================================
+Copying /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/AndroidManifest.xml to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/gradle/app/src/main/AndroidManifest.xml
+Copied file /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/gradle/app/src/main/assets/UECommandLine.txt.
+Copied file /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/gradle/app/src/main/assets/main.obb.png.
+
+Directory Engine/Plugins/Runtime/AndroidFileServer/Source/AndroidFileServer/../AFSStub copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/gradle/AFSProject (True)
+
+Directory Engine/Plugins/Runtime/AndroidFileServer/Source/AndroidFileServer/Android copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/gradle/AFSProject/app/src/main (True)
+
+Directory /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/gradle/app/src/main/res copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/gradle/AFSProject/app/src/main/res (True)
+
+Directory /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/gradle/gradle copied to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Intermediate/Android/arm64/gradle/AFSProject/gradle (True)
+Fix gradlew permissions
+Making .apk with Gradle...
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.7/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:compileDebugAidl UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :downloader_library:preBuild UP-TO-DATE
+> Task :downloader_library:preDebugBuild UP-TO-DATE
+> Task :downloader_library:writeDebugAarMetadata UP-TO-DATE
+> Task :permission_library:preBuild UP-TO-DATE
+> Task :permission_library:preDebugBuild UP-TO-DATE
+> Task :permission_library:writeDebugAarMetadata UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :downloader_library:generateDebugResValues UP-TO-DATE
+> Task :downloader_library:generateDebugResources UP-TO-DATE
+> Task :downloader_library:packageDebugResources UP-TO-DATE
+> Task :permission_library:generateDebugResValues UP-TO-DATE
+> Task :permission_library:generateDebugResources UP-TO-DATE
+> Task :permission_library:packageDebugResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :downloader_library:extractDeepLinksDebug UP-TO-DATE
+> Task :downloader_library:processDebugManifest UP-TO-DATE
+> Task :permission_library:extractDeepLinksDebug UP-TO-DATE
+> Task :permission_library:processDebugManifest UP-TO-DATE
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :downloader_library:compileDebugLibraryResources UP-TO-DATE
+> Task :downloader_library:parseDebugLocalResources UP-TO-DATE
+> Task :downloader_library:generateDebugRFile UP-TO-DATE
+> Task :permission_library:compileDebugLibraryResources UP-TO-DATE
+> Task :permission_library:parseDebugLocalResources UP-TO-DATE
+> Task :permission_library:generateDebugRFile UP-TO-DATE
+> Task :downloader_library:javaPreCompileDebug UP-TO-DATE
+> Task :downloader_library:compileDebugJavaWithJavac UP-TO-DATE
+> Task :downloader_library:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :permission_library:javaPreCompileDebug UP-TO-DATE
+> Task :permission_library:compileDebugJavaWithJavac UP-TO-DATE
+> Task :permission_library:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:mergeDebugShaders UP-TO-DATE
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :downloader_library:mergeDebugShaders UP-TO-DATE
+> Task :downloader_library:compileDebugShaders NO-SOURCE
+> Task :downloader_library:generateDebugAssets UP-TO-DATE
+> Task :downloader_library:packageDebugAssets UP-TO-DATE
+> Task :permission_library:mergeDebugShaders UP-TO-DATE
+> Task :permission_library:compileDebugShaders NO-SOURCE
+> Task :permission_library:generateDebugAssets UP-TO-DATE
+> Task :permission_library:packageDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:l8DexDesugarLibDebug UP-TO-DATE
+> Task :downloader_library:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :app:compressDebugAssets
+> Task :permission_library:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :downloader_library:processDebugJavaRes NO-SOURCE
+> Task :permission_library:processDebugJavaRes NO-SOURCE
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+> Task :app:mergeExtDexDebug UP-TO-DATE
+> Task :downloader_library:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :permission_library:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :downloader_library:mergeDebugJniLibFolders UP-TO-DATE
+> Task :app:mergeLibDexDebug UP-TO-DATE
+> Task :downloader_library:mergeDebugNativeLibs NO-SOURCE
+> Task :downloader_library:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :permission_library:mergeDebugJniLibFolders UP-TO-DATE
+> Task :permission_library:mergeDebugNativeLibs NO-SOURCE
+> Task :permission_library:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+> Task :app:stripDebugDebugSymbols UP-TO-DATE
+> Task :app:ueCleanDebugAPK SKIPPED
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :app:processDebugResources
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:dexBuilderDebug UP-TO-DATE
+> Task :app:mergeDebugGlobalSynthetics UP-TO-DATE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:mergeDebugJavaResource UP-TO-DATE
+> Task :app:mergeProjectDexDebug UP-TO-DATE
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleDebug
+> Task :app:ueCompleteDebug
+
+BUILD SUCCESSFUL in 9s
+75 actionable tasks: 8 executed, 67 up-to-date
+Writing symbols to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/A3Fixture/Binaries/Android/A3Fixture_Symbols_v1/A3Fixturearm64/libUnreal.so
+
+====2026/12/29 02:12:52====COMPLETED MAKE APK=======================================================================
+Using this aapt: /Volumes/Workshop/AndroidSDK/build-tools/36.0.0/aapt
+GetPackageInfo ReturnValue: org.renderdoc.a3unreal
+Writing shell script for install with data in APK
+Writing shell script for uninstall with data in APK
+Writing shell script for symbolize with data in APK
+GetPackageInfo ReturnValue: 1
+Package command time: 11.50 s
+********** PACKAGE COMMAND COMPLETED **********
+********** ARCHIVE COMMAND STARTED **********
+Archiving to /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/unreal/package
+GetPackageInfo ReturnValue: org.renderdoc.a3unreal
+GetPackageInfo ReturnValue: 1
+GetPackageInfo ReturnValue: org.renderdoc.a3unreal
+GetPackageInfo ReturnValue: 1
+GetPackageInfo ReturnValue: 1
+Archive command time: 0.09 s
+********** ARCHIVE COMMAND COMPLETED **********
+BuildCookRun time: 32.00 s
+BUILD SUCCESSFUL
+AutomationTool executed for 0h 0m 32s
+AutomationTool exiting with ExitCode=0 (Success)

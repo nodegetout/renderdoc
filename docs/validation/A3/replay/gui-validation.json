@@ -1,0 +1,1495 @@
+{
+  "status": "pass",
+  "gui_pid": 4866,
+  "package": "org.renderdoc.a3unreal",
+  "android_serial": "3B6F66E8GCL0JFZ2",
+  "qrenderdoc_version": "QRenderDoc v1.48 (02f93d96ea0e0a3cf6493defad5e9c831b6d1da5)",
+  "service_sha256": "f93e74890b3a4ea86079dc4ef444a56b6f1a20fad6aa7cc423aa756a971e7a2f",
+  "apk_sha256": "56cf03f369689459d902b182e56ea07bf5b37e5934c46e9285bf8387d0759680",
+  "capture_open_before_reopen": false,
+  "replay_host": "OnePlus PLC110",
+  "replay_hostname": "adb://3B6F66E8GCL0JFZ2",
+  "android_model": "PLC110",
+  "phase": "done",
+  "logcat_start_device_time": "12-29 02:18:40.000",
+  "executable": "org.renderdoc.a3unreal/com.epicgames.unreal.GameActivity",
+  "remote_drivers": [
+    "Vulkan",
+    "OpenGLES"
+  ],
+  "player_pid": 25621,
+  "package_pids_after_launch": [
+    25621,
+    28020
+  ],
+  "target": "org.renderdoc.a3unreal",
+  "target_hostname": "adb://3B6F66E8GCL0JFZ2",
+  "target_friendly_hostname": "OnePlus PLC110",
+  "player_runtime_evidence": [
+    "12-29 02:18:46.635 25621 28043 D UE      : [2026.12.28-18.18.46:635][119]LogA3Fixture: Display: A3 runtime UE=5.7.4-0+UE5 Development=1 RHI=Vulkan MobileShadingPath=0 MobileHDR=0 HWsRGB=0",
+    "12-29 02:18:46.676 25621 28043 D UE      : [2026.12.28-18.18.46:676][119]LogA3Fixture: Display: A3 scene ready"
+  ],
+  "capture_id": 0,
+  "captured_frame": 141,
+  "capture_api": "Vulkan",
+  "saved_capture": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/capture-04/unreal-android-vulkan.rdc",
+  "sha256": "65dd0ec15e38bf8be61ab6edef3e24fbc170b58c81af7b124d638bf1dd3222ee",
+  "capture_bytes": 15131606,
+  "capture_driver": "Vulkan",
+  "player_pid_before_exit": 25621,
+  "player_pid_after_exit": null,
+  "remote_connected_after_exit": true,
+  "remote_replay_copy": "/sdcard/Android/media/org.renderdoc.renderdoccmd.arm64/files/RenderDoc/org.renderdoc.renderdoccmd.arm64_2026.12.29_02.18_remotecopy_23042_0.rdc",
+  "reopened_local_capture": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/capture-04/unreal-android-vulkan.rdc",
+  "sha256_after_reopen": "65dd0ec15e38bf8be61ab6edef3e24fbc170b58c81af7b124d638bf1dd3222ee",
+  "capture_source_file_local": true,
+  "replay_remote_connected": true,
+  "a3_replay_context": {
+    "capture": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/capture-04/unreal-android-vulkan.rdc",
+    "source_file_local": true,
+    "capture_sha256": "65dd0ec15e38bf8be61ab6edef3e24fbc170b58c81af7b124d638bf1dd3222ee",
+    "api": "Vulkan",
+    "remote_replay": true,
+    "replay_vendor": "1",
+    "replay_degraded": false,
+    "reference": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/capture-04/fixture-reference.json",
+    "reference_sha256": "20232ab8f39b85fc9d1599582d64ef7f2d0e86bcfd40b7b8b163e8a4f5119082",
+    "reference_source": {
+      "fixture_inputs": {
+        "inputs/A3_IndexedTexturedQuad.obj": "f96b695c6bcaba5e89b64eca20493ef6e6ddfe8d36c6f710bc3dd74b3e771520",
+        "inputs/A3_Quadrants_RGBA8.png": "71d8de7465e149c1a1dff806aaef6c929bdd7c5e70a595bc3c1312be65f32b07",
+        "author.py": "d112c1c8e07fdb429112bf2042dcc87a8abaa1f365f98656407ab46afc2dcd28",
+        "A3Fixture/Config/DefaultEngine.ini": "56597f5dc917db114fd734795b72b723df90aac29e88a43a4ff388079ae2dfe5",
+        "A3Fixture/Content/A3Fixture/A3_IndexedTexturedQuad.uasset": "4f4212387e31d41cf95f68187cc3eb0f569908f4d4554c5bd6a641a59efefef4",
+        "cooked-buffer-reference.json": "393811f10a3ee90c34182354e7ce5234ed2fcb1ecfebde441455957a32841f80"
+      },
+      "editor_export": {
+        "filename": "authored-lod0_Internal.obj",
+        "sha256": "0b238e84908ffc8978cdce6de4cc52e894664e0bca4bc7257624eb3ff3d91161"
+      },
+      "importer": "Legacy FbxFactory import, inspected through the UE StaticMeshExporterOBJ LOD0 export",
+      "projection": "Orthographic 128-unit square view of the 80-unit XY mesh",
+      "color": "UE MobileBasePassRendering.cpp OUTPUT_GAMMA_SPACE; MobileBasePassPixelShader.usf unlit emissive, square-root RGB, opaque alpha zero; FClearValueBinding::Black"
+    }
+  },
+  "a3_ue_runtime": {
+    "log": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/A3/capture-04/player-logcat.log",
+    "log_sha256": "a039a747f820b30aeb4d07e72e8e4a59d33c0888eafb0ffbbb8a1716cf07adce",
+    "ue_version": "5.7.4-0+UE5",
+    "development": true,
+    "rhi": "Vulkan",
+    "mobile_shading_path": 0,
+    "mobile_hdr": 0,
+    "hardware_srgb_encoding": 0,
+    "capture_source": "SCS_FinalColorLDR",
+    "capture_target": "A3_Offscreen_RGBA8_128",
+    "cooked_indices": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      3
+    ],
+    "cooked_index_bits": 16,
+    "cooked_vertices": {
+      "0": {
+        "position_xyz": [
+          -40.0,
+          -40.0,
+          0.0
+        ],
+        "uv": [
+          0.0,
+          0.0
+        ]
+      },
+      "1": {
+        "position_xyz": [
+          -40.0,
+          40.0,
+          0.0
+        ],
+        "uv": [
+          0.0,
+          1.0
+        ]
+      },
+      "2": {
+        "position_xyz": [
+          40.0,
+          -40.0,
+          0.0
+        ],
+        "uv": [
+          1.0,
+          0.0
+        ]
+      },
+      "3": {
+        "position_xyz": [
+          40.0,
+          40.0,
+          0.0
+        ],
+        "uv": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "pixels": {
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "bottom_left": [
+        239,
+        111,
+        90,
+        0
+      ],
+      "bottom_right": [
+        101,
+        150,
+        243,
+        0
+      ],
+      "top_left": [
+        101,
+        226,
+        135,
+        0
+      ],
+      "top_right": [
+        247,
+        221,
+        120,
+        0
+      ]
+    }
+  },
+  "a3_draw_candidates": [
+    {
+      "event_id": 300,
+      "name": "vkCmdDrawIndexed()",
+      "marker_path": [
+        "Frame 140",
+        "A3_OffscreenMobileForward (SceneCapture2D_0)",
+        "SceneRender",
+        "RenderGraphExecute - A3_OffscreenMobileForward (SceneCapture2D_0)",
+        "MobileSceneRender",
+        "FullDepthPrepass",
+        "MobileRenderPrePass",
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial A3_IndexedTexturedQuad (1 instances)"
+      ],
+      "num_indices": 6,
+      "num_instances": 1,
+      "indirect": false,
+      "topology": "5"
+    },
+    {
+      "event_id": 332,
+      "name": "vkCmdDrawIndexed()",
+      "marker_path": [
+        "Frame 140",
+        "A3_OffscreenMobileForward (SceneCapture2D_0)",
+        "SceneRender",
+        "RenderGraphExecute - A3_OffscreenMobileForward (SceneCapture2D_0)",
+        "MobileSceneRender",
+        "SceneColorRendering",
+        "MobileBasePass",
+        "/Game/A3Fixture/A3_IndexedTexturedMaterial.A3_IndexedTexturedMaterial A3_IndexedTexturedQuad (1 instances)"
+      ],
+      "num_indices": 6,
+      "num_instances": 1,
+      "indirect": false,
+      "topology": "5",
+      "color_slot": 0,
+      "color_target": "SceneColor",
+      "color_target_dimensions": [
+        128,
+        128
+      ],
+      "viewport": [
+        0.0,
+        128.0,
+        128.0,
+        -128.0
+      ],
+      "index": {
+        "resource": "ResourceId::648",
+        "resource_name": "Buffer 648",
+        "index_byte_width": 2,
+        "bound_byte_offset": 3264,
+        "first_index": 0,
+        "first_byte": 3264,
+        "base_vertex": 0,
+        "raw_bytes_hex": "000001000200020001000300",
+        "decoded_indices": [
+          0,
+          1,
+          2,
+          2,
+          1,
+          3
+        ],
+        "effective_indices": [
+          0,
+          1,
+          2,
+          2,
+          1,
+          3
+        ]
+      },
+      "fragment_sampled_images": [
+        {
+          "resource": "ResourceId::806",
+          "resource_name": "A3_Quadrants_RGBA8:(FVulkanTexture*)0x0x70e2a15d20",
+          "image_view": "ResourceId::807",
+          "view_format": "B8G8R8A8_UNORM",
+          "dimensions": [
+            2,
+            2
+          ],
+          "format": "B8G8R8A8_UNORM",
+          "mip": 0,
+          "slice": 0,
+          "array_element": 0,
+          "reflection_name": "Material_Texture2D_0",
+          "reflection_fixed_set": 1,
+          "reflection_fixed_binding": 1,
+          "descriptor_type": "4",
+          "descriptor_store": "ResourceId::1028",
+          "descriptor_byte_offset": 1,
+          "sample": 0,
+          "raw_channel_order": "BGRA",
+          "source_has_alpha": true,
+          "raw_sha256": "eac1468dea60c1ae2bf40a73f0b5cd3a3e3a0d1cec265ff8ac0d5f273229e7a5",
+          "rgba8_sha256": "0d71d9b17db224bc79515813006cb98ee514ea10ee0503f0e4e5ea5f6f49f98d",
+          "raw_bytes_hex": "2030e0ff48c828ffe85828ff38c0f0ff",
+          "rgba8_rows": [
+            [
+              [
+                224,
+                48,
+                32,
+                255
+              ],
+              [
+                40,
+                200,
+                72,
+                255
+              ]
+            ],
+            [
+              [
+                40,
+                88,
+                232,
+                255
+              ],
+              [
+                240,
+                192,
+                56,
+                255
+              ]
+            ]
+          ],
+          "png": "sampled-texture.png",
+          "png_origin": "top-left"
+        }
+      ],
+      "api_call": "vkCmdDrawIndexed",
+      "structured_event": "vkCmdDrawIndexed",
+      "graphics_pipeline": "ResourceId::1177",
+      "fragment_shader": "ResourceId::814",
+      "projected_geometry": {
+        "post_vs_indices": [
+          0,
+          1,
+          2,
+          2,
+          1,
+          3
+        ],
+        "vertices": {
+          "0": {
+            "corner": "bottom_left",
+            "xy": [
+              24.0,
+              104.0
+            ]
+          },
+          "1": {
+            "corner": "bottom_right",
+            "xy": [
+              104.0,
+              104.0
+            ]
+          },
+          "2": {
+            "corner": "top_left",
+            "xy": [
+              24.0,
+              24.0
+            ]
+          },
+          "3": {
+            "corner": "top_right",
+            "xy": [
+              104.0,
+              24.0
+            ]
+          }
+        },
+        "triangles": [
+          [
+            "bottom_left",
+            "bottom_right",
+            "top_left"
+          ],
+          [
+            "bottom_right",
+            "top_left",
+            "top_right"
+          ]
+        ],
+        "reference": {
+          "corners": {
+            "top_left": [
+              24.0,
+              24.0
+            ],
+            "top_right": [
+              104.0,
+              24.0
+            ],
+            "bottom_left": [
+              24.0,
+              104.0
+            ],
+            "bottom_right": [
+              104.0,
+              104.0
+            ]
+          },
+          "triangles": [
+            [
+              "bottom_left",
+              "bottom_right",
+              "top_left"
+            ],
+            [
+              "top_left",
+              "bottom_right",
+              "top_right"
+            ]
+          ],
+          "coordinate_tolerance_px": 0.125
+        }
+      }
+    },
+    {
+      "event_id": 651,
+      "name": "vkCmdDrawIndexed()",
+      "marker_path": [
+        "Frame 140",
+        "SceneRender - ViewFamilies",
+        "RenderGraphExecute - /ViewFamilies",
+        "MobileSceneRender",
+        "FullDepthPrepass",
+        "MobileRenderPrePass",
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial A3_IndexedTexturedQuad (1 instances)"
+      ],
+      "num_indices": 6,
+      "num_instances": 1,
+      "indirect": false,
+      "topology": "5"
+    },
+    {
+      "event_id": 708,
+      "name": "vkCmdDrawIndexed()",
+      "marker_path": [
+        "Frame 140",
+        "SceneRender - ViewFamilies",
+        "RenderGraphExecute - /ViewFamilies",
+        "MobileSceneRender",
+        "SceneColorRendering",
+        "MobileBasePass",
+        "/Game/A3Fixture/A3_IndexedTexturedMaterial.A3_IndexedTexturedMaterial A3_IndexedTexturedQuad (1 instances)"
+      ],
+      "num_indices": 6,
+      "num_instances": 1,
+      "indirect": false,
+      "topology": "5",
+      "color_slot": 0,
+      "color_target": "SceneColor",
+      "color_target_dimensions": [
+        1108,
+        720
+      ],
+      "viewport": [
+        388.0,
+        720.0,
+        720.0,
+        -720.0
+      ]
+    },
+    {
+      "event_id": 844,
+      "name": "vkCmdDrawIndexed()",
+      "marker_path": [
+        "Frame 140",
+        "RenderGraphExecute - Slate",
+        "SlateUI Title = A3Fixture (64-bit Development SF_VULKAN_ES31_ANDROID) ",
+        "ElementBatch"
+      ],
+      "num_indices": 6,
+      "num_instances": 1,
+      "indirect": false,
+      "topology": "5",
+      "color_slot": 0,
+      "color_target": "RenderingBackBuffer",
+      "color_target_dimensions": [
+        1496,
+        720
+      ],
+      "viewport": [
+        0.0,
+        720.0,
+        1496.0,
+        -720.0
+      ]
+    },
+    {
+      "event_id": 848,
+      "name": "vkCmdDrawIndexed()",
+      "marker_path": [
+        "Frame 140",
+        "RenderGraphExecute - Slate",
+        "SlateUI Title = A3Fixture (64-bit Development SF_VULKAN_ES31_ANDROID) ",
+        "ElementBatch"
+      ],
+      "num_indices": 6,
+      "num_instances": 1,
+      "indirect": false,
+      "topology": "5",
+      "color_slot": 0,
+      "color_target": "RenderingBackBuffer",
+      "color_target_dimensions": [
+        1496,
+        720
+      ],
+      "viewport": [
+        0.0,
+        720.0,
+        1496.0,
+        -720.0
+      ]
+    },
+    {
+      "event_id": 852,
+      "name": "vkCmdDrawIndexed()",
+      "marker_path": [
+        "Frame 140",
+        "RenderGraphExecute - Slate",
+        "SlateUI Title = A3Fixture (64-bit Development SF_VULKAN_ES31_ANDROID) ",
+        "ElementBatch"
+      ],
+      "num_indices": 6,
+      "num_instances": 1,
+      "indirect": false,
+      "topology": "5",
+      "color_slot": 0,
+      "color_target": "RenderingBackBuffer",
+      "color_target_dimensions": [
+        1496,
+        720
+      ],
+      "viewport": [
+        0.0,
+        720.0,
+        1496.0,
+        -720.0
+      ]
+    },
+    {
+      "event_id": 856,
+      "name": "vkCmdDrawIndexed()",
+      "marker_path": [
+        "Frame 140",
+        "RenderGraphExecute - Slate",
+        "SlateUI Title = A3Fixture (64-bit Development SF_VULKAN_ES31_ANDROID) ",
+        "ElementBatch"
+      ],
+      "num_indices": 6,
+      "num_instances": 1,
+      "indirect": false,
+      "topology": "5",
+      "color_slot": 0,
+      "color_target": "RenderingBackBuffer",
+      "color_target_dimensions": [
+        1496,
+        720
+      ],
+      "viewport": [
+        0.0,
+        720.0,
+        1496.0,
+        -720.0
+      ]
+    }
+  ],
+  "a3_draw_match_count": 1,
+  "a3_draw": {
+    "event_id": 332,
+    "name": "vkCmdDrawIndexed()",
+    "marker_path": [
+      "Frame 140",
+      "A3_OffscreenMobileForward (SceneCapture2D_0)",
+      "SceneRender",
+      "RenderGraphExecute - A3_OffscreenMobileForward (SceneCapture2D_0)",
+      "MobileSceneRender",
+      "SceneColorRendering",
+      "MobileBasePass",
+      "/Game/A3Fixture/A3_IndexedTexturedMaterial.A3_IndexedTexturedMaterial A3_IndexedTexturedQuad (1 instances)"
+    ],
+    "num_indices": 6,
+    "num_instances": 1,
+    "indirect": false,
+    "topology": "5",
+    "color_slot": 0,
+    "color_target": "SceneColor",
+    "color_target_dimensions": [
+      128,
+      128
+    ],
+    "viewport": [
+      0.0,
+      128.0,
+      128.0,
+      -128.0
+    ],
+    "index": {
+      "resource": "ResourceId::648",
+      "resource_name": "Buffer 648",
+      "index_byte_width": 2,
+      "bound_byte_offset": 3264,
+      "first_index": 0,
+      "first_byte": 3264,
+      "base_vertex": 0,
+      "raw_bytes_hex": "000001000200020001000300",
+      "decoded_indices": [
+        0,
+        1,
+        2,
+        2,
+        1,
+        3
+      ],
+      "effective_indices": [
+        0,
+        1,
+        2,
+        2,
+        1,
+        3
+      ]
+    },
+    "fragment_sampled_images": [
+      {
+        "resource": "ResourceId::806",
+        "resource_name": "A3_Quadrants_RGBA8:(FVulkanTexture*)0x0x70e2a15d20",
+        "image_view": "ResourceId::807",
+        "view_format": "B8G8R8A8_UNORM",
+        "dimensions": [
+          2,
+          2
+        ],
+        "format": "B8G8R8A8_UNORM",
+        "mip": 0,
+        "slice": 0,
+        "array_element": 0,
+        "reflection_name": "Material_Texture2D_0",
+        "reflection_fixed_set": 1,
+        "reflection_fixed_binding": 1,
+        "descriptor_type": "4",
+        "descriptor_store": "ResourceId::1028",
+        "descriptor_byte_offset": 1,
+        "sample": 0,
+        "raw_channel_order": "BGRA",
+        "source_has_alpha": true,
+        "raw_sha256": "eac1468dea60c1ae2bf40a73f0b5cd3a3e3a0d1cec265ff8ac0d5f273229e7a5",
+        "rgba8_sha256": "0d71d9b17db224bc79515813006cb98ee514ea10ee0503f0e4e5ea5f6f49f98d",
+        "raw_bytes_hex": "2030e0ff48c828ffe85828ff38c0f0ff",
+        "rgba8_rows": [
+          [
+            [
+              224,
+              48,
+              32,
+              255
+            ],
+            [
+              40,
+              200,
+              72,
+              255
+            ]
+          ],
+          [
+            [
+              40,
+              88,
+              232,
+              255
+            ],
+            [
+              240,
+              192,
+              56,
+              255
+            ]
+          ]
+        ],
+        "png": "sampled-texture.png",
+        "png_origin": "top-left"
+      }
+    ],
+    "api_call": "vkCmdDrawIndexed",
+    "structured_event": "vkCmdDrawIndexed",
+    "graphics_pipeline": "ResourceId::1177",
+    "fragment_shader": "ResourceId::814",
+    "projected_geometry": {
+      "post_vs_indices": [
+        0,
+        1,
+        2,
+        2,
+        1,
+        3
+      ],
+      "vertices": {
+        "0": {
+          "corner": "bottom_left",
+          "xy": [
+            24.0,
+            104.0
+          ]
+        },
+        "1": {
+          "corner": "bottom_right",
+          "xy": [
+            104.0,
+            104.0
+          ]
+        },
+        "2": {
+          "corner": "top_left",
+          "xy": [
+            24.0,
+            24.0
+          ]
+        },
+        "3": {
+          "corner": "top_right",
+          "xy": [
+            104.0,
+            24.0
+          ]
+        }
+      },
+      "triangles": [
+        [
+          "bottom_left",
+          "bottom_right",
+          "top_left"
+        ],
+        [
+          "bottom_right",
+          "top_left",
+          "top_right"
+        ]
+      ],
+      "reference": {
+        "corners": {
+          "top_left": [
+            24.0,
+            24.0
+          ],
+          "top_right": [
+            104.0,
+            24.0
+          ],
+          "bottom_left": [
+            24.0,
+            104.0
+          ],
+          "bottom_right": [
+            104.0,
+            104.0
+          ]
+        },
+        "triangles": [
+          [
+            "bottom_left",
+            "bottom_right",
+            "top_left"
+          ],
+          [
+            "top_left",
+            "bottom_right",
+            "top_right"
+          ]
+        ],
+        "coordinate_tolerance_px": 0.125
+      }
+    }
+  },
+  "a3_index_reference": {
+    "count": 6,
+    "unique_vertex_count": 4,
+    "byte_width": 2,
+    "effective": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      3
+    ]
+  },
+  "a3_fragment_texture": {
+    "resource": "ResourceId::806",
+    "resource_name": "A3_Quadrants_RGBA8:(FVulkanTexture*)0x0x70e2a15d20",
+    "image_view": "ResourceId::807",
+    "view_format": "B8G8R8A8_UNORM",
+    "dimensions": [
+      2,
+      2
+    ],
+    "format": "B8G8R8A8_UNORM",
+    "mip": 0,
+    "slice": 0,
+    "array_element": 0,
+    "reflection_name": "Material_Texture2D_0",
+    "reflection_fixed_set": 1,
+    "reflection_fixed_binding": 1,
+    "descriptor_type": "4",
+    "descriptor_store": "ResourceId::1028",
+    "descriptor_byte_offset": 1,
+    "sample": 0,
+    "raw_channel_order": "BGRA",
+    "source_has_alpha": true,
+    "raw_sha256": "eac1468dea60c1ae2bf40a73f0b5cd3a3e3a0d1cec265ff8ac0d5f273229e7a5",
+    "rgba8_sha256": "0d71d9b17db224bc79515813006cb98ee514ea10ee0503f0e4e5ea5f6f49f98d",
+    "raw_bytes_hex": "2030e0ff48c828ffe85828ff38c0f0ff",
+    "rgba8_rows": [
+      [
+        [
+          224,
+          48,
+          32,
+          255
+        ],
+        [
+          40,
+          200,
+          72,
+          255
+        ]
+      ],
+      [
+        [
+          40,
+          88,
+          232,
+          255
+        ],
+        [
+          240,
+          192,
+          56,
+          255
+        ]
+      ]
+    ],
+    "png": "sampled-texture.png",
+    "png_origin": "top-left"
+  },
+  "a3_texture_reference": {
+    "dimensions": [
+      2,
+      2
+    ],
+    "rgba8_rows": [
+      [
+        [
+          224,
+          48,
+          32,
+          255
+        ],
+        [
+          40,
+          200,
+          72,
+          255
+        ]
+      ],
+      [
+        [
+          40,
+          88,
+          232,
+          255
+        ],
+        [
+          240,
+          192,
+          56,
+          255
+        ]
+      ]
+    ],
+    "origin": "top-left",
+    "tolerance": 0
+  },
+  "a3_attachment": {
+    "resource": "ResourceId::1164",
+    "resource_name": "SceneColor",
+    "color_slot": 0,
+    "view_format": "B8G8R8A8_UNORM",
+    "before": {
+      "resource": "ResourceId::1164",
+      "dimensions": [
+        128,
+        128
+      ],
+      "format": "B8G8R8A8_UNORM",
+      "mip": 0,
+      "slice": 0,
+      "sample": 0,
+      "raw_channel_order": "BGRA",
+      "source_has_alpha": true,
+      "raw_sha256": "49f6ff9b24c008dc281f9b5e78644c12d9398ed5af3a3160620a88edbb117b00",
+      "rgba8_sha256": "49f6ff9b24c008dc281f9b5e78644c12d9398ed5af3a3160620a88edbb117b00",
+      "event_id": 331,
+      "rgba8": {
+        "background": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "bottom_left": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "bottom_right": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "top_left": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "top_right": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "png": "before-draw.png",
+      "png_sha256": "6744c8df6df17811dba2b7c80aced64b921f65ba5473931e6766e98850d4df2f",
+      "opaque_rgb_preview": null,
+      "render_pass": {
+        "resource": "ResourceId::1249",
+        "framebuffer": "ResourceId::1251",
+        "subpass": 0,
+        "dynamic_rendering": false
+      },
+      "origin": "top-left",
+      "api_call": "vkCmdBindIndexBuffer"
+    },
+    "after": {
+      "resource": "ResourceId::1164",
+      "dimensions": [
+        128,
+        128
+      ],
+      "format": "B8G8R8A8_UNORM",
+      "mip": 0,
+      "slice": 0,
+      "sample": 0,
+      "raw_channel_order": "BGRA",
+      "source_has_alpha": true,
+      "raw_sha256": "11b7470868e31bfab03a4ba4a238f4eaa40f690de86116a73f6b41ba18bd64f4",
+      "rgba8_sha256": "b935c5a7adb28a9f8985759512201ec4008afc822bff76de0d94065e52134c5e",
+      "event_id": 332,
+      "rgba8": {
+        "background": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "bottom_left": [
+          239,
+          111,
+          90,
+          0
+        ],
+        "bottom_right": [
+          101,
+          150,
+          243,
+          0
+        ],
+        "top_left": [
+          101,
+          226,
+          135,
+          0
+        ],
+        "top_right": [
+          247,
+          221,
+          120,
+          0
+        ]
+      },
+      "png": "after-draw.png",
+      "png_sha256": "7e4dbf3cfb4868545fae954bb3a617c51f15d6744e5076bdb70f7a219c72c425",
+      "opaque_rgb_preview": "after-draw-rgb-preview.png",
+      "render_pass": {
+        "resource": "ResourceId::1249",
+        "framebuffer": "ResourceId::1251",
+        "subpass": 0,
+        "dynamic_rendering": false
+      },
+      "origin": "top-left",
+      "api_call": "vkCmdDrawIndexed"
+    },
+    "sample_checks": {
+      "background": {
+        "xy": [
+          8,
+          8
+        ],
+        "before": {
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "actual": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "absolute_error": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "tolerance": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "pass": true
+        },
+        "after": {
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "actual": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "absolute_error": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "tolerance": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "pass": true
+        }
+      },
+      "bottom_left": {
+        "xy": [
+          44,
+          84
+        ],
+        "before": {
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "actual": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "absolute_error": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "tolerance": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "pass": true
+        },
+        "after": {
+          "expected": [
+            239,
+            111,
+            90,
+            0
+          ],
+          "actual": [
+            239,
+            111,
+            90,
+            0
+          ],
+          "absolute_error": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "tolerance": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "pass": true
+        }
+      },
+      "bottom_right": {
+        "xy": [
+          84,
+          84
+        ],
+        "before": {
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "actual": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "absolute_error": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "tolerance": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "pass": true
+        },
+        "after": {
+          "expected": [
+            101,
+            150,
+            243,
+            0
+          ],
+          "actual": [
+            101,
+            150,
+            243,
+            0
+          ],
+          "absolute_error": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "tolerance": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "pass": true
+        }
+      },
+      "top_left": {
+        "xy": [
+          44,
+          44
+        ],
+        "before": {
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "actual": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "absolute_error": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "tolerance": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "pass": true
+        },
+        "after": {
+          "expected": [
+            101,
+            226,
+            135,
+            0
+          ],
+          "actual": [
+            101,
+            226,
+            135,
+            0
+          ],
+          "absolute_error": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "tolerance": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "pass": true
+        }
+      },
+      "top_right": {
+        "xy": [
+          84,
+          44
+        ],
+        "before": {
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "actual": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "absolute_error": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "tolerance": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "pass": true
+        },
+        "after": {
+          "expected": [
+            247,
+            221,
+            119,
+            0
+          ],
+          "actual": [
+            247,
+            221,
+            120,
+            0
+          ],
+          "absolute_error": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "tolerance": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "pass": true
+        }
+      }
+    }
+  },
+  "a3_ue_runtime_comparison": {
+    "ordered_effective_indices_match": true,
+    "index_width_matches": true,
+    "pixels": {
+      "background": {
+        "ue_rgba8": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "replay_rgba8": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "source_rgba8": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "ue_vs_source_error": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ue_vs_replay_error": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tolerance": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "pass": true
+      },
+      "bottom_left": {
+        "ue_rgba8": [
+          239,
+          111,
+          90,
+          0
+        ],
+        "replay_rgba8": [
+          239,
+          111,
+          90,
+          0
+        ],
+        "source_rgba8": [
+          239,
+          111,
+          90,
+          0
+        ],
+        "ue_vs_source_error": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ue_vs_replay_error": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tolerance": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "pass": true
+      },
+      "bottom_right": {
+        "ue_rgba8": [
+          101,
+          150,
+          243,
+          0
+        ],
+        "replay_rgba8": [
+          101,
+          150,
+          243,
+          0
+        ],
+        "source_rgba8": [
+          101,
+          150,
+          243,
+          0
+        ],
+        "ue_vs_source_error": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ue_vs_replay_error": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tolerance": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "pass": true
+      },
+      "top_left": {
+        "ue_rgba8": [
+          101,
+          226,
+          135,
+          0
+        ],
+        "replay_rgba8": [
+          101,
+          226,
+          135,
+          0
+        ],
+        "source_rgba8": [
+          101,
+          226,
+          135,
+          0
+        ],
+        "ue_vs_source_error": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ue_vs_replay_error": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tolerance": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "pass": true
+      },
+      "top_right": {
+        "ue_rgba8": [
+          247,
+          221,
+          120,
+          0
+        ],
+        "replay_rgba8": [
+          247,
+          221,
+          120,
+          0
+        ],
+        "source_rgba8": [
+          247,
+          221,
+          119,
+          0
+        ],
+        "ue_vs_source_error": [
+          0,
+          0,
+          1,
+          0
+        ],
+        "ue_vs_replay_error": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tolerance": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "pass": true
+      }
+    },
+    "pass": true
+  },
+  "a3_selected_event": 332,
+  "a3_displayed_resource": "ResourceId::1164",
+  "gui_debug_messages": []
+}

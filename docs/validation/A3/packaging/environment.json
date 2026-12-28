@@ -1,0 +1,36 @@
+{
+  "renderdoc_branch": "renderdoc_mac",
+  "start_commit": "302bbd1d4cfa102a89c731c0aa032642f7fb01b8",
+  "platform": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131",
+  "architecture": "arm64",
+  "replay_tools": "renderdoccmd x64 v1.48 built from 02f93d96ea0e0a3cf6493defad5e9c831b6d1da5\nAPIs supported at compile-time: Vulkan, GL, Metal.",
+  "editor_source_commit": "ee5227ad616a2d0d9a82da893ac5de7a5745e9c3",
+  "engine_version": {
+    "MajorVersion": 5,
+    "MinorVersion": 7,
+    "PatchVersion": 4,
+    "Changelist": 0,
+    "CompatibleChangelist": 47537391,
+    "IsLicenseeVersion": 0,
+    "IsPromotedBuild": 0,
+    "BranchName": "UE5"
+  },
+  "sdk_root": "/Volumes/Workshop/AndroidSDK",
+  "ndk": "Pkg.Desc = Android NDK\nPkg.Revision = 27.2.12479018\nPkg.BaseRevision = 27.2.12479018\nPkg.ReleaseName = r27c",
+  "java": "openjdk version \"21.0.8\" 2025-07-15 LTS\nOpenJDK Runtime Environment Temurin-21.0.8+9 (build 21.0.8+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.8+9 (build 21.0.8+9-LTS, mixed mode, sharing)",
+  "adb": "Android Debug Bridge version 1.0.41\nVersion 36.0.0-13206524\nInstalled as /Volumes/Workshop/AndroidSDK/platform-tools/adb\nRunning on Darwin 27.2.0 (arm64)",
+  "capture_binaries": [
+    {
+      "path": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/release-02f93d96e/dist/RenderDoc.app/Contents/MacOS/qrenderdoc",
+      "sha256": "0c9d546ab4cbbcd8b3e8f4b0ff94b106f8743449ff2dde055d5f65652e0df4f3"
+    },
+    {
+      "path": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/release-02f93d96e/dist/RenderDoc.app/Contents/lib/librenderdoc.dylib",
+      "sha256": "bb27a239ab6a4bbe63efaf1353e76c9dca70663ba7b19eb74ef94c833a8dc6c3"
+    },
+    {
+      "path": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/release-02f93d96e/dist/RenderDoc.app/Contents/plugins/android/org.renderdoc.renderdoccmd.arm64.apk",
+      "sha256": "f93e74890b3a4ea86079dc4ef444a56b6f1a20fad6aa7cc423aa756a971e7a2f"
+    }
+  ]
+}

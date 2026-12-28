@@ -11,7 +11,7 @@
 | 当前提交已有 Metal 三角形、Metal compute 写纹理和 MoltenVK 三角形的[macOS 基线证据包][zip-baseline] | 用作驱动改动后的回归基线。Android 真机结果见 A1、A1-GLES 和 A2。 |
 | ADB 已识别 PLC110，Android 16 / API 36，arm64-v8a，设备声明支持 Vulkan 1.3 | 首次核查时 arm64 服务版本为 `2fc0bc04`。A1 已更新为与主机一致的 `96ad080d5` 并完成远程回放。参见[A1 证据包][zip-A1]（已安装 APK 的版本和哈希 `installed-apks.txt`）。 |
 | 本机已安装 Unity 6000.7.1f1 及其 Android SDK、NDK 和 OpenJDK | A1 已构建 arm64 服务 APK，A2 已用 Unity 的 Vulkan 和 GLES Player 在 PLC110 上完成回放。 |
-| 本机已找到 UE 5.6.0 和 5.7.4 的编辑器二进制 | 两套 Android 工具链均已通过各自引擎的 SDK 检查。Android 游戏构建及真机回放归入 A3。 |
+| 本机已找到 UE 5.6.0 和 5.7.4 的编辑器二进制 | 两套 Android 工具链均已通过各自引擎的 SDK 检查。UE 5.7.4 的 Development 游戏和 PLC110 Vulkan 回放已通过 A3。 |
 | Metal 后端已补齐 M1 样例使用的预编译 shader 库、索引绘制及深度模板状态 | 独立样例重开后，同深度片元在 Less 下被拒绝、在 Always 下覆盖前景。[M1 证据包][zip-M1]（逐事件读数 `depth-indexed/verified.json`） |
 
 ## 里程碑与验收
@@ -23,7 +23,7 @@
 | ☑ | A1 · Android Vulkan 样例 | 构建并连接同提交的 arm64 服务。用 qrenderdoc 启动自有可调试 Vulkan 样例，抓一帧并将文件保存到 Mac。退出样例，选择手机远程上下文，重新打开该文件。选中目标 draw，验证前景像素从清屏色变为三角形颜色，背景保持清屏色。 | 1–3 人日 |
 | ☑ | A1-GLES · Android OpenGL ES 3.0 样例 | 复用 A1 的 arm64 服务，记录 EGL 上下文的实际 GL 版本和渲染器。保存一帧 GLES 捕获，退出样例，从 Mac 文件在同一手机重开，核对目标 draw 前后的中心与背景像素。 | 已完成 |
 | ☑ | A2 · Unity Android Player | 用 Unity 6000.7.1f1 为同一带纹理索引网格分别构建 Vulkan 和 OpenGL ES 3 Development Player，记录实际后端。每份捕获都在 Player 退出后从 Mac 文件重开，由 PLC110 回放。在目标 draw 上核对索引缓冲区、片元阶段绑定的输入纹理，以及绘制前后的颜色附件像素。 | 2–4 人日 |
-| ☐ | A3 · Unreal Android 游戏 | 工具链就绪后，以 Mobile Forward 和简单材质构建可调试的 Development 包，记录运行时 Vulkan RHI。在同一手机抓帧并重开，在对应 pass 中找到目标网格 draw，核对输入纹理及输出像素。 | 3–6 人日 |
+| ☑ | A3 · Unreal Android 游戏 | 用 UE 5.7.4 的 Mobile Forward 游戏在 PLC110 上抓取 Vulkan 帧。退出游戏后通过 Mac qrenderdoc 在同一手机重开，核对目标 draw 的索引、输入纹理和输出像素。 | 已通过 |
 | ☑ | M1 · Unity macOS Metal Player | 从最小独立 Player 验证库加载、窗口帧边界和呈现。对首个阻断点制作最小复现，补齐后用带深度测试的纹理索引网格复验。保存并重开捕获，确认目标 draw 及像素。 | 已通过 |
 | ☐ | M2 · Unreal macOS Metal 游戏 | 用独立游戏复用 M1 的场景特征及像素检查。记录 UE 实际使用的 Metal 调用，补齐可复现的缺口，验收 UE 自身的捕获与回放产物。 | 随摸底结果更新 |
 | ☑ | E1 · Unity Editor | 从项目菜单抓取 Play Mode 的 Game View，自动打开 qrenderdoc。退出编辑器后重新打开同一文件，定位目标索引 draw，核对输入纹理与绘制前后的回放像素。 | 已通过 |
@@ -50,6 +50,7 @@
 | 2026-12-27 | M1 | `ba21c7c92` 的源码（构建时基线 `96ad080d5`），Unity 6000.7.1f1，arm64 / Apple M4 Pro | **通过**。第 180 帧，目标索引 draw 为 EID 36，绘制前后各 16,384 个像素全部匹配。 | [捕获](https://github.com/nodegetout/renderdoc/releases/download/renderdoc-mac-validation-db63acfed/M1-m1-narrow_frame180.rdc) · [M1 证据包][zip-M1]（qrenderdoc 报告 `qrenderdoc-narrow/qrenderdoc-report.json`） | 验收覆盖当前样例的 Metal 路径。 |
 | 2026-12-27 | E1 初测 | Unity 6000.7.1f1，原签名 arm64 编辑器 / Metal | **阻塞**。内置入口和项目插件两条路径都经过实测；启动预加载后，Game View 的设备仍有 0 个捕获器。 | [E1 证据包][zip-E1]（Game View 证据 `preload/README.md`） | 次日复验见下行。 |
 | 2026-12-28 | E1 | `88fb3501a`，Unity 6000.7.1f1 原签名 arm64 Editor，macOS 27.2.1 / Apple M4 Pro | **通过**。Game View 抓一帧后自动打开 qrenderdoc。退出 Editor 后再次打开文件，EID 11 的索引、输入纹理和绘制前后各 16,384 个 RGB 像素均匹配。 | [Game View 捕获](https://github.com/nodegetout/renderdoc/releases/download/v1.48-renderdoc-mac.2/E1-unity-editor-game-view.rdc) · [自动打开及事件选择](https://raw.githubusercontent.com/nodegetout/renderdoc/02f93d96ea0e0a3cf6493defad5e9c831b6d1da5/docs/validation/E1/auto-open.json) · [退出后回放](https://raw.githubusercontent.com/nodegetout/renderdoc/02f93d96ea0e0a3cf6493defad5e9c831b6d1da5/docs/validation/E1/replay-after-exit.json) | 入口为 Unity 项目菜单；回放使用本分支的 qrenderdoc 和 Apple `gpudebug`。 |
+| 2026-12-29 | A3 | UE 5.7.4 Development，Mac qrenderdoc 和手机服务 `02f93d96e`，PLC110 / Vulkan | **通过**。第 141 帧，MobileBasePass 的 EID 332。游戏退出后从 Mac 文件在手机上回放，六个索引与纹理的 16 字节均匹配，绘制前后各验证 16,384 个像素。 | [Vulkan 捕获](docs/validation/A3/replay/unreal-android-vulkan.rdc) · [选中目标 draw](docs/validation/A3/replay/gui-remote-draw.png) · [独立校验](docs/validation/A3/replay/independent-verification.json) | 右上象限的蓝通道较理论值高 1，在预设容差内，与游戏自身 GPU 读回一致。 |
 
 ### M1 · Unity macOS Metal Player
 
@@ -73,7 +74,29 @@ arm64 Development Player 在 Apple M4 Pro 上以 Metal 运行。首个阻塞来�
 | UE 5.6.0，`/Volumes/Workshop/UnrealEngine/UE_5.6`，编辑器含 arm64 和 x86_64 | android-34，Build Tools 34.0.0，NDK r25b（25.1.8937393） | Turnkey 的 VerifySdk 返回 Valid。[M1 证据包][zip-M1]（日志 `ue56-turnkey.log`） |
 | UE 5.7.4，`/Volumes/Workshop/GitReps/UE5SourceCodeLearning`，arm64 编辑器 | android-34，Build Tools 35.0.1，NDK r27c（27.2.12479018） | UnrealBuildTool 的 ValidatePlatforms 返回 Android VALID r27c。[M1 证据包][zip-M1]（日志 `ue574-ubt.log`） |
 
-两次验证在各自进程内指定 SDK 根目录 `/Volumes/Workshop/AndroidSDK`、对应 NDK 和 Temurin JDK 21.0.8。CMake 为 3.22.1。ADB 36.0.0 已识别 PLC110（Android 16 / API 36）。A3 的 UE APK 打包、部署与回放仍待执行。[M1 证据包][zip-M1]（环境清单 `environment.json`）
+两次验证在各自进程内指定 SDK 根目录 `/Volumes/Workshop/AndroidSDK`、对应 NDK 和 Temurin JDK 21.0.8。CMake 为 3.22.1。ADB 36.0.0 已识别 PLC110（Android 16 / API 36）。此处记录的是 2026-12-27 的工具链检查，A3 的执行结果见下节。[M1 证据包][zip-M1]（环境清单 `environment.json`）
+
+### A3 · Unreal Android Development 游戏
+
+2026-12-29 使用 UE 5.7.4 源码提交 `ee5227ad6` 构建了可调试的 arm64 Android Development 游戏 `org.renderdoc.a3unreal`。Mobile Forward 场景用 2 × 2 纹理绘制带六个索引的四边形，正交相机捕捉 128 × 128 图像。项目启用 Vulkan ES3.1，关闭 OpenGL ES 与 Mobile HDR。完整的 Android_ASTC 烘焙、UnrealPak 和 UAT 打包均通过。该纹理由 UE 以未压缩 BGRA8 保存。APK 包含 AArch64 的 `libUnreal.so` 和嵌入式游戏数据，共 138,621,884 字节，SHA-256 为 `56cf03f369689459d902b182e56ea07bf5b37e5934c46e9285bf8387d0759680`。[样例项目与构建脚本](docs/validation/A3/unreal-project-source.zip) · [APK 核验](docs/validation/A3/packaging/apk-verification.json) · [包内数据](docs/validation/A3/packaging/apk-payload.json)
+
+抓帧前从 Android 烘焙文件独立读出六个 UInt16 索引 `0, 1, 2, 2, 1, 3`、顶点位置、UV 及纹理字节。Mac 端使用 `02f93d96e` 发行版 qrenderdoc，PLC110 的 arm64 服务 APK 与该发行版逐字节一致。UE 源码工作区缺少的两个 libunwind 头文件已从本机同版本 UE 源码包补齐。[烘焙数据及哈希](docs/validation/A3/reference/cooked-buffer-reference.json) · [构建环境](docs/validation/A3/packaging/environment.json) · [头文件记录](docs/validation/A3/packaging/android-libunwind-headers.json) · [手机服务版本](docs/validation/A3/packaging/service-installed.txt)
+
+**真机抓帧与重开。** PLC110 实际运行日志记录 `UE=5.7.4`、`Development=1`、`RHI=Vulkan`、`MobileShadingPath=0`。Mac 的 qrenderdoc 从该手机抓取第 141 帧并将 15,131,606 字节的文件保存到本地，SHA-256 为 `65dd0ec15e38bf8be61ab6edef3e24fbc170b58c81af7b124d638bf1dd3222ee`。GameActivity 主进程 PID 为 25621；退出后查询该包已无 PID，GUI 此时尚未打开捕获。随后 qrenderdoc 将同一份 Mac 文件传回 PLC110，以 Vulkan 远程回放并选中 EID 332。Unreal 的内部帧标记为 `Frame 140`，qrenderdoc 的捕获帧号为 141。[原始 RDC](docs/validation/A3/replay/unreal-android-vulkan.rdc) · [退出记录](docs/validation/A3/replay/player-after-exit.txt) · [远程 GUI 报告](docs/validation/A3/replay/gui-validation.json) · [事件截图](docs/validation/A3/replay/gui-remote-draw.png)
+
+**目标 draw。** 在 `A3_OffscreenMobileForward → MobileBasePass` 内，EID 332 是网格 `A3_IndexedTexturedQuad` 的单实例 `vkCmdDrawIndexed`。从绑定的索引缓冲区偏移 3264 读出 12 字节，六个 UInt16 值及顺序与烘焙数据一致。片元阶段 descriptor set 1、binding 1 的输入是 2 × 2 的 `A3_Quadrants_RGBA8`，格式为 `B8G8R8A8_UNORM`，四个纹素的全部 16 字节与原图一致。[输入纹理](docs/validation/A3/replay/sampled-texture.png) · [抓帧前保存的参考值](docs/validation/A3/verify/fixture-reference.json)
+
+**绘制前后。** 读取 RT0 的 `SceneColor`，格式为 `B8G8R8A8_UNORM`，大小 128 × 128，mip、层、样本均为 0。下表按左上原点及 RGBA8 给出十进制值。EID 331 为绑定索引缓冲区后的状态，EID 332 为绘制后的状态。[绘制前](docs/validation/A3/replay/before-draw.png) · [绘制后原始 RGBA](docs/validation/A3/replay/after-draw.png) · [绘制后 RGB 预览](docs/validation/A3/replay/after-draw-rgb-preview.png)
+
+| 附件坐标 | EID 331 | EID 332 | 游戏 GPU 读回 |
+| --- | --- | --- | --- |
+| (44, 44) 左上 | (0, 0, 0, 255) | (101, 226, 135, 0) | (101, 226, 135, 0) |
+| (84, 44) 右上 | (0, 0, 0, 255) | (247, 221, 120, 0) | (247, 221, 120, 0) |
+| (44, 84) 左下 | (0, 0, 0, 255) | (239, 111, 90, 0) | (239, 111, 90, 0) |
+| (84, 84) 右下 | (0, 0, 0, 255) | (101, 150, 243, 0) | (101, 150, 243, 0) |
+| (8, 8) 背景 | (0, 0, 0, 255) | (0, 0, 0, 255) | (0, 0, 0, 255) |
+
+独立解码导出的 PNG 后，绘制前的 16,384 个像素均与清屏值完全相同。绘制后 9,984 个背景像素保持不变，四个前景象限各有 1,600 个像素。右上象限的蓝通道为 120，抓帧前计算的理论值为 119，符合为片元输出预设的 RGB 每通道 ±1 容差；其余通道与区域逐值匹配。游戏另行在手机上读回的五处像素与回放零差异。[独立全图校验](docs/validation/A3/replay/independent-verification.json) · [游戏日志](docs/validation/A3/replay/player-logcat.log) · [复现步骤](docs/validation/A3/README.md)
 
 ### E1 · Unity Editor Game View
 

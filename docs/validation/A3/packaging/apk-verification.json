@@ -1,0 +1,32 @@
+{
+  "apk": "A3Fixture-arm64.apk",
+  "bytes": 138621884,
+  "sha256": "56cf03f369689459d902b182e56ea07bf5b37e5934c46e9285bf8387d0759680",
+  "package": "org.renderdoc.a3unreal",
+  "launcher": "com.epicgames.unreal.GameActivity",
+  "debuggable": true,
+  "signer_sha256": "0d53250a7ae28e173d0fac91fa68ecbc9e19e839fba1d472336f9f499af95315",
+  "receipt": "A3Fixture.target",
+  "receipt_sha256": "9dd1ddd73cdab821329221804690bd1d6f3c9656c178cd96f912249bdfe0b49e",
+  "target": "A3Fixture",
+  "configuration": "Development",
+  "UE_version": {
+    "MajorVersion": 5,
+    "MinorVersion": 7,
+    "PatchVersion": 4,
+    "Changelist": 0,
+    "CompatibleChangelist": 47537391,
+    "IsLicenseeVersion": 0,
+    "IsPromotedBuild": 0,
+    "BranchName": "UE5",
+    "BuildId": "e222b77a-7180-456f-8730-c7eb9f7998f6"
+  },
+  "arm64_elf": "lib/arm64-v8a/libUnreal.so",
+  "libUnreal_bytes": 214960808,
+  "embedded_cooked_containers": [
+    [
+      "assets/main.obb.png",
+      41343656
+    ]
+  ]
+}
