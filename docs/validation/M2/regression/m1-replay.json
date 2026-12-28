@@ -1,0 +1,439 @@
+{
+  "capture": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M1/m1-narrow_frame180.rdc",
+  "api": "Metal",
+  "remote_replay": false,
+  "actions": [
+    {
+      "eid": 2,
+      "name": "Begin Render Pass",
+      "flags": "7348225"
+    },
+    {
+      "eid": 13,
+      "name": "End Render Pass",
+      "flags": "8396800"
+    },
+    {
+      "eid": 98,
+      "name": "Colour Pass #1 (1 Targets + Depth)",
+      "flags": "64"
+    },
+    {
+      "eid": 14,
+      "name": "Begin Render Pass",
+      "flags": "7348225"
+    },
+    {
+      "eid": 32,
+      "name": "MTLRenderCommandEncoder::drawIndexedPrimitives()",
+      "flags": "65538"
+    },
+    {
+      "eid": 36,
+      "name": "MTLRenderCommandEncoder::drawIndexedPrimitives()",
+      "flags": "65538"
+    },
+    {
+      "eid": 40,
+      "name": "End Render Pass",
+      "flags": "8396800"
+    },
+    {
+      "eid": 99,
+      "name": "Colour Pass #2 (1 Targets)",
+      "flags": "64"
+    },
+    {
+      "eid": 41,
+      "name": "Begin Render Pass",
+      "flags": "4202496"
+    },
+    {
+      "eid": 67,
+      "name": "MTLRenderCommandEncoder::drawIndexedPrimitives()",
+      "flags": "65538"
+    },
+    {
+      "eid": 77,
+      "name": "MTLRenderCommandEncoder::drawIndexedPrimitives()",
+      "flags": "65538"
+    },
+    {
+      "eid": 84,
+      "name": "MTLRenderCommandEncoder::drawIndexedPrimitives()",
+      "flags": "65538"
+    },
+    {
+      "eid": 89,
+      "name": "End Render Pass",
+      "flags": "8396800"
+    },
+    {
+      "eid": 93,
+      "name": "MTLBlitCommandEncoder::copyFromTexture()",
+      "flags": "1024"
+    },
+    {
+      "eid": 97,
+      "name": "End of Capture",
+      "flags": "256"
+    }
+  ],
+  "present_events": [
+    97
+  ],
+  "textures": [
+    {
+      "resource": "ResourceId::47",
+      "name": "Texture 47",
+      "size": [
+        512,
+        512
+      ],
+      "format": "B8G8R8A8_UNORM"
+    },
+    {
+      "resource": "ResourceId::49",
+      "name": "Texture 49",
+      "size": [
+        512,
+        512
+      ],
+      "format": "B8G8R8A8_UNORM"
+    },
+    {
+      "resource": "ResourceId::50",
+      "name": "Texture 50",
+      "size": [
+        512,
+        512
+      ],
+      "format": "D32S8"
+    },
+    {
+      "resource": "ResourceId::489",
+      "name": "Drawable 489",
+      "size": [
+        512,
+        512
+      ],
+      "format": "B8G8R8A8_UNORM"
+    },
+    {
+      "resource": "ResourceId::27257",
+      "name": "Texture 27257",
+      "size": [
+        2,
+        2
+      ],
+      "format": "R8G8B8A8_UNORM"
+    },
+    {
+      "resource": "ResourceId::27258",
+      "name": "Texture 27258",
+      "size": [
+        128,
+        128
+      ],
+      "format": "R8G8B8A8_UNORM"
+    },
+    {
+      "resource": "ResourceId::27259",
+      "name": "Texture 27259",
+      "size": [
+        128,
+        128
+      ],
+      "format": "D32S8"
+    },
+    {
+      "resource": "ResourceId::27261",
+      "name": "Texture 27261",
+      "size": [
+        1,
+        1
+      ],
+      "format": "R8G8B8A8_UNORM"
+    },
+    {
+      "resource": "ResourceId::27262",
+      "name": "Texture 27262",
+      "size": [
+        512,
+        512
+      ],
+      "format": "B8G8R8A8_UNORM"
+    },
+    {
+      "resource": "ResourceId::27263",
+      "name": "Texture 27263",
+      "size": [
+        512,
+        512
+      ],
+      "format": "D32S8"
+    },
+    {
+      "resource": "ResourceId::27284",
+      "name": "Texture 27284",
+      "size": [
+        115,
+        17
+      ],
+      "format": "B4G4R4A4_UNORM"
+    },
+    {
+      "resource": "ResourceId::27286",
+      "name": "Texture 27286",
+      "size": [
+        76,
+        14
+      ],
+      "format": "B4G4R4A4_UNORM"
+    }
+  ],
+  "draws": [
+    {
+      "eid": 32,
+      "capture_chunk": "MTLRenderCommandEncoder::drawIndexedPrimitives",
+      "primitive_type": 3,
+      "index_buffer": "ResourceId::27267",
+      "index_offset": 0,
+      "index_stride": 2,
+      "index_count": 6,
+      "base_vertex": 0,
+      "fragment_textures": [
+        {
+          "slot": 0,
+          "resource": "ResourceId::27261",
+          "name": "Texture 27261",
+          "format": "R8G8B8A8_UNORM",
+          "size": [
+            1,
+            1
+          ],
+          "bytes": "bc20d0ff"
+        }
+      ],
+      "output_targets": [
+        "ResourceId::27258"
+      ],
+      "depth_target": "ResourceId::27259",
+      "depth_stencil_state": "ResourceId::27275",
+      "index_bytes": "020000000300030000000100",
+      "effective_indices": [
+        2,
+        0,
+        3,
+        3,
+        0,
+        1
+      ]
+    },
+    {
+      "eid": 36,
+      "capture_chunk": "MTLRenderCommandEncoder::drawIndexedPrimitives",
+      "primitive_type": 3,
+      "index_buffer": "ResourceId::27267",
+      "index_offset": 0,
+      "index_stride": 2,
+      "index_count": 6,
+      "base_vertex": 0,
+      "fragment_textures": [
+        {
+          "slot": 0,
+          "resource": "ResourceId::27257",
+          "name": "Texture 27257",
+          "format": "R8G8B8A8_UNORM",
+          "size": [
+            2,
+            2
+          ],
+          "bytes": "e03020ff28c848ff2858e8fff0c038ff"
+        }
+      ],
+      "output_targets": [
+        "ResourceId::27258"
+      ],
+      "depth_target": "ResourceId::27259",
+      "depth_stencil_state": "ResourceId::27275",
+      "index_bytes": "020000000300030000000100",
+      "effective_indices": [
+        2,
+        0,
+        3,
+        3,
+        0,
+        1
+      ]
+    },
+    {
+      "eid": 67,
+      "capture_chunk": "MTLRenderCommandEncoder::drawIndexedPrimitives",
+      "primitive_type": 3,
+      "index_buffer": "ResourceId::27239",
+      "index_offset": 256,
+      "index_stride": 2,
+      "index_count": 6,
+      "base_vertex": 0,
+      "fragment_textures": [
+        {
+          "slot": 0,
+          "resource": "ResourceId::27258",
+          "name": "Texture 27258",
+          "format": "R8G8B8A8_UNORM",
+          "size": [
+            128,
+            128
+          ],
+          "bytes": null
+        }
+      ],
+      "output_targets": [
+        "ResourceId::49"
+      ],
+      "depth_target": "ResourceId::50",
+      "depth_stencil_state": "ResourceId::64",
+      "index_bytes": "000001000200000002000300",
+      "effective_indices": [
+        0,
+        1,
+        2,
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "eid": 77,
+      "capture_chunk": "MTLRenderCommandEncoder::drawIndexedPrimitives",
+      "primitive_type": 3,
+      "index_buffer": "ResourceId::27239",
+      "index_offset": 768,
+      "index_stride": 2,
+      "index_count": 6,
+      "base_vertex": 0,
+      "fragment_textures": [
+        {
+          "slot": 0,
+          "resource": "ResourceId::27284",
+          "name": "Texture 27284",
+          "format": "B4G4R4A4_UNORM",
+          "size": [
+            115,
+            17
+          ],
+          "bytes": ""
+        }
+      ],
+      "output_targets": [
+        "ResourceId::49"
+      ],
+      "depth_target": "ResourceId::50",
+      "depth_stencil_state": "ResourceId::64",
+      "index_bytes": "000002000100010002000300",
+      "effective_indices": [
+        0,
+        2,
+        1,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "eid": 84,
+      "capture_chunk": "MTLRenderCommandEncoder::drawIndexedPrimitives",
+      "primitive_type": 3,
+      "index_buffer": "ResourceId::27239",
+      "index_offset": 1280,
+      "index_stride": 2,
+      "index_count": 6,
+      "base_vertex": 0,
+      "fragment_textures": [
+        {
+          "slot": 0,
+          "resource": "ResourceId::27286",
+          "name": "Texture 27286",
+          "format": "B4G4R4A4_UNORM",
+          "size": [
+            76,
+            14
+          ],
+          "bytes": ""
+        }
+      ],
+      "output_targets": [
+        "ResourceId::49"
+      ],
+      "depth_target": "ResourceId::50",
+      "depth_stencil_state": "ResourceId::64",
+      "index_bytes": "000002000100010002000300",
+      "effective_indices": [
+        0,
+        2,
+        1,
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "matching_draws": [
+    36
+  ],
+  "selected_draw": 36,
+  "attachments": [
+    {
+      "eid": 35,
+      "image": "before-draw.png",
+      "format": "R8G8B8A8_UNORM",
+      "raw_rgba8_sha256": "101b576b4d803fc3fe4680960eb95ee8191c35e17375933357593a5fa638c541",
+      "raw_origin_in_unity_coordinates": "bottom-left",
+      "png_origin": "top-left",
+      "different_pixels": 0,
+      "total_pixels": 16384,
+      "depth_occluded_center": [
+        188,
+        32,
+        208,
+        255
+      ]
+    },
+    {
+      "eid": 36,
+      "image": "after-draw.png",
+      "format": "R8G8B8A8_UNORM",
+      "raw_rgba8_sha256": "1cfce43418c8fd4b65876062b00d66c03962dd8419d189cf726fa833370155d6",
+      "raw_origin_in_unity_coordinates": "bottom-left",
+      "png_origin": "top-left",
+      "different_pixels": 0,
+      "total_pixels": 16384,
+      "depth_occluded_center": [
+        188,
+        32,
+        208,
+        255
+      ]
+    },
+    {
+      "eid": 40,
+      "image": "pass-end-draw.png",
+      "format": "R8G8B8A8_UNORM",
+      "raw_rgba8_sha256": "1cfce43418c8fd4b65876062b00d66c03962dd8419d189cf726fa833370155d6",
+      "raw_origin_in_unity_coordinates": "bottom-left",
+      "png_origin": "top-left",
+      "different_pixels": 0,
+      "total_pixels": 16384,
+      "depth_occluded_center": [
+        188,
+        32,
+        208,
+        255
+      ]
+    }
+  ],
+  "gui_event": "drawIndexedPrimitives(6, Buffer 27267)",
+  "gui_texture": "ResourceId::27258",
+  "result": "PASS"
+}

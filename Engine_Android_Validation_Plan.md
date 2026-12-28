@@ -25,7 +25,7 @@
 | ☑ | A2 · Unity Android Player | 用 Unity 6000.7.1f1 为同一带纹理索引网格分别构建 Vulkan 和 OpenGL ES 3 Development Player，记录实际后端。每份捕获都在 Player 退出后从 Mac 文件重开，由 PLC110 回放。在目标 draw 上核对索引缓冲区、片元阶段绑定的输入纹理，以及绘制前后的颜色附件像素。 | 2–4 人日 |
 | ☑ | A3 · Unreal Android 游戏 | 用 UE 5.7.4 的 Mobile Forward 游戏在 PLC110 上抓取 Vulkan 帧。退出游戏后通过 Mac qrenderdoc 在同一手机重开，核对目标 draw 的索引、输入纹理和输出像素。 | 已通过 |
 | ☑ | M1 · Unity macOS Metal Player | 从最小独立 Player 验证库加载、窗口帧边界和呈现。对首个阻断点制作最小复现，补齐后用带深度测试的纹理索引网格复验。保存并重开捕获，确认目标 draw 及像素。 | 已通过 |
-| ☐ | M2 · Unreal macOS Metal 游戏 | 用独立游戏复用 M1 的场景特征及像素检查。记录 UE 实际使用的 Metal 调用，补齐可复现的缺口，验收 UE 自身的捕获与回放产物。 | 随摸底结果更新 |
+| ☑ | M2 · Unreal macOS Metal 游戏 | 用 UE 5.7.4 构建 arm64 Development 独立游戏并复用 A3 网格。在 Mac 上用 qrenderdoc 抓取 Metal 帧，退出游戏后重开，校验目标 draw 的索引、输入纹理与绘制前后像素。 | 已通过 |
 | ☑ | E1 · Unity Editor | 从项目菜单抓取 Play Mode 的 Game View，自动打开 qrenderdoc。退出编辑器后重新打开同一文件，定位目标索引 draw，核对输入纹理与绘制前后的回放像素。 | 已通过 |
 | ☐ | E2 · Unreal Editor | M2 通过后检查目标 UE 版本的 RenderDoc 插件，在 Level Viewport 内触发单帧捕获，自动打开 qrenderdoc，定位该视口的预期 draw。 | 1–2 人日验证入口，插件开发另估 |
 
@@ -53,6 +53,7 @@ A3 的 UE 5.7.4 Development APK、PLC110 原始捕获、截图、构建和回放
 | 2026-12-27 | E1 初测 | Unity 6000.7.1f1，原签名 arm64 编辑器 / Metal | **阻塞**。内置入口和项目插件两条路径都经过实测；启动预加载后，Game View 的设备仍有 0 个捕获器。 | [E1 证据包][zip-E1]（Game View 证据 `preload/README.md`） | 次日复验见下行。 |
 | 2026-12-28 | E1 | `88fb3501a`，Unity 6000.7.1f1 原签名 arm64 Editor，macOS 27.2.1 / Apple M4 Pro | **通过**。Game View 抓一帧后自动打开 qrenderdoc。退出 Editor 后再次打开文件，EID 11 的索引、输入纹理和绘制前后各 16,384 个 RGB 像素均匹配。 | [Game View 捕获](https://github.com/nodegetout/renderdoc/releases/download/v1.48-renderdoc-mac.2/E1-unity-editor-game-view.rdc) · [自动打开及事件选择](https://raw.githubusercontent.com/nodegetout/renderdoc/02f93d96ea0e0a3cf6493defad5e9c831b6d1da5/docs/validation/E1/auto-open.json) · [退出后回放](https://raw.githubusercontent.com/nodegetout/renderdoc/02f93d96ea0e0a3cf6493defad5e9c831b6d1da5/docs/validation/E1/replay-after-exit.json) | 入口为 Unity 项目菜单；回放使用本分支的 qrenderdoc 和 Apple `gpudebug`。 |
 | 2026-12-29 | A3 | UE 5.7.4 Development，Mac qrenderdoc 和手机服务 `02f93d96e`，PLC110 / Vulkan | **通过**。第 141 帧，MobileBasePass 的 EID 332。游戏退出后从 Mac 文件在手机上回放，六个索引与纹理的 16 字节均匹配，绘制前后各验证 16,384 个像素。 | [Vulkan 捕获](https://github.com/nodegetout/renderdoc/releases/download/v1.48-renderdoc-mac.3/A3-PLC110-unreal-vulkan.rdc) · [选中目标 draw](https://github.com/nodegetout/renderdoc/releases/download/v1.48-renderdoc-mac.3/A3-PLC110-EID332.png) · [独立校验](https://raw.githubusercontent.com/nodegetout/renderdoc/9399f2258ef62b9816a325ac32e31f1e36589900/docs/validation/A3/replay/independent-verification.json) | 右上象限的蓝通道较理论值高 1，在预设容差内，与游戏自身 GPU 读回一致。 |
+| 2026-12-29 | M2 | UE 5.7.4 arm64 Development，Apple M4 Pro / Metal，RenderDoc `f814dc43c` | **通过**。第 143 帧，EID 10；六个索引、四个纹素均匹配，绘制前后各 16,384 个像素零差异。 | [RDC 压缩包](docs/validation/M2/capture/unreal-macos-metal.rdc.zip) · [逐事件回放记录](docs/validation/M2/replay/replay-report.json) | 覆盖独立游戏中使用 A3 网格的专用 UE RHI pass；编辑器视口另见 E2。 |
 
 ### M1 · Unity macOS Metal Player
 
@@ -77,6 +78,29 @@ arm64 Development Player 在 Apple M4 Pro 上以 Metal 运行。首个阻塞来�
 | UE 5.7.4，`/Volumes/Workshop/GitReps/UE5SourceCodeLearning`，arm64 编辑器 | android-34，Build Tools 35.0.1，NDK r27c（27.2.12479018） | UnrealBuildTool 的 ValidatePlatforms 返回 Android VALID r27c。[M1 证据包][zip-M1]（日志 `ue574-ubt.log`） |
 
 两次验证在各自进程内指定 SDK 根目录 `/Volumes/Workshop/AndroidSDK`、对应 NDK 和 Temurin JDK 21.0.8。CMake 为 3.22.1。ADB 36.0.0 已识别 PLC110（Android 16 / API 36）。此处记录的是 2026-12-27 的工具链检查，A3 的执行结果见下节。[M1 证据包][zip-M1]（环境清单 `environment.json`）
+
+### M2 · Unreal macOS Metal 独立游戏
+
+**2026-12-29 通过。** UE 5.7.4 源码 `ee5227ad6` 构建了 arm64 macOS Development 独立游戏 `A3Fixture.app`。游戏在 Apple M4 Pro、macOS 27.2.1 上报告 `Development=1 ARM64=1 RHI=Metal`，窗口标题为 `SF_METAL_SM5`。复核了 A3 的 OBJ、原始 PNG 和五个 UE 场景及资源文件，两份工程中的对应文件逐字节相同。[样例工程及构建脚本](docs/validation/M2/unreal-project-source.zip) · [原生游戏日志](docs/validation/M2/native/game.log) · [游戏窗口](docs/validation/M2/capture/ue-player-window.png)
+
+**捕获与重开。** qrenderdoc 和捕获库使用 `f814dc43c`。游戏从 UE Metal RHI 获取实际设备和图形队列，注册后在渲染帧边界调用 `RENDERDOC_TickMetalCaptureQueue`。首轮捕获有场景和 Slate 事件，但缺少目标 pass。样例随后在帧边界前提交已有命令并等待 RHI 线程，在验收 pass 结束后同样提交，Metal 使用同步提交模式。qrenderdoc（PID 40095）从运行中的独立游戏（PID 40100）请求并保存了第 143 帧；游戏退出，采集窗口关闭。新启动的 qrenderdoc（PID 40208）在同一台 Mac 上重开文件并选中 EID 10。原始文件为 115,470,059 字节，SHA-256 为 `f9d8a3711430d1865f36eb3cd7788b252750c2353d788e7cf39c584ef70bdd06`。[原始 RDC 压缩包](docs/validation/M2/capture/unreal-macos-metal.rdc.zip) · [抓帧和退出记录](docs/validation/M2/capture/capture-gui.json) · [选中目标 draw 的 qrenderdoc 窗口](docs/validation/M2/replay/qrenderdoc-selected-draw.png)
+
+**索引与纹理。** 在独立游戏的 `M2_A3_IndexedTexturedQuad_128` RHI pass 中，EID 9 是写入左上角单像素的检查点，EID 10 使用 UE 烘焙网格的实际索引缓冲区和原始纹理绘制四边形。顶点位置和 UV 来自同一个烘焙网格，转为 UE 屏幕着色器的顶点布局。游戏视口同时显示常规场景和验收附件的预览。EID 10 是单实例索引三角形绘制，base vertex 和字节偏移均为 0；回放读出六个 UInt16 索引 `0, 1, 2, 2, 1, 3`。片元纹理槽 0 的 `A3_Quadrants_RGBA8` 为 2 × 2、线性 BGRA8，转换为 RGBA8 后四个纹素的 16 字节与 A3 PNG 完全一致。[事件及绑定读数](docs/validation/M2/replay/replay-report.json) · [回放导出的输入纹理](docs/validation/M2/replay/fragment-texture.png)
+
+**绘制前后。** RT0 是线性 `B8G8R8A8_UNORM`、128 × 128 的 `A3_Offscreen_RGBA8_128`。下表以左上为原点，给出 qrenderdoc 的 RGBA8 十六进制读数。绘制前后各比较 16,384 个像素，均与独立参考图逐像素相同；绘制后的结果也与未加载 RenderDoc 的游戏从 GPU 读回的 65,536 字节完全一致，SHA-256 为 `0b7fcfc276de61231569e3f3a303308d92554990749b1f6001d8d175931b4bd4`。本样例的 alpha 均为 FF。[绘制前](docs/validation/M2/replay/before-draw.png) · [绘制后](docs/validation/M2/replay/after-draw.png) · [原生 GPU 读回](docs/validation/M2/native/target.rgba)
+
+| 附件坐标 | EID 9 后 | EID 10 后 |
+| --- | --- | --- |
+| (44, 44) 左上 | `00 00 00 FF` | `28 C8 48 FF` |
+| (84, 44) 右上 | `00 00 00 FF` | `F0 C0 38 FF` |
+| (44, 84) 左下 | `00 00 00 FF` | `E0 30 20 FF` |
+| (84, 84) 右下 | `00 00 00 FF` | `28 58 E8 FF` |
+| (8, 8) 背景 | `00 00 00 FF` | `00 00 00 FF` |
+| (0, 0) 检查点 | `E0 30 20 FF` | `E0 30 20 FF` |
+
+qrenderdoc 事件浏览器已选中 EID 10，RT0 缩略图可见四个色块。此版本的 Texture Viewer 主画布在本次重开后空白，且时间线显示 Frame #0；上面的第 143 帧取自采集端记录。逐事件像素来自回放控制器的附件读回与 PickPixel。另行解压归档并启动新 qrenderdoc 后，得到相同的 EID、绑定和像素。[归档重开校验](docs/validation/M2/replay/package-check.json)
+
+同提交的 58 个核心用例、6 个 GUI 用例和 Python 绑定一致性检查通过。Metal 三角形、Metal compute、MoltenVK 三角形以及既有 Unity M1、E1 捕获均通过回放回归。[复核步骤](docs/validation/M2/README.md) · [回归记录](docs/validation/M2/regression) · [构建与捕获日志](docs/validation/M2/build/build-and-capture-logs.zip)
 
 ### A3 · Unreal Android Development 游戏
 

@@ -1,0 +1,36 @@
+{
+  "status": "passed",
+  "gui_pid": 40095,
+  "target_executable": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/unreal/package/Mac/A3Fixture.app/Contents/MacOS/A3Fixture",
+  "phase": "saved_and_player_exited",
+  "command_line": "-sm5 -windowed -ResX=640 -ResY=480 -NoSound -stdout -FullStdOutLogOutput -ABSLOG=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/capture/game-02/player.log -M2RenderDoc -M2RenderDocLibrary=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/lib/librenderdoc.dylib",
+  "player_pid": 40100,
+  "player_command": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/unreal/package/Mac/A3Fixture.app/Contents/MacOS/A3Fixture -sm5 -windowed -ResX=640 -ResY=480 -NoSound -stdout -FullStdOutLogOutput -ABSLOG=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/capture/game-02/player.log -M2RenderDoc -M2RenderDocLibrary=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/lib/librenderdoc.dylib",
+  "target": "A3Fixture",
+  "active_apis": [
+    "Metal"
+  ],
+  "player_runtime": [
+    "[2026.12.28-19.31.29:219][  0]LogA3Fixture: Display: M2 RenderDoc UE Metal queue registered=1 device=0x74ee83fa80 queue=0x74ef075500",
+    "[2026.12.28-19.31.31:160][119]LogA3Fixture: Display: M2 fixture pass=M2_A3_IndexedTexturedQuad_128 source=A3_Quadrants_RGBA8 2x2 B8G8R8A8 sRGB=0 target=A3_Offscreen_RGBA8_128 128x128 B8G8R8A8",
+    "[2026.12.28-19.31.31:194][119]LogA3Fixture: Display: A3 scene ready",
+    "[2026.12.28-19.31.31:160][119]LogA3Fixture: Display: M2 game runtime UE=5.7.4-0+UE5 Development=1 ARM64=1 RHI=Metal FeatureLevel=3 ShaderPlatform=16 MetalSubmissionThread=0"
+  ],
+  "prior_capture_count": 0,
+  "player_screenshot": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/capture/game-02/ue-player-window.png",
+  "capture_id": 0,
+  "frame_number": 143,
+  "api": "Metal",
+  "sha256": "f9d8a3711430d1865f36eb3cd7788b252750c2353d788e7cf39c584ef70bdd06",
+  "capture_bytes": 115470059,
+  "capture_file": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/capture/game-02/unreal-macos-metal.rdc",
+  "player_before_exit": [
+    [
+      40100,
+      "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/unreal/package/Mac/A3Fixture.app/Contents/MacOS/A3Fixture -sm5 -windowed -ResX=640 -ResY=480 -NoSound -stdout -FullStdOutLogOutput -ABSLOG=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/capture/game-02/player.log -M2RenderDoc -M2RenderDocLibrary=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/lib/librenderdoc.dylib"
+    ]
+  ],
+  "player_after_exit": [],
+  "capture_loaded_in_acquisition_gui": false,
+  "target_connected_after_exit": false
+}

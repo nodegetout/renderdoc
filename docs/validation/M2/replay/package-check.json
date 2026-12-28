@@ -1,0 +1,10 @@
+{
+  "source": "capture/unreal-macos-metal.rdc.zip",
+  "source_sha256": "c5b14144f64bc6c333f7a6bb4181c3ee908636ba430b2cfc1e7f118b12d68451",
+  "extracted_capture_sha256": "f9d8a3711430d1865f36eb3cd7788b252750c2353d788e7cf39c584ef70bdd06",
+  "qrenderdoc_pid": 40773,
+  "commit": "f814dc43cb08b9a5d0a242148149a9d800f0de73",
+  "selected_event": 10,
+  "identical_bindings_and_readbacks_to": "replay-report.json",
+  "status": "pass"
+}

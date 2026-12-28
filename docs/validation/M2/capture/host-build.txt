@@ -1,0 +1,7 @@
+QRenderDoc v1.48 (f814dc43cb08b9a5d0a242148149a9d800f0de73)
+/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/unreal/package/Mac/A3Fixture.app/Contents/MacOS/A3Fixture: Mach-O 64-bit executable arm64
+/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/bin/qrenderdoc.app/Contents/MacOS/qrenderdoc:                            Mach-O 64-bit executable arm64
+/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/lib/librenderdoc.dylib:                                                  Mach-O 64-bit dynamically linked shared library arm64
+9a2ed4e1f5108e1a1638235be80f3317005f2045faf50772a6f7eec8b74ba38e  /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/unreal/package/Mac/A3Fixture.app/Contents/MacOS/A3Fixture
+20c37c220bb5b950f38161c8a56b00bedef89d86aba10347cc57e60468bd64eb  /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/lib/librenderdoc.dylib
+83f7e8aea8491ff1512a801a742b42adbb8c91936ca207e8d9e036a16333a4af  /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/bin/qrenderdoc.app/Contents/MacOS/qrenderdoc

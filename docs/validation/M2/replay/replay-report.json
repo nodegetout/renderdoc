@@ -1,0 +1,703 @@
+{
+  "status": "pass",
+  "capture": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/capture/game-02/unreal-macos-metal.rdc",
+  "qrenderdoc_pid": 40208,
+  "native_log": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/unreal/smoke-boundary/game.log",
+  "renderdoc_version": "1.48",
+  "renderdoc_commit": "f814dc43cb08b9a5d0a242148149a9d800f0de73",
+  "phase": "done",
+  "fixture_inputs_sha256": {
+    "inputs/A3_IndexedTexturedQuad.obj": "f96b695c6bcaba5e89b64eca20493ef6e6ddfe8d36c6f710bc3dd74b3e771520",
+    "inputs/A3_Quadrants_RGBA8.png": "71d8de7465e149c1a1dff806aaef6c929bdd7c5e70a595bc3c1312be65f32b07"
+  },
+  "native_reference": {
+    "log_sha256": "bb8af1c9a5796ff1b9d810770772073211b9a0613329c2118c8e448e622d8e4a",
+    "index_width": 2,
+    "indices": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      3
+    ],
+    "pixels": {
+      "44,44": [
+        40,
+        200,
+        72,
+        255
+      ],
+      "84,44": [
+        240,
+        192,
+        56,
+        255
+      ],
+      "44,84": [
+        224,
+        48,
+        32,
+        255
+      ],
+      "84,84": [
+        40,
+        88,
+        232,
+        255
+      ],
+      "8,8": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "0,0": [
+        224,
+        48,
+        32,
+        255
+      ]
+    },
+    "rgba_path": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/M2/unreal/smoke-boundary/target.rgba",
+    "rgba_sha256": "0b7fcfc276de61231569e3f3a303308d92554990749b1f6001d8d175931b4bd4",
+    "different_pixels": 0
+  },
+  "capture_sha256": "f9d8a3711430d1865f36eb3cd7788b252750c2353d788e7cf39c584ef70bdd06",
+  "capture_section_version": "0x41505401",
+  "api": "Metal",
+  "acquisition": {
+    "capture_gui_pid": 40095,
+    "player_pid": 40100,
+    "player_exited_before_reopen": true,
+    "frame_number": 143
+  },
+  "action_count": 175,
+  "reported_present_events": [],
+  "chunk_counts": {
+    "MTLCommandQueue 1": 38,
+    "BlitEncoder: InitialPass": 1,
+    "-[MTLBlitCommandEncoder copyFromBuffer:sourceOffset:toBuffer:destinationOffset:size:]": 40,
+    "RenderEncoder: M2_A3_IndexedTexturedQuad_128": 1,
+    "WorldTick": 1,
+    "M2_A3_IndexedTexturedQuad_128": 1,
+    "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000066f_b64eb294 / Main_00000298_b8312551)": 2,
+    "BlitEncoder: InitialPass (2)": 1,
+    "ComputeEncoder: InitialPass": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_0000034f_b01a20d2)": 1,
+    "BlitEncoder: InitialPass (3)": 1,
+    "ComputeEncoder: InitialPass (2)": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_000000cf_40eb48f4)": 1,
+    "Scene": 1,
+    "FXSystemPreRender": 1,
+    "GPUParticles_PreRender": 1,
+    "BlitEncoder: GPUSceneUpdate": 1,
+    "GPUSceneUpdate": 1,
+    "BuildRenderingCommandsDeferred(Culling=On)": 2,
+    "ComputeEncoder: BuildRenderingCommandsDeferred(Culling=On)": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_00000481_5c331849)": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_0000405c_2fd7c6f7)": 1,
+    "RenderEncoder: InitialPass": 1,
+    "MTLParallelRenderCommandEncoder 1": 1,
+    "RenderEncoder: InitialPass (2)": 1,
+    "ParallelDraw (Index: 0, Num: 1)": 2,
+    "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_000016b9_e8e1945a)": 1,
+    "RenderEncoder: PrePass DDM_AllOpaqueNoVelocity (Forced by DBuffer)": 1,
+    "PrePass DDM_AllOpaqueNoVelocity (Forced by DBuffer)": 1,
+    "RenderEncoder: BeginOcclusionTests": 1,
+    "HZB": 1,
+    "BeginOcclusionTests": 3,
+    "ViewOcclusionTests 0": 1,
+    "ShadowFrustumQueries": 1,
+    "GroupedQueries": 1,
+    "IndividualQueries": 1,
+    "BlitEncoder: CullLights 8x8x32 NumLights 0 NumCaptures 0": 1,
+    "ComputeLightGrid": 2,
+    "CullLights 8x8x32 NumLights 0 NumCaptures 0": 2,
+    "ComputeEncoder: CullLights 8x8x32 NumLights 0 NumCaptures 0": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_00003d16_7cb3ee4e)": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_00000c21_909ea616)": 1,
+    "LightFunctionAtlasGeneration": 2,
+    "RenderEncoder: LightFunctionAtlasGeneration": 1,
+    "RenderEncoder: InitialPass (3)": 1,
+    "MTLParallelRenderCommandEncoder 2": 1,
+    "RenderEncoder: InitialPass (4)": 1,
+    "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_000024c0_2581c483 / Main_00001937_b4b14a69)": 1,
+    "RenderEncoder: EditorPrimitives": 1,
+    "BasePass": 1,
+    "EditorPrimitives": 1,
+    "RenderEncoder: InitialPass (5)": 1,
+    "RenderEncoder: RenderTranslucency": 1,
+    "Translucency": 1,
+    "RenderTranslucency": 1,
+    "RenderEncoder: ComposeTranslucencyToNewSceneColor": 1,
+    "PostProcessing": 5,
+    "ComposeTranslucencyToNewSceneColor": 1,
+    "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000026b_5c9c5e11 / Main_00000d5c_5a8ac593)": 1,
+    "RenderEncoder: PostProcessing": 1,
+    "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000026b_5c9c5e11 / Main_00000428_fda38837)": 1,
+    "ComputeEncoder: Histogram": 1,
+    "Histogram": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_0000044c_f49f639a)": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_00001a9e_5c58e281)": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_00000a69_7f5b36a9)": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_000076b8_7ed54d09)": 1,
+    "BlitEncoder: PostProcessing": 1,
+    "RenderEncoder: PostProcessing (2)": 1,
+    "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_00000d56_3859c494 / Main_000016fa_9cb1f65c)": 1,
+    "BlitEncoder: InitialPass (4)": 1,
+    "ComputeEncoder: InitialPass (3)": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_000006b8_40288f08)": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroupsWithIndirectBuffer:indirectBufferOffset:threadsPerThreadgroup:] (Main_00001265_69fc4c45)": 1,
+    "-[MTLComputeCommandEncoder dispatchThreadgroups:threadsPerThreadgroup:] (Main_00000b24_3c5c90c3)": 1,
+    "BlitEncoder: InitialPass (5)": 1,
+    "BlitEncoder: InitialPass (6)": 1,
+    "BlitEncoder: InitialPass (7)": 1,
+    "RenderEncoder: RenderGraphExecute - CanvasRenderThreadScope": 1,
+    "RenderGraphExecute - CanvasRenderThreadScope": 1,
+    "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_00000731_48779bf5 / Main_00000710_df7dff70)": 2,
+    "BlitEncoder: InitialPass (8)": 1,
+    "RenderEncoder: CanvasFlush": 1,
+    "SlateUI Title = A3Fixture (64-bit Development SF_METAL_SM5) ": 1,
+    "DrawDebugCanvas": 1,
+    "CanvasFlush": 1
+  },
+  "draws": [
+    {
+      "event_id": 9,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000066f_b64eb294 / Main_00000298_b8312551)",
+      "num_indices": 3,
+      "num_instances": 1,
+      "markers": [
+        "MTLCommandQueue 1",
+        "RenderEncoder: M2_A3_IndexedTexturedQuad_128",
+        "WorldTick",
+        "M2_A3_IndexedTexturedQuad_128"
+      ],
+      "render_pass": 6,
+      "color_targets": [
+        {
+          "resource": "ResourceId::1000000000000000018",
+          "name": "A3_Offscreen_RGBA8_128",
+          "dimensions": [
+            128,
+            128
+          ]
+        }
+      ]
+    },
+    {
+      "event_id": 10,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000066f_b64eb294 / Main_00000298_b8312551)",
+      "num_indices": 6,
+      "num_instances": 1,
+      "markers": [
+        "MTLCommandQueue 1",
+        "RenderEncoder: M2_A3_IndexedTexturedQuad_128",
+        "WorldTick",
+        "M2_A3_IndexedTexturedQuad_128"
+      ],
+      "render_pass": 6,
+      "color_targets": [
+        {
+          "resource": "ResourceId::1000000000000000018",
+          "name": "A3_Offscreen_RGBA8_128",
+          "dimensions": [
+            128,
+            128
+          ]
+        }
+      ]
+    },
+    {
+      "event_id": 66,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_000016b9_e8e1945a)",
+      "num_indices": 6,
+      "num_instances": 1,
+      "markers": [
+        "MTLCommandQueue 1",
+        "MTLParallelRenderCommandEncoder 1",
+        "RenderEncoder: InitialPass (2)",
+        "ParallelDraw (Index: 0, Num: 1)"
+      ],
+      "render_pass": 64,
+      "color_targets": []
+    },
+    {
+      "event_id": 97,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_000024c0_2581c483 / Main_00001937_b4b14a69)",
+      "num_indices": 6,
+      "num_instances": 1,
+      "markers": [
+        "MTLCommandQueue 1",
+        "MTLParallelRenderCommandEncoder 2",
+        "RenderEncoder: InitialPass (4)",
+        "ParallelDraw (Index: 0, Num: 1)"
+      ],
+      "render_pass": 95,
+      "color_targets": [
+        {
+          "resource": "ResourceId::1000000000000000058",
+          "name": "GBufferB",
+          "dimensions": [
+            640,
+            480
+          ]
+        },
+        {
+          "resource": "ResourceId::1000000000000000060",
+          "name": "GBufferD",
+          "dimensions": [
+            640,
+            480
+          ]
+        },
+        {
+          "resource": "ResourceId::1000000000000000061",
+          "name": "GBufferE",
+          "dimensions": [
+            640,
+            480
+          ]
+        }
+      ]
+    },
+    {
+      "event_id": 110,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000026b_5c9c5e11 / Main_00000d5c_5a8ac593)",
+      "num_indices": 3,
+      "num_instances": 1,
+      "markers": [
+        "MTLCommandQueue 1",
+        "RenderEncoder: ComposeTranslucencyToNewSceneColor",
+        "PostProcessing",
+        "ComposeTranslucencyToNewSceneColor"
+      ],
+      "render_pass": 107,
+      "color_targets": []
+    },
+    {
+      "event_id": 113,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000026b_5c9c5e11 / Main_00000428_fda38837)",
+      "num_indices": 3,
+      "num_instances": 1,
+      "markers": [
+        "MTLCommandQueue 1",
+        "RenderEncoder: PostProcessing",
+        "PostProcessing"
+      ],
+      "render_pass": 111,
+      "color_targets": []
+    },
+    {
+      "event_id": 128,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_00000d56_3859c494 / Main_000016fa_9cb1f65c)",
+      "num_indices": 3,
+      "num_instances": 1,
+      "markers": [
+        "MTLCommandQueue 1",
+        "RenderEncoder: PostProcessing (2)",
+        "PostProcessing"
+      ],
+      "render_pass": 126,
+      "color_targets": []
+    },
+    {
+      "event_id": 158,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_00000731_48779bf5 / Main_00000710_df7dff70)",
+      "num_indices": 12,
+      "num_instances": 1,
+      "markers": [
+        "MTLCommandQueue 1",
+        "RenderEncoder: RenderGraphExecute - CanvasRenderThreadScope",
+        "RenderGraphExecute - CanvasRenderThreadScope"
+      ],
+      "render_pass": 156,
+      "color_targets": []
+    },
+    {
+      "event_id": 169,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_00000731_48779bf5 / Main_00000710_df7dff70)",
+      "num_indices": 6,
+      "num_instances": 1,
+      "markers": [
+        "MTLCommandQueue 1",
+        "RenderEncoder: CanvasFlush",
+        "SlateUI Title = A3Fixture (64-bit Development SF_METAL_SM5) ",
+        "DrawDebugCanvas",
+        "CanvasFlush"
+      ],
+      "render_pass": 165,
+      "color_targets": []
+    }
+  ],
+  "candidates": [
+    {
+      "event_id": 10,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000066f_b64eb294 / Main_00000298_b8312551)",
+      "markers": [
+        "MTLCommandQueue 1",
+        "RenderEncoder: M2_A3_IndexedTexturedQuad_128",
+        "WorldTick",
+        "M2_A3_IndexedTexturedQuad_128"
+      ],
+      "attachment": "ResourceId::1000000000000000018",
+      "attachment_name": "A3_Offscreen_RGBA8_128",
+      "attachment_dimensions": [
+        128,
+        128
+      ],
+      "attachment_format": "B8G8R8A8_UNORM",
+      "render_pass": 6,
+      "previous_draw": 9,
+      "fragment_textures": [
+        {
+          "slot": 0,
+          "resource": "ResourceId::1000000000000000017",
+          "name": "A3_Quadrants_RGBA8",
+          "format": "B8G8R8A8_UNORM",
+          "dimensions": [
+            2,
+            2
+          ],
+          "mip": 0,
+          "slice": 0,
+          "sample": 0,
+          "raw_channel_order": "BGRA",
+          "source_has_alpha": true,
+          "raw_sha256": "eac1468dea60c1ae2bf40a73f0b5cd3a3e3a0d1cec265ff8ac0d5f273229e7a5",
+          "rgba8_sha256": "0d71d9b17db224bc79515813006cb98ee514ea10ee0503f0e4e5ea5f6f49f98d",
+          "rgba8": "e03020ff28c848ff2858e8fff0c038ff",
+          "matches_authored_texture": true
+        }
+      ],
+      "metal_arguments": {
+        "Blend color": "(1.000, 1.000, 1.000, 1.000)",
+        "primitiveType": "Triangle",
+        "Depth clamp": "3.403e+38",
+        "Depth stencil state": "@dss3 \"MTLDepthStencilState 4\"",
+        "indexType": "UInt16",
+        "indexBufferOffset": "0",
+        "baseVertex": "0",
+        "Cull mode": "None",
+        "Front facing winding": "CounterClockwise",
+        "indexBuffer": "@buf131 \"MTLBuffer 132\"",
+        "indexCount": "6",
+        "baseInstance": "0",
+        "instanceCount": "1",
+        "text": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:]"
+      },
+      "index": {
+        "resource": "ResourceId::1000000000000000021",
+        "name": "MTLBuffer 132",
+        "width": 2,
+        "offset": 0,
+        "base_vertex": 0,
+        "bytes_hex": "000001000200020001000300",
+        "effective_indices": [
+          0,
+          1,
+          2,
+          2,
+          1,
+          3
+        ]
+      },
+      "texture_binding": {
+        "slot": 0,
+        "resource": "ResourceId::1000000000000000017",
+        "name": "A3_Quadrants_RGBA8",
+        "format": "B8G8R8A8_UNORM",
+        "dimensions": [
+          2,
+          2
+        ],
+        "mip": 0,
+        "slice": 0,
+        "sample": 0,
+        "raw_channel_order": "BGRA",
+        "source_has_alpha": true,
+        "raw_sha256": "eac1468dea60c1ae2bf40a73f0b5cd3a3e3a0d1cec265ff8ac0d5f273229e7a5",
+        "rgba8_sha256": "0d71d9b17db224bc79515813006cb98ee514ea10ee0503f0e4e5ea5f6f49f98d",
+        "rgba8": "e03020ff28c848ff2858e8fff0c038ff",
+        "matches_authored_texture": true
+      },
+      "attachment_readbacks": {
+        "before": {
+          "resource": "ResourceId::1000000000000000018",
+          "dimensions": [
+            128,
+            128
+          ],
+          "format": "B8G8R8A8_UNORM",
+          "mip": 0,
+          "slice": 0,
+          "sample": 0,
+          "raw_channel_order": "BGRA",
+          "source_has_alpha": true,
+          "raw_sha256": "0b2fdc57b58099fc48a3be43e126ad84e78810abc1eec152ba535418f0f2618e",
+          "rgba8_sha256": "cc2d0edf4b352ada82dedf28af9014390bd41740b5e0cadcc4a895e3844dc066",
+          "event_id": 9,
+          "image": "event-10-before.png",
+          "pixels": {
+            "background": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "bottom_left": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "bottom_right": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "top_left": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "top_right": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "checkpoint": [
+              224,
+              48,
+              32,
+              255
+            ]
+          },
+          "picked_pixels": {
+            "background": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "bottom_left": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "bottom_right": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "top_left": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "top_right": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "checkpoint": [
+              224,
+              48,
+              32,
+              255
+            ]
+          },
+          "expected_pixels": {
+            "background": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "bottom_left": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "bottom_right": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "top_left": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "top_right": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "checkpoint": [
+              224,
+              48,
+              32,
+              255
+            ]
+          },
+          "expected_rgba8_sha256": "cc2d0edf4b352ada82dedf28af9014390bd41740b5e0cadcc4a895e3844dc066",
+          "different_pixels": 0,
+          "matches_expected": true
+        },
+        "after": {
+          "resource": "ResourceId::1000000000000000018",
+          "dimensions": [
+            128,
+            128
+          ],
+          "format": "B8G8R8A8_UNORM",
+          "mip": 0,
+          "slice": 0,
+          "sample": 0,
+          "raw_channel_order": "BGRA",
+          "source_has_alpha": true,
+          "raw_sha256": "f6406095d32c88669914c702997cd65c2dad3e6d67a3289273746c69896bfc2f",
+          "rgba8_sha256": "0b7fcfc276de61231569e3f3a303308d92554990749b1f6001d8d175931b4bd4",
+          "event_id": 10,
+          "image": "event-10-after.png",
+          "pixels": {
+            "background": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "bottom_left": [
+              224,
+              48,
+              32,
+              255
+            ],
+            "bottom_right": [
+              40,
+              88,
+              232,
+              255
+            ],
+            "top_left": [
+              40,
+              200,
+              72,
+              255
+            ],
+            "top_right": [
+              240,
+              192,
+              56,
+              255
+            ],
+            "checkpoint": [
+              224,
+              48,
+              32,
+              255
+            ]
+          },
+          "picked_pixels": {
+            "background": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "bottom_left": [
+              224,
+              48,
+              32,
+              255
+            ],
+            "bottom_right": [
+              40,
+              88,
+              232,
+              255
+            ],
+            "top_left": [
+              40,
+              200,
+              72,
+              255
+            ],
+            "top_right": [
+              240,
+              192,
+              56,
+              255
+            ],
+            "checkpoint": [
+              224,
+              48,
+              32,
+              255
+            ]
+          },
+          "expected_pixels": {
+            "background": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "bottom_left": [
+              224,
+              48,
+              32,
+              255
+            ],
+            "bottom_right": [
+              40,
+              88,
+              232,
+              255
+            ],
+            "top_left": [
+              40,
+              200,
+              72,
+              255
+            ],
+            "top_right": [
+              240,
+              192,
+              56,
+              255
+            ],
+            "checkpoint": [
+              224,
+              48,
+              32,
+              255
+            ]
+          },
+          "expected_rgba8_sha256": "0b7fcfc276de61231569e3f3a303308d92554990749b1f6001d8d175931b4bd4",
+          "different_pixels": 0,
+          "matches_expected": true
+        }
+      }
+    }
+  ],
+  "asset_matching_events": [
+    10
+  ],
+  "selected_event": 10,
+  "selected_attachment": "ResourceId::1000000000000000018",
+  "native_post_draw_hash_match": true
+}
