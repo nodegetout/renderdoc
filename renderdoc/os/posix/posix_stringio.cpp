@@ -180,6 +180,17 @@ rdcstr GetReplayAppFilename()
     return replay;
   }
 
+#if ENABLED(RDOC_APPLE)
+  // Resolve the GUI shipped with this dylib, in an installed app or a CMake build tree.
+  const char *macGUIs[] = {"../MacOS/qrenderdoc", "../bin/qrenderdoc.app/Contents/MacOS/qrenderdoc"};
+  for(const char *gui : macGUIs)
+  {
+    rdcstr candidate = path + "/" + gui;
+    if(access(candidate.c_str(), X_OK) == 0)
+      return GetFullPathname(candidate);
+  }
+#endif
+
   // random guesses!
   const char *guess[] = {"/opt/renderdoc/qrenderdoc", "/opt/renderdoc/bin/qrenderdoc",
                          "/usr/local/bin/qrenderdoc", "/usr/bin/qrenderdoc"};
