@@ -249,8 +249,19 @@ void CustomPaintWidgetInternal::paintEvent(QPaintEvent *e)
 }
 
 #if defined(RENDERDOC_PLATFORM_APPLE)
+extern "C" void resizeNSViewMetalLayer(void *handle, int width, int height);
+
 bool CustomPaintWidgetInternal::event(QEvent *e)
 {
+  if(m_Rendering && internalWinId() &&
+     (e->type() == QEvent::Resize || e->type() == QEvent::Show ||
+      e->type() == QEvent::ScreenChangeInternal))
+  {
+    // A CAMetalLayer on a Qt widget needs an explicit drawable size in backing pixels.
+    const qreal scale = devicePixelRatioF();
+    resizeNSViewMetalLayer((void *)internalWinId(), qRound(width() * scale),
+                           qRound(height() * scale));
+  }
   if(m_Rendering && e->type() == QEvent::UpdateRequest)
     paintEvent(NULL);
   return QWidget::event(e);
