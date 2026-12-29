@@ -1,0 +1,541 @@
+diff --git a/Engine/Plugins/Developer/RenderDocPlugin/RenderDocPlugin.uplugin b/Engine/Plugins/Developer/RenderDocPlugin/RenderDocPlugin.uplugin
+index ebaca8c61..4f1ca7dbb 100644
+--- a/Engine/Plugins/Developer/RenderDocPlugin/RenderDocPlugin.uplugin
++++ b/Engine/Plugins/Developer/RenderDocPlugin/RenderDocPlugin.uplugin
+@@ -17,7 +17,8 @@
+ 			"LoadingPhase": "PostConfigInit",
+ 			"PlatformAllowList": [
+ 				"Win64",
+-				"Linux"
++				"Linux",
++				"Mac"
+ 			]
+ 		}
+ 	]
+diff --git a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginLoader.cpp b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginLoader.cpp
+index d5bc07ecd..75cd27a99 100644
+--- a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginLoader.cpp
++++ b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginLoader.cpp
+@@ -44,10 +44,26 @@ static TAutoConsoleVariable<FString> CVarRenderDocBinaryPath(
+ 
+ #if PLATFORM_LINUX
+ 	static const FString RenderDocDllName = TEXT("librenderdoc.so");
++#elif PLATFORM_MAC
++	static const FString RenderDocDllName = TEXT("librenderdoc.dylib");
+ #else
+ 	static const FString RenderDocDllName = TEXT("renderdoc.dll");
+ #endif
+ 
++#if PLATFORM_MAC
++static FString GetMacRenderDocLibraryPath()
++{
++	FString Path;
++	if (FParse::Value(FCommandLine::Get(), TEXT("-RenderDocLibrary="), Path))
++	{
++		return FPaths::ConvertRelativePathToFull(Path);
++	}
++
++	Path = CVarRenderDocBinaryPath.GetValueOnAnyThread();
++	return Path.IsEmpty() ? FString() : Path / RenderDocDllName;
++}
++#endif
++
+ static void* LoadAndCheckRenderDocLibrary(FRenderDocPluginLoader::RENDERDOC_API_CONTEXT*& RenderDocAPI, const FString& RenderDocPath)
+ {
+ 	check(nullptr == RenderDocAPI);
+@@ -57,7 +73,11 @@ static void* LoadAndCheckRenderDocLibrary(FRenderDocPluginLoader::RENDERDOC_API_
+ 		return(nullptr);
+ 	}
+ 
++#if PLATFORM_MAC
++	const FString& PathToRenderDocDLL = RenderDocPath;
++#else
+ 	FString PathToRenderDocDLL = FPaths::Combine(*RenderDocPath, *RenderDocDllName);
++#endif
+ 	if (!FPaths::FileExists(PathToRenderDocDLL))
+ 	{
+ 		if (FApp::IsUnattended())
+@@ -216,7 +236,24 @@ void FRenderDocPluginLoader::Initialize()
+ 	UE_LOG(RenderDocPlugin, Log, TEXT("locating RenderDoc library (%s)..."), *RenderDocDllName);
+ 
+ 	// 1) Get binary path  from CVar:
++#if PLATFORM_MAC
++	RenderDocDLL = LoadAndCheckRenderDocLibrary(RenderDocAPI, GetMacRenderDocLibraryPath());
++	if (RenderDocDLL)
++	{
++		RegisterMetalCaptureQueue = reinterpret_cast<FMetalCaptureQueueFunction>(
++			FPlatformProcess::GetDllExport(RenderDocDLL, TEXT("RENDERDOC_RegisterMetalCaptureQueue")));
++		UnregisterMetalCaptureQueue = reinterpret_cast<FMetalCaptureQueueFunction>(
++			FPlatformProcess::GetDllExport(RenderDocDLL, TEXT("RENDERDOC_UnregisterMetalCaptureQueue")));
++		if (!RegisterMetalCaptureQueue || !UnregisterMetalCaptureQueue)
++		{
++			UE_LOG(RenderDocPlugin, Warning, TEXT("This RenderDoc library lacks the macOS Metal capture queue API."));
++			Release();
++			RenderDocAPI = nullptr;
++		}
++	}
++#else
+ 	RenderDocDLL = LoadAndCheckRenderDocLibrary(RenderDocAPI, CVarRenderDocBinaryPath.GetValueOnAnyThread());
++#endif
+ 
+ #if PLATFORM_WINDOWS
+ 	// 2) Check for a RenderDoc system installation in the registry:
+@@ -246,7 +283,7 @@ void FRenderDocPluginLoader::Initialize()
+ 
+ 	//@TODO Right now Linux uses Slate for the file dialog. We obviously can't hook Vulkan if we're using Vulkan here
+ 	// to display file dialogs. When we get a system level dialog using gtk3 (or other) we can enable this code on Linux.
+-#if !PLATFORM_LINUX
++#if PLATFORM_WINDOWS
+ 	// 3) Check for a RenderDoc custom installation by prompting the user:
+ 	IDesktopPlatform* DesktopPlatform = FDesktopPlatformModule::Get();
+ 	if (RenderDocDLL == nullptr && DesktopPlatform && !FApp::IsUnattended())
+@@ -293,6 +330,8 @@ void FRenderDocPluginLoader::Initialize()
+ 
+ #if PLATFORM_LINUX
+ 		UE_LOG(RenderDocPlugin, Log, TEXT("Please add qrenderdoc directory to your PATH or set 'renderdoc.BinaryPath' cvar to a valid directory."));
++#elif PLATFORM_MAC
++		UE_LOG(RenderDocPlugin, Log, TEXT("Use -RenderDocLibrary=<absolute path to librenderdoc.dylib>."));
+ #endif
+ 
+ 		return;
+@@ -323,6 +362,8 @@ void* FRenderDocPluginLoader::GetRenderDocLibrary()
+ 
+ #if PLATFORM_LINUX
+ 	FString PathToRenderDocDLL = GetRenderDocLibPath(CVarRenderDocBinaryPath.GetValueOnAnyThread());
++#elif PLATFORM_MAC
++	FString PathToRenderDocDLL = GetMacRenderDocLibraryPath();
+ #else
+ 	FString PathToRenderDocDLL = FPaths::Combine(*CVarRenderDocBinaryPath.GetValueOnAnyThread(), *RenderDocDllName);
+ #endif
+diff --git a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginLoader.h b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginLoader.h
+index 1d6fe6da9..f2234d939 100644
+--- a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginLoader.h
++++ b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginLoader.h
+@@ -15,6 +15,12 @@ public:
+ public:
+ 	static void* GetRenderDocLibrary();
+ 
++#if PLATFORM_MAC
++	using FMetalCaptureQueueFunction = int(RENDERDOC_CC *)(void* Device, void* Queue);
++	FMetalCaptureQueueFunction RegisterMetalCaptureQueue = nullptr;
++	FMetalCaptureQueueFunction UnregisterMetalCaptureQueue = nullptr;
++#endif
++
+ private:
+ 	friend class FRenderDocPluginModule;
+ 	friend class SRenderDocPluginSettingsEditorWindow;
+diff --git a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginModule.cpp b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginModule.cpp
+index f787cbb7d..8d90d5488 100644
+--- a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginModule.cpp
++++ b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginModule.cpp
+@@ -75,7 +75,7 @@ static TAutoConsoleVariable<int32> CVarRenderDocCaptureFrameCount(
+ // Helper classes
+ ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+ 
+-#if PLATFORM_LINUX
++#if PLATFORM_LINUX || PLATFORM_MAC
+ 
+ typedef void *HWND;
+ static HWND GetActiveWindow()
+@@ -128,10 +128,15 @@ public:
+ 	{
+ 		FRHICommandListExecutor::GetImmediateCommandList().SubmitCommandsAndFlushGPU();
+ 		uint32 Result = RenderDocAPI->EndFrameCapture(GetRenderdocDevicePointer(), WindowHandle);
+-		SetEmitDrawEvents(UE_GEmitDrawEvents_BeforeCapture);
++		RestoreDrawEvents();
+ 		return Result;
+ 	}
+ 
++	static void RestoreDrawEvents()
++	{
++		SetEmitDrawEvents(UE_GEmitDrawEvents_BeforeCapture);
++	}
++
+ 	static FString MakeRenderDocCaptureFilePath(FString const& InFileName)
+ 	{
+ 		if (InFileName.IsEmpty())
+@@ -188,6 +193,16 @@ public:
+ 
+ 		if (Flags & IRenderCaptureProvider::ECaptureFlags_Launch)
+ 		{	
++#if PLATFORM_MAC
++			const FString SavedCapture = bLaunchDestPath ? DestPath : Plugin->GetNewestCapture();
++			TGraphTask<FRenderDocAsyncGraphTask>::CreateTask().ConstructAndDispatchWhenReady(ENamedThreads::GameThread, [Plugin, SavedCapture]()
++			{
++				if (!SavedCapture.IsEmpty())
++				{
++					Plugin->StartRenderDoc(SavedCapture);
++				}
++			});
++#else
+ 			TGraphTask<FRenderDocAsyncGraphTask>::CreateTask().ConstructAndDispatchWhenReady(ENamedThreads::GameThread, [Plugin, DestPath, bLaunchDestPath]()
+ 			{
+ 				if (bLaunchDestPath)
+@@ -199,6 +214,7 @@ public:
+ 					Plugin->StartRenderDoc(FString());
+ 				}
+ 			});
++#endif
+ 		}
+ 	}
+ 
+@@ -295,7 +311,7 @@ void FRenderDocPluginModule::StartupModule()
+ 	CapturePath = FPaths::ConvertRelativePathToFull(CapturePath);
+ 	FPaths::NormalizeDirectoryName(CapturePath);
+ 	
+-	RenderDocAPI->SetLogFilePathTemplate(TCHAR_TO_ANSI(*CapturePath));
++	RenderDocAPI->SetLogFilePathTemplate(TCHAR_TO_UTF8(*CapturePath));
+ 
+ 	RenderDocAPI->SetFocusToggleKeys(nullptr, 0);
+ 	RenderDocAPI->SetCaptureKeys(nullptr, 0);
+@@ -352,6 +368,67 @@ void FRenderDocPluginModule::OnMainFrameCreationFinished(TSharedPtr<SWindow> Par
+ }
+ #endif // WITH_EDITOR
+ 
++#if PLATFORM_MAC
++bool FRenderDocPluginModule::BeginMetalCapture(FRHICommandListImmediate& RHICmdList)
++{
++	if (MetalCaptureQueue || !GDynamicRHI || RHIGetInterfaceType() != ERHIInterfaceType::Metal)
++	{
++		return false;
++	}
++
++	// Apple captures command buffers created within the capture interval. Drain older UE work
++	// before opening the interval, on the render thread that orders the viewport draw.
++	RHICmdList.SubmitAndBlockUntilGPUIdle();
++	void* Device = GDynamicRHI->RHIGetNativeDevice();
++	void* Queue = GDynamicRHI->RHIGetNativeGraphicsQueue();
++	if (!Loader.RegisterMetalCaptureQueue(Device, Queue))
++	{
++		UE_LOG(RenderDocPlugin, Warning, TEXT("Could not register the Unreal Metal graphics queue."));
++		return false;
++	}
++
++	FRenderDocFrameCapturer::BeginFrameCapture(nullptr, RenderDocAPI);
++	if (!RenderDocAPI->IsFrameCapturing())
++	{
++		FRenderDocFrameCapturer::RestoreDrawEvents();
++		Loader.UnregisterMetalCaptureQueue(Device, Queue);
++		UE_LOG(RenderDocPlugin, Warning, TEXT("Could not start Metal capture. Launch Unreal with MTL_CAPTURE_ENABLED=1."));
++		return false;
++	}
++
++	MetalCaptureDevice = Device;
++	MetalCaptureQueue = Queue;
++	UE_LOG(RenderDocPlugin, Log, TEXT("Started RenderDoc capture on Unreal's native Metal graphics queue."));
++	return true;
++}
++
++bool FRenderDocPluginModule::EndMetalCapture()
++{
++	if (!MetalCaptureQueue)
++	{
++		return false;
++	}
++
++	// EndFrameCapture drains all submitted GPU work before closing the Metal capture.
++	const bool bSaved = FRenderDocFrameCapturer::EndFrameCapture(nullptr, RenderDocAPI) != 0;
++	if (!Loader.UnregisterMetalCaptureQueue(MetalCaptureDevice, MetalCaptureQueue))
++	{
++		UE_LOG(RenderDocPlugin, Warning, TEXT("Could not unregister the Unreal Metal graphics queue."));
++	}
++	MetalCaptureDevice = nullptr;
++	MetalCaptureQueue = nullptr;
++	if (!bSaved)
++	{
++		UE_LOG(RenderDocPlugin, Warning, TEXT("RenderDoc failed to save the Metal capture."));
++	}
++	else
++	{
++		UE_LOG(RenderDocPlugin, Display, TEXT("Saved Unreal Metal capture: %s"), *GetNewestCapture());
++	}
++	return bSaved;
++}
++#endif
++
+ void FRenderDocPluginModule::BeginFrameCapture()
+ {
+ 	UE_LOG(RenderDocPlugin, Log, TEXT("Capture frame and launch renderdoc!"));
+@@ -362,6 +439,13 @@ void FRenderDocPluginModule::BeginFrameCapture()
+ 		ok = SetOptions(eRENDERDOC_Option_RefAllResources, CVarRenderDocReferenceAllResources.GetValueOnAnyThread() ? 1 : 0); check(ok);
+ 		ok = SetOptions(eRENDERDOC_Option_SaveAllInitials, CVarRenderDocSaveAllInitials.GetValueOnAnyThread() ? 1 : 0); check(ok);
+ 
++#if PLATFORM_MAC
++	ENQUEUE_RENDER_COMMAND(StartRenderDocMetalCapture)(
++		[this](FRHICommandListImmediate& RHICmdList)
++		{
++			BeginMetalCapture(RHICmdList);
++		});
++#else
+ 	HWND WindowHandle = GetActiveWindow();
+ 
+ 	typedef FRenderDocPluginLoader::RENDERDOC_API_CONTEXT RENDERDOC_API_CONTEXT;
+@@ -372,6 +456,7 @@ void FRenderDocPluginModule::BeginFrameCapture()
+ 		{
+ 			FRenderDocFrameCapturer::BeginFrameCapture(WindowHandle, RenderDocAPILocal);
+ 		});
++#endif
+ }
+ 
+ bool FRenderDocPluginModule::ShouldCaptureAllActivity() const
+@@ -397,6 +482,16 @@ void FRenderDocPluginModule::InjectDebugExecKeybind()
+ 
+ void FRenderDocPluginModule::EndFrameCapture(void* HWnd, uint32 Flags, const FString& DestFileName)
+ {
++#if PLATFORM_MAC
++	ENQUEUE_RENDER_COMMAND(EndRenderDocMetalCapture)(
++		[this, Flags, DestFileName](FRHICommandListImmediate& RHICmdList)
++		{
++			if (EndMetalCapture())
++			{
++				FRenderDocFrameCapturer::SaveAndLaunch(this, Flags, DestFileName);
++			}
++		});
++#else
+ 	HWND WindowHandle = (HWnd) ? reinterpret_cast<HWND>(HWnd) : GetActiveWindow();
+ 
+ 	typedef FRenderDocPluginLoader::RENDERDOC_API_CONTEXT RENDERDOC_API_CONTEXT;
+@@ -408,6 +503,7 @@ void FRenderDocPluginModule::EndFrameCapture(void* HWnd, uint32 Flags, const FSt
+ 			FRenderDocFrameCapturer::EndFrameCapture(WindowHandle, RenderDocAPILocal);
+ 			FRenderDocFrameCapturer::SaveAndLaunch(Plugin, Flags, DestFileName);
+ 		});
++#endif
+ 
+ 	DelayedCaptureTick = 0;
+ 	DelayedCaptureSeconds = 0.0;
+@@ -474,6 +570,9 @@ void FRenderDocPluginModule::CaptureFrame()
+ #if WITH_EDITOR
+ void FRenderDocPluginModule::CapturePIE(const TArray<FString>& Args)
+ {
++#if PLATFORM_MAC
++	UE_LOG(RenderDocPlugin, Warning, TEXT("Metal queue capture can be started from the Level Viewport after entering PIE."));
++#else
+ 	if (Args.Num() < 1)
+ 	{
+ 		UE_LOG(LogTemp, Error, TEXT("Usage: renderdoc.CapturePIE NumFrames"));
+@@ -494,13 +593,12 @@ void FRenderDocPluginModule::CapturePIE(const TArray<FString>& Args)
+ 	// Wait one frame before starting the PIE session, because RenderDoc will start capturing after the next
+ 	// present, and we want to catch the first PIE frame.
+ 	StartPIEDelayFrames = 1;
++#endif
+ }
+ #endif // WITH_EDITOR
+ 
+ void FRenderDocPluginModule::DoFrameCaptureCurrentViewport(FViewport* InViewport, uint32 InFlags, const FString& InDestFileName)
+ {
+-	BeginFrameCapture();
+-
+ 	// infer the intended viewport to intercept/capture:
+ 	FViewport* Viewport = InViewport;
+ 
+@@ -525,7 +623,14 @@ void FRenderDocPluginModule::DoFrameCaptureCurrentViewport(FViewport* InViewport
+ 	}
+ #endif // WITH_EDITOR
+ 
+-	check(Viewport);
++	if (!Viewport)
++	{
++		UE_LOG(RenderDocPlugin, Warning, TEXT("No active viewport for the RenderDoc capture."));
++		bPendingCapture = false;
++		return;
++	}
++
++	BeginFrameCapture();
+ 	Viewport->Draw(true);
+ 
+ 	EndFrameCapture(Viewport->GetWindow(), InFlags, InDestFileName);
+@@ -620,17 +725,31 @@ void FRenderDocPluginModule::StartRenderDoc(FString LaunchPath)
+ 	}
+ 
+ 	FString ArgumentString = FString::Printf(TEXT("\"%s\""), *LaunchPath);
++#if PLATFORM_MAC
++	FString UIScript;
++	if (FParse::Value(FCommandLine::Get(), TEXT("-RenderDocUIScript="), UIScript))
++	{
++		ArgumentString += FString::Printf(TEXT(" --ui-python \"%s\""), *FPaths::ConvertRelativePathToFull(UIScript));
++	}
++#endif
+ 
+ 	if (!LaunchPath.IsEmpty())
+ 	{
+ 		if (!RenderDocAPI->IsRemoteAccessConnected())
+ 		{
+-			uint32 PID = RenderDocAPI->LaunchReplayUI(true, TCHAR_TO_ANSI(*ArgumentString));
++			uint32 PID = RenderDocAPI->LaunchReplayUI(
++#if PLATFORM_MAC
++				false,
++#else
++				true,
++#endif
++				TCHAR_TO_UTF8(*ArgumentString));
+ 
+ 			if (0 == PID)
+ 			{
+ 				UE_LOG(LogTemp, Error, TEXT("Could not launch RenderDoc!!"));
+ 				ShowNotification(LOCTEXT("RenderDocLaunchRenderDocNotificationFailure", "Failed to launch RenderDoc GUI"), true);
++				return;
+ 			}
+ 		}
+ 	}
+@@ -640,6 +759,20 @@ void FRenderDocPluginModule::StartRenderDoc(FString LaunchPath)
+ 
+ FString FRenderDocPluginModule::GetNewestCapture()
+ {
++#if PLATFORM_MAC
++	const uint32 Count = RenderDocAPI->GetNumCaptures();
++	if (Count == 0)
++	{
++		return FString();
++	}
++
++	uint32 PathLength = 0;
++	RenderDocAPI->GetCapture(Count - 1, nullptr, &PathLength, nullptr);
++	TArray<ANSICHAR> Path;
++	Path.SetNumZeroed(PathLength + 1);
++	RenderDocAPI->GetCapture(Count - 1, Path.GetData(), &PathLength, nullptr);
++	return UTF8_TO_TCHAR(Path.GetData());
++#else
+ 	char LogFile[512];
+ 	uint64_t Timestamp;
+ 	uint32_t LogPathLength = 512;
+@@ -654,6 +787,7 @@ FString FRenderDocPluginModule::GetNewestCapture()
+ 	}
+ 	
+ 	return FPaths::ConvertRelativePathToFull(OutString);
++#endif
+ }
+ 
+ void FRenderDocPluginModule::ShutdownModule()
+@@ -693,16 +827,26 @@ void FRenderDocPluginModule::EndCapture(FRHICommandListImmediate* InRHICommandLi
+ 
+ void FRenderDocPluginModule::BeginCapture_RenderThread(FRHICommandListImmediate* InRHICommandList)
+ {
++#if PLATFORM_MAC
++	BeginMetalCapture(*InRHICommandList);
++#else
+ 	RENDERDOC_DevicePointer Device = FRenderDocFrameCapturer::GetRenderdocDevicePointer();
+ 	InRHICommandList->SubmitCommandsAndFlushGPU();
+ 	InRHICommandList->EnqueueLambda([this, Device](FRHICommandListImmediate& RHICommandList)
+ 	{
+ 		RenderDocAPI->StartFrameCapture(Device, MainWindowHandle);
+ 	});
++#endif
+ }
+ 
+ void FRenderDocPluginModule::EndCapture_RenderThread(FRHICommandListImmediate* InRHICommandList, uint32 InFlags, FString const& InDestFileName)
+ {
++#if PLATFORM_MAC
++	if (EndMetalCapture())
++	{
++		FRenderDocFrameCapturer::SaveAndLaunch(this, InFlags, InDestFileName);
++	}
++#else
+ 	RENDERDOC_DevicePointer Device = FRenderDocFrameCapturer::GetRenderdocDevicePointer();
+ 	InRHICommandList->SubmitCommandsAndFlushGPU();
+ 	InRHICommandList->EnqueueLambda([this, Device, InFlags, DestFileName = InDestFileName](FRHICommandListImmediate& RHICommandList)
+@@ -713,6 +857,7 @@ void FRenderDocPluginModule::EndCapture_RenderThread(FRHICommandListImmediate* I
+ 			FRenderDocFrameCapturer::SaveAndLaunch(this, InFlags, DestFileName);
+ 		}
+ 	});
++#endif
+ }
+ 
+ #undef LOCTEXT_NAMESPACE
+diff --git a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginModule.h b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginModule.h
+index 1e2f5090e..f3992c2d5 100644
+--- a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginModule.h
++++ b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/RenderDocPluginModule.h
+@@ -51,6 +51,13 @@ private:
+ 
+ 	void DoFrameCaptureCurrentViewport(FViewport* InViewport, uint32 InFlags, FString const& InDestFileName);
+ 
++#if PLATFORM_MAC
++	bool BeginMetalCapture(FRHICommandListImmediate& RHICmdList);
++	bool EndMetalCapture();
++	void* MetalCaptureDevice = nullptr;
++	void* MetalCaptureQueue = nullptr;
++#endif
++
+ 	void BeginFrameCapture();
+ 	void EndFrameCapture(void* HWnd, uint32 Flags, FString const& DestFileName);
+ 
+diff --git a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/SRenderDocPluginEditorExtension.cpp b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/SRenderDocPluginEditorExtension.cpp
+index 00f65376e..094929dfb 100644
+--- a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/SRenderDocPluginEditorExtension.cpp
++++ b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/Private/SRenderDocPluginEditorExtension.cpp
+@@ -20,6 +20,10 @@
+ #include "Framework/MultiBox/MultiBoxDefs.h"
+ #include "Interfaces/IMainFrameModule.h"
+ #include "LevelEditor.h"
++#if PLATFORM_MAC
++#include "LevelEditorMenuContext.h"
++#include "SLevelViewport.h"
++#endif
+ #include "RHI.h"
+ #include "Widgets/Input/SButton.h"
+ #include "Widgets/Images/SImage.h"
+@@ -62,9 +66,32 @@ void FRenderDocPluginEditorExtension::Initialize(FRenderDocPluginModule* ThePlug
+ 		UToolMenu* Menu = UToolMenus::Get()->ExtendMenu("LevelEditor.ViewportToolbar");
+ 	
+ 		FToolMenuSection& RightSection = Menu->FindOrAddSection("Right");
++#if PLATFORM_MAC
++		RightSection.AddDynamicEntry("RenderDocCapture", FNewToolMenuSectionDelegate::CreateLambda(
++			[](FToolMenuSection& Section)
++			{
++				const TWeakPtr<SLevelViewport> Viewport = ULevelViewportContext::GetLevelViewport(Section);
++				const TSharedPtr<FUICommandInfo>& Command = FRenderDocPluginCommands::Get().CaptureFrame;
++				FToolMenuEntry Entry = FToolMenuEntry::InitToolBarButton(
++					Command->GetCommandName(),
++					FExecuteAction::CreateLambda([Viewport]()
++					{
++						if (const TSharedPtr<SLevelViewport> LevelViewport = Viewport.Pin())
++						{
++							FRenderDocPluginModule& Plugin = FModuleManager::GetModuleChecked<FRenderDocPluginModule>("RenderDocPlugin");
++							Plugin.CaptureFrame(LevelViewport->GetActiveViewport(), IRenderCaptureProvider::ECaptureFlags_Launch, FString());
++						}
++					}),
++					Command->GetLabel(), Command->GetDescription(), Command->GetIcon());
++				Entry.ToolBarData.LabelOverride = FText::GetEmpty();
++				Entry.InsertPosition.Position = EToolMenuInsertType::First;
++				Section.AddEntry(Entry);
++			}));
++#else
+ 		FToolMenuEntry& Entry = RightSection.AddMenuEntry(FRenderDocPluginCommands::Get().CaptureFrame);
+ 		Entry.ToolBarData.LabelOverride = FText::GetEmpty();
+ 		Entry.InsertPosition.Position = EToolMenuInsertType::First;
++#endif
+ 	}
+ #endif // WITH_EDITOR
+ 
+diff --git a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/RenderDocPlugin.Build.cs b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/RenderDocPlugin.Build.cs
+index 2007a1fe5..e2929f35f 100644
+--- a/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/RenderDocPlugin.Build.cs
++++ b/Engine/Plugins/Developer/RenderDocPlugin/Source/RenderDocPlugin/RenderDocPlugin.Build.cs
+@@ -25,7 +25,14 @@ namespace UnrealBuildTool.Rules
+ 
+ 			if (Target.bBuildEditor == true)
+ 			{
+-				DynamicallyLoadedModuleNames.AddRange(new string[] { "LevelEditor" });
++				if (Target.Platform == UnrealTargetPlatform.Mac)
++				{
++					PrivateDependencyModuleNames.Add("LevelEditor");
++				}
++				else
++				{
++					DynamicallyLoadedModuleNames.Add("LevelEditor");
++				}
+ 				PublicDependencyModuleNames.AddRange(new string[]
+ 				{
+ 					"Slate"
+diff --git a/Engine/Source/ThirdParty/RenderDoc/RenderDoc.Build.cs b/Engine/Source/ThirdParty/RenderDoc/RenderDoc.Build.cs
+index 009200245..4d210509a 100644
+--- a/Engine/Source/ThirdParty/RenderDoc/RenderDoc.Build.cs
++++ b/Engine/Source/ThirdParty/RenderDoc/RenderDoc.Build.cs
+@@ -9,6 +9,7 @@ public class RenderDoc : ModuleRules
+ 		Type = ModuleType.External;
+ 
+ 		if (Target.Platform == UnrealTargetPlatform.Win64 ||
++			Target.Platform == UnrealTargetPlatform.Mac ||
+ 			Target.IsInPlatformGroup(UnrealPlatformGroup.Linux))
+ 		{
+ 			string ApiPath = Target.UEThirdPartySourceDirectory + "RenderDoc/";

@@ -1,0 +1,14 @@
+2026-12-29T03:35:28Z
+Macintosh HD
+Recovery
+Untitled
+/dev/disk21 (external, physical):
+   #:                       TYPE NAME                    SIZE       IDENTIFIER
+   0:      GUID_partition_scheme                        *2.0 TB     disk21
+   1:                 Apple_APFS Container disk23        209.7 MB   disk21s1
+   2:                 Apple_RAID                         2.0 TB     disk21s2
+   3:                 Apple_Boot Boot OS X               134.2 MB   disk21s3
+
+df: /Volumes/Workshop: No such file or directory
+Workshop, formerly mounted as disk22, disappeared at approximately 11:33 local time during Editor startup.
+The supplemental Editor never reached its viewport capture or normal-close callback.

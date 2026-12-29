@@ -1,0 +1,42 @@
+{
+  "engine_version": "5.7.4-0+UE5",
+  "engine_git_commit": "ee5227ad616a2d0d9a82da893ac5de7a5745e9c3",
+  "engine_configuration": "Development",
+  "architecture": "arm64",
+  "rhi": "Metal",
+  "world": "/Game/A3Fixture/A3FixtureMap.A3FixtureMap",
+  "world_type": "Editor",
+  "viewport": "Perspective Level Viewport",
+  "viewport_window_image_px": [
+    1600,
+    1000
+  ],
+  "pie": false,
+  "capture_entry": "renderdoc.CaptureFrame",
+  "capture_scope": "Active Level Viewport only, one draw",
+  "plugin_loaded_library": "build-macos-arm64/lib/librenderdoc.dylib",
+  "renderdoc_git_commit": "9b20d2317aecd5266719b412b0c68e9713b9b6d8",
+  "capture": {
+    "editor_pid": 85410,
+    "file": "capture/Editor Work/Saved/RenderDocCaptures/2026.12.29-11.28.01_capture.rdc",
+    "bytes": 52032006,
+    "sha256": "d43880129b92875cb1a644a3d05b077c1477d633b1d29113f39d96ec05ce2406",
+    "plugin_auto_open_pid": 85569,
+    "plugin_auto_open_parent_pid": 85410,
+    "checkpoint_eid": 228,
+    "draw_eid": 229,
+    "editor_exit": "capture/editor-exit.txt"
+  },
+  "native_readback": {
+    "editor_pid": 85297,
+    "bytes": 65536,
+    "sha256": "0b7fcfc276de61231569e3f3a303308d92554990749b1f6001d8d175931b4bd4",
+    "renderdoc_loaded": false,
+    "matching_pixels": 16384
+  },
+  "fixture_archive": {
+    "file": "unreal/unreal-project-source.zip",
+    "sha256": "f3a220518e28c238976954f1853d4f38f67c25e683373798cc41a566a9bebbd4",
+    "asset_manifest": "unreal/fixture-assets.json"
+  }
+}

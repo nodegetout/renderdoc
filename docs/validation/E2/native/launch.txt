@@ -1,0 +1,4 @@
+editor=/Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor
+args=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E2/unreal/A3Fixture/A3Fixture.uproject -sm5 -NoSplash -NoSound -stdout -FullStdOutLogOutput -AbsLog=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E2/native/editor.log -ExecCmds=Editor.ResizeMainFrame\ 1600\ 1000 -UserDir=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E2/native/Editor\ Work -E2ReadbackPath=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E2/native/target.rgba
+MTL_CAPTURE_ENABLED=unset
+RENDERDOC_METAL_CAPTURE_QUEUE=unset

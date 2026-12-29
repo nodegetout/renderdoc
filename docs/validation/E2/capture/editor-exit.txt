@@ -1,0 +1,5 @@
+2026-12-29T03:30:22Z
+SIGTERM entered Unreal's Mac graceful termination handler and the engine waited in TaskGraph shutdown.
+SIGKILL ended the isolated capture project process after the capture and auto-replay were recorded.
+Capture Editor PID 85410 is absent.
+85569     1 01:42 /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/bin/qrenderdoc.app/Contents/MacOS/qrenderdoc /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E2/capture/Editor Work/Saved/RenderDocCaptures/2026.12.29-11.28.01_capture.rdc --ui-python /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E2/verify/inspect-e2.py

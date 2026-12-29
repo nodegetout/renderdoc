@@ -1,0 +1,508 @@
+{
+  "status": "pass",
+  "mode": "standalone",
+  "qrenderdoc_pid": 87062,
+  "qrenderdoc_parent_pid": 87058,
+  "qrenderdoc_command": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/bin/qrenderdoc.app/Contents/MacOS/qrenderdoc /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E2/archived-replay/UE5.7.4-Level-Viewport-Metal.rdc --ui-python /Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/docs/validation/E2/verify/inspect-e2.py",
+  "renderdoc_version": "1.48",
+  "renderdoc_commit": "9b20d2317aecd5266719b412b0c68e9713b9b6d8",
+  "phase": "done",
+  "gui_capture_loaded_on_entry": true,
+  "api": "Metal",
+  "capture_section_version": "0x41505401",
+  "capture": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E2/archived-replay/UE5.7.4-Level-Viewport-Metal.rdc",
+  "capture_size": 52032006,
+  "capture_sha256": "d43880129b92875cb1a644a3d05b077c1477d633b1d29113f39d96ec05ce2406",
+  "fixture_inputs_sha256": {
+    "inputs/A3_IndexedTexturedQuad.obj": {
+      "e2": "f96b695c6bcaba5e89b64eca20493ef6e6ddfe8d36c6f710bc3dd74b3e771520",
+      "m2": "f96b695c6bcaba5e89b64eca20493ef6e6ddfe8d36c6f710bc3dd74b3e771520"
+    },
+    "inputs/A3_Quadrants_RGBA8.png": {
+      "e2": "71d8de7465e149c1a1dff806aaef6c929bdd7c5e70a595bc3c1312be65f32b07",
+      "m2": "71d8de7465e149c1a1dff806aaef6c929bdd7c5e70a595bc3c1312be65f32b07"
+    }
+  },
+  "native_index_log": {
+    "path": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/docs/validation/E2/native/editor.log",
+    "sha256": "67909d1c8eb555361d66b6855a718af73be58bfc8481342856d3880fd6882ed9",
+    "viewport": "E2 active Level Viewport=0x718be0f208 world=/Game/A3Fixture/A3FixtureMap.A3FixtureMap type=Editor perspective=1 viewport=4792x2974 UE=5.7.4-0+UE5 Development=1 ARM64=1 RHI=Metal",
+    "indices": "E2 pass=E2_A3_IndexedTexturedQuad_128 indices=16-bit count=6 values= 0 1 2 2 1 3 source=",
+    "readback": "E2 native Metal readback saved=1 bytes=65536 path=/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/build-macos-arm64/validation/E2/native/target.rgba"
+  },
+  "index_reference": {
+    "byte_width": 2,
+    "indices": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      3
+    ]
+  },
+  "action_count": 251,
+  "attachment_draws": [
+    {
+      "event_id": 228,
+      "previous_draw": null,
+      "markers": [
+        "MTLCommandQueue 1",
+        "RenderEncoder: E2_A3_IndexedTexturedQuad_128",
+        "E2_A3_IndexedTexturedQuad_128"
+      ],
+      "render_pass": 226,
+      "indexed": true,
+      "num_indices": 3,
+      "num_instances": 1,
+      "target": "ResourceId::1000000000000000148",
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000066f_b64eb294 / Main_00000298_b8312551)"
+    },
+    {
+      "event_id": 229,
+      "previous_draw": 228,
+      "markers": [
+        "MTLCommandQueue 1",
+        "RenderEncoder: E2_A3_IndexedTexturedQuad_128",
+        "E2_A3_IndexedTexturedQuad_128"
+      ],
+      "render_pass": 226,
+      "indexed": true,
+      "num_indices": 6,
+      "num_instances": 1,
+      "target": "ResourceId::1000000000000000148",
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000066f_b64eb294 / Main_00000298_b8312551)"
+    }
+  ],
+  "selected_event": 229,
+  "before_event": 228,
+  "render_pass": 226,
+  "selected_attachment": {
+    "resource": "ResourceId::1000000000000000148",
+    "name": "A3_Offscreen_RGBA8_128",
+    "dimensions": [
+      128,
+      128
+    ],
+    "format": "B8G8R8A8_UNORM"
+  },
+  "markers": [
+    "MTLCommandQueue 1",
+    "RenderEncoder: E2_A3_IndexedTexturedQuad_128",
+    "E2_A3_IndexedTexturedQuad_128"
+  ],
+  "event_name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000066f_b64eb294 / Main_00000298_b8312551)",
+  "metal_arguments": {
+    "Blend color": "(1.000, 1.000, 1.000, 1.000)",
+    "primitiveType": "Triangle",
+    "Depth clamp": "3.403e+38",
+    "Depth stencil state": "@dss3 \"MTLDepthStencilState 4\"",
+    "indexType": "UInt16",
+    "indexBufferOffset": "0",
+    "baseVertex": "0",
+    "Cull mode": "None",
+    "Front facing winding": "CounterClockwise",
+    "indexBuffer": "@buf362 \"MTLBuffer 363\"",
+    "indexCount": "6",
+    "baseInstance": "0",
+    "instanceCount": "1",
+    "text": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:]"
+  },
+  "index_buffer": {
+    "resource": "ResourceId::1000000000000000045",
+    "name": "MTLBuffer 363",
+    "byte_offset": 0,
+    "byte_width": 2,
+    "base_vertex": 0,
+    "bytes_hex": "000001000200020001000300",
+    "decoded_indices": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      3
+    ],
+    "effective_indices": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      3
+    ]
+  },
+  "fragment_texture": {
+    "resource": "ResourceId::1000000000000000058",
+    "dimensions": [
+      2,
+      2
+    ],
+    "format": "B8G8R8A8_UNORM",
+    "mip": 0,
+    "slice": 0,
+    "sample": 0,
+    "raw_channel_order": "BGRA",
+    "source_has_alpha": true,
+    "raw_sha256": "eac1468dea60c1ae2bf40a73f0b5cd3a3e3a0d1cec265ff8ac0d5f273229e7a5",
+    "rgba8_sha256": "0d71d9b17db224bc79515813006cb98ee514ea10ee0503f0e4e5ea5f6f49f98d",
+    "slot": 0,
+    "name": "A3_Quadrants_RGBA8",
+    "raw_hex": "2030e0ff48c828ffe85828ff38c0f0ff",
+    "rgba_hex": "e03020ff28c848ff2858e8fff0c038ff",
+    "reference_rgba_hex": "e03020ff28c848ff2858e8fff0c038ff"
+  },
+  "outputs": {
+    "before": {
+      "resource": "ResourceId::1000000000000000148",
+      "dimensions": [
+        128,
+        128
+      ],
+      "format": "B8G8R8A8_UNORM",
+      "mip": 0,
+      "slice": 0,
+      "sample": 0,
+      "raw_channel_order": "BGRA",
+      "source_has_alpha": true,
+      "raw_sha256": "0b2fdc57b58099fc48a3be43e126ad84e78810abc1eec152ba535418f0f2618e",
+      "rgba8_sha256": "cc2d0edf4b352ada82dedf28af9014390bd41740b5e0cadcc4a895e3844dc066",
+      "event_id": 228,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000066f_b64eb294 / Main_00000298_b8312551)",
+      "png": "event-228-before.png",
+      "raw": "event-228-before.raw",
+      "rgba": "event-228-before.rgba",
+      "expected_rgba": "before-reference.rgba",
+      "expected_rgba_sha256": "cc2d0edf4b352ada82dedf28af9014390bd41740b5e0cadcc4a895e3844dc066",
+      "pixels": 16384,
+      "different_pixels": 0,
+      "samples": {
+        "background": {
+          "xy": [
+            8,
+            8
+          ],
+          "readback": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "picked": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ]
+        },
+        "bottom_left": {
+          "xy": [
+            44,
+            84
+          ],
+          "readback": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "picked": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ]
+        },
+        "bottom_right": {
+          "xy": [
+            84,
+            84
+          ],
+          "readback": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "picked": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ]
+        },
+        "top_left": {
+          "xy": [
+            44,
+            44
+          ],
+          "readback": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "picked": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ]
+        },
+        "top_right": {
+          "xy": [
+            84,
+            44
+          ],
+          "readback": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "picked": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ]
+        },
+        "checkpoint": {
+          "xy": [
+            0,
+            0
+          ],
+          "readback": [
+            224,
+            48,
+            32,
+            255
+          ],
+          "picked": [
+            224,
+            48,
+            32,
+            255
+          ],
+          "expected": [
+            224,
+            48,
+            32,
+            255
+          ]
+        }
+      }
+    },
+    "after": {
+      "resource": "ResourceId::1000000000000000148",
+      "dimensions": [
+        128,
+        128
+      ],
+      "format": "B8G8R8A8_UNORM",
+      "mip": 0,
+      "slice": 0,
+      "sample": 0,
+      "raw_channel_order": "BGRA",
+      "source_has_alpha": true,
+      "raw_sha256": "f6406095d32c88669914c702997cd65c2dad3e6d67a3289273746c69896bfc2f",
+      "rgba8_sha256": "0b7fcfc276de61231569e3f3a303308d92554990749b1f6001d8d175931b4bd4",
+      "event_id": 229,
+      "name": "-[MTLRenderCommandEncoder drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:] (Main_0000066f_b64eb294 / Main_00000298_b8312551)",
+      "png": "event-229-after.png",
+      "raw": "event-229-after.raw",
+      "rgba": "event-229-after.rgba",
+      "expected_rgba": "after-reference.rgba",
+      "expected_rgba_sha256": "0b7fcfc276de61231569e3f3a303308d92554990749b1f6001d8d175931b4bd4",
+      "pixels": 16384,
+      "different_pixels": 0,
+      "samples": {
+        "background": {
+          "xy": [
+            8,
+            8
+          ],
+          "readback": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "picked": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "expected": [
+            0,
+            0,
+            0,
+            255
+          ]
+        },
+        "bottom_left": {
+          "xy": [
+            44,
+            84
+          ],
+          "readback": [
+            224,
+            48,
+            32,
+            255
+          ],
+          "picked": [
+            224,
+            48,
+            32,
+            255
+          ],
+          "expected": [
+            224,
+            48,
+            32,
+            255
+          ]
+        },
+        "bottom_right": {
+          "xy": [
+            84,
+            84
+          ],
+          "readback": [
+            40,
+            88,
+            232,
+            255
+          ],
+          "picked": [
+            40,
+            88,
+            232,
+            255
+          ],
+          "expected": [
+            40,
+            88,
+            232,
+            255
+          ]
+        },
+        "top_left": {
+          "xy": [
+            44,
+            44
+          ],
+          "readback": [
+            40,
+            200,
+            72,
+            255
+          ],
+          "picked": [
+            40,
+            200,
+            72,
+            255
+          ],
+          "expected": [
+            40,
+            200,
+            72,
+            255
+          ]
+        },
+        "top_right": {
+          "xy": [
+            84,
+            44
+          ],
+          "readback": [
+            240,
+            192,
+            56,
+            255
+          ],
+          "picked": [
+            240,
+            192,
+            56,
+            255
+          ],
+          "expected": [
+            240,
+            192,
+            56,
+            255
+          ]
+        },
+        "checkpoint": {
+          "xy": [
+            0,
+            0
+          ],
+          "readback": [
+            224,
+            48,
+            32,
+            255
+          ],
+          "picked": [
+            224,
+            48,
+            32,
+            255
+          ],
+          "expected": [
+            224,
+            48,
+            32,
+            255
+          ]
+        }
+      }
+    }
+  },
+  "native_post_draw": {
+    "path": "/Users/nodegetout/Documents/ChatGPT/CodeKitDev/renderdoc/docs/validation/E2/native/target.rgba",
+    "sha256": "0b7fcfc276de61231569e3f3a303308d92554990749b1f6001d8d175931b4bd4",
+    "different_than_authored": 0,
+    "different_than_replay": 0
+  },
+  "viewport_composite": {
+    "status": "fragment_binding_not_exposed",
+    "later_draws_examined": 7,
+    "matching_draws": []
+  }
+}

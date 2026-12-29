@@ -1,0 +1,11 @@
+{
+  "candidate_dylib_paths": 843,
+  "present_nonempty": 843,
+  "absent_or_empty": [],
+  "build_ids": {
+    "/Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Binaries/Mac/UnrealEditor.modules": "293510dc-07ad-48f4-9145-92e62c99ed1a",
+    "/Volumes/Workshop/GitReps/UE5SourceCodeLearning/Engine/Plugins/Developer/RenderDocPlugin/Binaries/Mac/UnrealEditor.modules": "293510dc-07ad-48f4-9145-92e62c99ed1a",
+    "build-macos-arm64/validation/E2/unreal/A3Fixture/Binaries/Mac/UnrealEditor.modules": "293510dc-07ad-48f4-9145-92e62c99ed1a"
+  },
+  "build_id_matches": true
+}

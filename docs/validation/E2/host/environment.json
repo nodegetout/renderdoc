@@ -1,0 +1,33 @@
+{
+  "ue_commit": "ee5227ad616a2d0d9a82da893ac5de7a5745e9c3",
+  "ue_version": {
+    "MajorVersion": 5,
+    "MinorVersion": 7,
+    "PatchVersion": 4,
+    "Changelist": 0,
+    "CompatibleChangelist": 47537391,
+    "IsLicenseeVersion": 0,
+    "IsPromotedBuild": 0,
+    "BranchName": "UE5"
+  },
+  "renderdoc_commit": "9b20d2317aecd5266719b412b0c68e9713b9b6d8",
+  "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131",
+  "arch": "arm64",
+  "chip": "Apple M4 Pro",
+  "xcode": "Xcode 26.3\nBuild version 17C529",
+  "gpudebug": "gpudebug 1.0",
+  "host": {
+    "renderdoccmd": {
+      "arch": "arm64",
+      "sha256": "95762173e3cdd8b424ba15af624b410a3f419735c7d2f7eef184369d2fdc2953"
+    },
+    "qrenderdoc": {
+      "arch": "arm64",
+      "sha256": "238c56ca24b3b915257a10e9fdaa05c0b5ff8d75ca8daff84f9434872db5900b"
+    },
+    "librenderdoc.dylib": {
+      "arch": "arm64",
+      "sha256": "d36c55b93ac46e897eae779575d28f8b2cbb793589484870ad27d7d1442ac00c"
+    }
+  }
+}

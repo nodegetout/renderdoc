@@ -1,0 +1,37 @@
+{
+  "A3Fixture/Content/A3Fixture/A3FixtureMap.umap": {
+    "sha256": "b6b0f579bee65af07aa08c6b73f2871ef671fe07d83f3dd506891c7e5c345dbe",
+    "size": 14380,
+    "matches_M2": true
+  },
+  "A3Fixture/Content/A3Fixture/A3_IndexedTexturedMaterial.uasset": {
+    "sha256": "d8165013b891e39fd6b32928cbeca8ac7cb14c5dc2b19715b8b0946b034db485",
+    "size": 5392,
+    "matches_M2": true
+  },
+  "A3Fixture/Content/A3Fixture/A3_IndexedTexturedQuad.uasset": {
+    "sha256": "4f4212387e31d41cf95f68187cc3eb0f569908f4d4554c5bd6a641a59efefef4",
+    "size": 13012,
+    "matches_M2": true
+  },
+  "A3Fixture/Content/A3Fixture/A3_Offscreen_RGBA8_128.uasset": {
+    "sha256": "4aaaa29b1af5912c190492a0fcd636bbf491be66ab910e12bd496ba27a1f43b6",
+    "size": 2676,
+    "matches_M2": true
+  },
+  "A3Fixture/Content/A3Fixture/A3_Quadrants_RGBA8.uasset": {
+    "sha256": "41097dd9949446c6d064d1f8d0df66a46eb9549798acd6f11ab2d2b16db699ba",
+    "size": 4650,
+    "matches_M2": true
+  },
+  "inputs/A3_IndexedTexturedQuad.obj": {
+    "sha256": "f96b695c6bcaba5e89b64eca20493ef6e6ddfe8d36c6f710bc3dd74b3e771520",
+    "size": 150,
+    "matches_M2": true
+  },
+  "inputs/A3_Quadrants_RGBA8.png": {
+    "sha256": "71d8de7465e149c1a1dff806aaef6c929bdd7c5e70a595bc3c1312be65f32b07",
+    "size": 84,
+    "matches_M2": true
+  }
+}

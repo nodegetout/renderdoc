@@ -1,0 +1,46 @@
+{
+  "m2_before": {
+    "points": [
+      1068,
+      977
+    ],
+    "drawable_pixels": [
+      0,
+      0
+    ],
+    "device": "-"
+  },
+  "m2_fixed": {
+    "points": [
+      1068,
+      977
+    ],
+    "drawable_pixels": [
+      2136,
+      1954
+    ],
+    "device": "Apple M4 Pro"
+  },
+  "metal_triangle": {
+    "points": [
+      1068,
+      977
+    ],
+    "drawable_pixels": [
+      2136,
+      1954
+    ],
+    "device": "Apple M4 Pro"
+  },
+  "metal_triangle_resized": {
+    "points": [
+      560,
+      334
+    ],
+    "drawable_pixels": [
+      1120,
+      668
+    ],
+    "device": "Apple M4 Pro"
+  }
+}

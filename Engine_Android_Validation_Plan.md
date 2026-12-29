@@ -27,7 +27,7 @@
 | ☑ | M1 · Unity macOS Metal Player | 从最小独立 Player 验证库加载、窗口帧边界和呈现。对首个阻断点制作最小复现，补齐后用带深度测试的纹理索引网格复验。保存并重开捕获，确认目标 draw 及像素。 | 已通过 |
 | ☑ | M2 · Unreal macOS Metal 游戏 | 用 UE 5.7.4 构建 arm64 Development 独立游戏并复用 A3 网格。在 Mac 上用 qrenderdoc 抓取 Metal 帧，退出游戏后重开，校验目标 draw 的索引、输入纹理与绘制前后像素。 | 已通过 |
 | ☑ | E1 · Unity Editor | 从项目菜单抓取 Play Mode 的 Game View，自动打开 qrenderdoc。退出编辑器后重新打开同一文件，定位目标索引 draw，核对输入纹理与绘制前后的回放像素。 | 已通过 |
-| ☐ | E2 · Unreal Editor | M2 通过后检查目标 UE 版本的 RenderDoc 插件，在 Level Viewport 内触发单帧捕获，自动打开 qrenderdoc，定位该视口的预期 draw。 | 1–2 人日验证入口，插件开发另估 |
+| ☑ | E2 · Unreal Editor | 从 UE 5.7.4 的活动 Level Viewport 用 RenderDoc 插件抓取 Metal 帧并自动打开 qrenderdoc。退出 Editor 后重开同一文件，核对网格索引、输入纹理与绘制前后像素。 | 已通过 |
 
 **可选的脱机验收 X1**：如果需要拔掉手机后继续分析，将 A2、A3 的同一份文件分别切换到 Mac 本地 MoltenVK 回放。逐份记录所需 Vulkan 特性、扩展和纹理格式，并复用原验收的事件与像素坐标。按捕获文件分别登记兼容结果，待拿到真机文件后估算工期。
 
@@ -58,6 +58,7 @@ M2 已随 [v1.48-renderdoc-mac.4](https://github.com/nodegetout/renderdoc/releas
 | 2026-12-28 | E1 | `88fb3501a`，Unity 6000.7.1f1 原签名 arm64 Editor，macOS 27.2.1 / Apple M4 Pro | **通过**。Game View 抓一帧后自动打开 qrenderdoc。退出 Editor 后再次打开文件，EID 11 的索引、输入纹理和绘制前后各 16,384 个 RGB 像素均匹配。 | [Game View 捕获](https://github.com/nodegetout/renderdoc/releases/download/v1.48-renderdoc-mac.2/E1-unity-editor-game-view.rdc) · [自动打开及事件选择](https://raw.githubusercontent.com/nodegetout/renderdoc/02f93d96ea0e0a3cf6493defad5e9c831b6d1da5/docs/validation/E1/auto-open.json) · [退出后回放](https://raw.githubusercontent.com/nodegetout/renderdoc/02f93d96ea0e0a3cf6493defad5e9c831b6d1da5/docs/validation/E1/replay-after-exit.json) | 入口为 Unity 项目菜单；回放使用本分支的 qrenderdoc 和 Apple `gpudebug`。 |
 | 2026-12-29 | A3 | UE 5.7.4 Development，Mac qrenderdoc 和手机服务 `02f93d96e`，PLC110 / Vulkan | **通过**。第 141 帧，MobileBasePass 的 EID 332。游戏退出后从 Mac 文件在手机上回放，六个索引与纹理的 16 字节均匹配，绘制前后各验证 16,384 个像素。 | [Vulkan 捕获](https://github.com/nodegetout/renderdoc/releases/download/v1.48-renderdoc-mac.3/A3-PLC110-unreal-vulkan.rdc) · [选中目标 draw](https://github.com/nodegetout/renderdoc/releases/download/v1.48-renderdoc-mac.3/A3-PLC110-EID332.png) · [独立校验](https://raw.githubusercontent.com/nodegetout/renderdoc/9399f2258ef62b9816a325ac32e31f1e36589900/docs/validation/A3/replay/independent-verification.json) | 右上象限的蓝通道较理论值高 1，在预设容差内，与游戏自身 GPU 读回一致。 |
 | 2026-12-29 | M2 | UE 5.7.4 arm64 Development，Apple M4 Pro / Metal，RenderDoc `f814dc43c` | **通过**。第 143 帧，EID 10；六个索引、四个纹素均匹配，绘制前后各 16,384 个像素零差异。 | [原始 RDC](https://github.com/nodegetout/renderdoc/releases/download/v1.48-renderdoc-mac.4/M2-UE5.7.4-macOS-Metal.rdc) · [逐事件回放记录](https://raw.githubusercontent.com/nodegetout/renderdoc/2fe37359ed78503c8ba5376186a3721db813fa2c/docs/validation/M2/replay/replay-report.json) | 覆盖独立游戏中使用 A3 网格的专用 UE RHI pass；编辑器视口另见 E2。 |
+| 2026-12-29 | E2 | UE 5.7.4 arm64 Development Editor，Apple M4 Pro / Metal，RenderDoc `9b20d2317` | **通过**。活动 Level Viewport 抓帧并自动打开。编辑器进程退出后从磁盘重开，选中 EID 229。六个索引、输入纹理 16 字节、绘制前后各 16,384 个 RGBA8 像素均匹配。 | [原始 RDC 压缩包](docs/validation/E2/capture/UE5.7.4-Level-Viewport-Metal.rdc.zip) · [退出后回放报告](docs/validation/E2/replay/reopen/replay-report.json) · [复现步骤](docs/validation/E2/README.md) | 入口为活动视口的插件命令，覆盖该网格专用 UE RHI pass。 |
 
 ### M1 · Unity macOS Metal Player
 
@@ -148,6 +149,31 @@ qrenderdoc 事件浏览器已选中 EID 10，RT0 缩略图可见四个色块。�
 | (8, 8)，背景 | `10 20 30` | `10 20 30` |
 
 核心单测通过 58 个用例，qrenderdoc 单测通过 6 个用例，Python 绑定一致性检查通过。原有 Metal 三角形、Metal compute 和 MoltenVK 三角形均已重新抓取并通过回放校验。[E1 验收包](https://github.com/nodegetout/renderdoc/releases/download/v1.48-renderdoc-mac.2/validation-E1.zip)（回归日志与报告 `docs/validation/E1/regression/`） · [复现步骤与校验和](https://raw.githubusercontent.com/nodegetout/renderdoc/02f93d96ea0e0a3cf6493defad5e9c831b6d1da5/docs/validation/E1/README.md)
+
+### E2 · Unreal Editor Level Viewport
+
+**2026-12-29 通过。** UE 5.7.4 arm64 Development Editor 在 Apple M4 Pro 上以 Metal RHI 打开 M2 的地图。项目的五个 UE 资源及原始 OBJ、PNG 与 M2 逐字节相同。在编辑器世界 `/Game/A3Fixture/A3FixtureMap` 的活动 Perspective Level Viewport 中，先用未加载 RenderDoc 的独立进程读回 GPU 基准图。正式抓帧时使用 UE 自带插件的控制台命令 `renderdoc.CaptureFrame`，延迟 20 秒后抓取活动视口的一次重绘，未进入 PIE。验证 pass 直接绑定网格的 LOD0 索引缓冲区与原始纹理，产生的四色图在 Level Viewport 可见。[工程与源码](docs/validation/E2/unreal-project-source.zip) · [资源摘要](docs/validation/E2/build/fixture-assets.json) · [独立视口截图](docs/validation/E2/native/level-viewport.png) · [独立 GPU 读回](docs/validation/E2/native/target.rgba)
+
+**自动打开与退出后重开。** Editor PID 85410 在原生 Metal 图形队列上保存了 52,032,006 字节的 RDC，SHA-256 为 `d43880129b92875cb1a644a3d05b077c1477d633b1d29113f39d96ec05ce2406`。由 Editor 启动的 qrenderdoc 子进程 PID 85569 打开该文件后选中目标 draw。对这一轮采集进程发送 SIGTERM 时，UE 在 TaskGraph 关闭阶段等待，随后用 SIGKILL 结束了这个测试 Editor。确认 PID 消失后，全新的 qrenderdoc PID 86396 从磁盘打开同一路径、同一 SHA-256 的文件，在 Mac 上完成 Metal 本地回放。[原始 RDC 压缩包](docs/validation/E2/capture/UE5.7.4-Level-Viewport-Metal.rdc.zip) · [插件日志](docs/validation/E2/capture/viewport-and-capture.txt) · [进程父子关系](docs/validation/E2/capture/processes-before-editor-exit.txt) · [自动打开截图](docs/validation/E2/replay/auto/qrenderdoc-selected-draw.png) · [编辑器退出记录](docs/validation/E2/capture/editor-exit.txt) · [独立重开截图](docs/validation/E2/replay/reopen/qrenderdoc-selected-draw.png)
+
+**编辑器正常关闭的补验。** 另起独立 Editor 尝试通过 UE 的 `CLOSE_SLATE_MAINFRAME` 正常关闭。启动期间，存放 UE 的外置 AppleRAID 条带卷 `Workshop` 离线，系统列出一块成员盘为 `Missing/Damaged`。该次补验未取得正常退出码。上面的原始捕获、退出后重开及像素结果均已在卷离线前完成，并归档到 Mac 内置盘。[卷状态](docs/validation/E2/normal-exit/volume-status.txt) · [补验运行记录](docs/validation/E2/normal-exit/result.txt)
+
+**索引与纹理。** 该帧列出 251 个事件。Metal render encoder `E2_A3_IndexedTexturedQuad_128` 内，EID 228 绘制单像素检查点，EID 229 是绘制网格的单实例 `drawIndexedPrimitives`。在 `MTLBuffer 363` 偏移 0 处读取 12 字节，得到六个 UInt16 索引 `0, 1, 2, 2, 1, 3`。片元槽 0 的 `A3_Quadrants_RGBA8` 为 2 × 2 的 `B8G8R8A8_UNORM`，转换为 RGBA8 后，四个纹素为 `E03020FF 28C848FF 2858E8FF F0C038FF`，与 M2 原图完全一致。[索引原始字节](docs/validation/E2/replay/reopen/indices.uint16le) · [片元输入](docs/validation/E2/replay/reopen/fragment-texture.png) · [完整回放报告](docs/validation/E2/replay/reopen/replay-report.json)
+
+**绘制前后。** 颜色附件 `A3_Offscreen_RGBA8_128` 为单采样 128 × 128 的 `B8G8R8A8_UNORM`，读取 mip 0、层 0、样本 0。下表按左上原点列出 RGBA8 十六进制值。回放的全图数据与预期在绘制前、后各有 **0 / 16,384 个差异**。绘制后还与独立 Editor 的 GPU 读回逐字节相同。回放未在后续七个 draw 中列出同一资源的直接片元绑定，因此最终视口合成以 Editor 截图为证，逐像素结论限于这个附件。[EID 228 图像](docs/validation/E2/replay/reopen/event-228-before.png) · [EID 229 图像](docs/validation/E2/replay/reopen/event-229-after.png) · [未注入 Editor 的全图校验](docs/validation/E2/native/pixel-check.txt)
+
+| 坐标 | EID 228 后 | EID 229 后与独立 GPU 读回 |
+| --- | --- | --- |
+| (44, 44) | `00 00 00 FF` | `28 C8 48 FF` |
+| (84, 44) | `00 00 00 FF` | `F0 C0 38 FF` |
+| (44, 84) | `00 00 00 FF` | `E0 30 20 FF` |
+| (84, 84) | `00 00 00 FF` | `28 58 E8 FF` |
+| (8, 8) | `00 00 00 FF` | `00 00 00 FF` |
+| (0, 0) | `E0 30 20 FF` | `E0 30 20 FF` |
+
+**UE 插件。** UE 5.7.4 源码提交 `ee5227ad6` 的 RenderDoc 插件和第三方头文件规则原先未启用 Mac。适配后的插件加载指定的 `librenderdoc.dylib`，从 UE Metal RHI 取得设备与图形队列。单视口捕获在渲染线程提交完已有工作后开始，在选中视口完成一次重绘并提交 GPU 工作后结束；随后用应用 API 将保存的 RDC 路径传给 qrenderdoc。工具栏绑定其所属的 Level Viewport，控制台命令 `renderdoc.CaptureFrame` 使用当前活动视口。[UE 5.7.4 插件补丁](docs/validation/E2/plugin/ue-5.7.4-macos-renderdoc.patch) · [安装与抓帧步骤](docs/validation/E2/plugin/README.md)
+
+**Mac 回放界面。** `e5663c57a` 修复了 `LaunchReplayUI` 在 macOS 工程目录及已安装应用包中查找 qrenderdoc 的路径，含空格的捕获文件名可作为单个参数传递。`9b20d2317` 修复了 Texture Viewer 主画布在 M2 中显示为空白的问题。修复前中央画布的 Metal drawable 为 0 × 0；修复后同一份 M2 捕获在 1068 × 977 点的画布上得到 2136 × 1954 个 backing pixels，实际显示了四个色块。单独调整窗口大小后，drawable 也随视图重新定尺寸。58 个核心用例、6 个 GUI 用例及 Python 绑定一致性检查通过。Metal 三角形、Metal compute、MoltenVK 三角形及 E1 已保存捕获的回放也通过。[主机版本和二进制摘要](docs/validation/E2/host/environment.json) · [窗口尺寸复核](docs/validation/E2/host/viewer-regression.json) · [截图及主机回归日志](docs/validation/E2/host/host-regression.zip)
 
 ### A1 真机复核记录
 
